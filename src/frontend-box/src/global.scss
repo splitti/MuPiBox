@@ -51,6 +51,11 @@ br {
     cursor: default;
 }
 
+/* pictures cannot be picked up and dropped (a dropped picture opens as a page of its own - see index.html) */
+img {
+    -webkit-user-drag: none;
+}
+
 .slides-md {
     --bullet-background: #ffffff;
 }
