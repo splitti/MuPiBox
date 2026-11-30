@@ -2,18 +2,19 @@
 <b>Several users</b>
 </ul>
 <ul id='ulnews' class='ulnews'>
-<li id='linews' class='linews'>Each user can get a button of their own on a free GPIO pin (to GND) that switches straight to them - at once, or, if set so, after their PIN is typed at the display. Set it in the app under Settings › Mehrere Benutzer, "Taste" in the user's row; the app offers only pins nothing else holds, and extensions and the rotary encoder see the pin as taken.</li>
+<li id='linews' class='linews'>Each user can get a button of their own on a free GPIO pin (to GND) that switches straight to them - at once, or, if set so, after their PIN is typed at the display. Set it in the app under Settings › Mehrere Benutzer, "Taste" in the user's row; the app offers only pins nothing else holds, and extensions, the rotary encoder, the LED, the fan and the MuPiHAT see the pin as taken (a pin something else took while several users were off is given up when they are switched on again).</li>
 </ul>
 <b>Extensions</b>
 </ul>
 <ul id='ulnews' class='ulnews'>
 <li id='linews' class='linews'>"Wetter" 1.10: a settings page of its own; the look of the dials (frame, background, pointer, knob, colours) to choose and applied with one button, without the display loading again for every change; the rain dial shows the last and the next 24 hours; the times of the last and the next update in the time zone of the place - the box asks the weather server only when it has new values, the refresh interval is no setting any more.</li>
 <li id='linews' class='linews'>For extensions (hostApi 19): a setting can be "quiet" - saving it does not load the display again.</li>
+<li id='linews' class='linews'>The catalog can keep an older version of an extension for boxes that do not know the hostApi of the new one ("fallback"): boxes before 5.1.3 still find "Wetter" (1.5.2).</li>
 </ul>
 <b>Display</b>
 </ul>
 <ul id='ulnews' class='ulnews'>
-<li id='linews' class='linews'>A cover dragged with a finger and dropped on the page could open as a page of its own: the display showed only the picture, without any button, until it was restarted. Pictures can no longer be dragged, and the kiosk watchdog keeps watching after the start: a window that is not the start page for 45 seconds restarts the display (at most 5 times per start of the box).</li>
+<li id='linews' class='linews'>A cover dragged with a finger and dropped on the page could open as a page of its own: the display showed only the picture, without any button, until it was restarted. Pictures can no longer be dragged, and the kiosk watchdog keeps watching after the start: a window that is not the start page for 45 seconds restarts the display (at most 5 times per start of the box) - without the start sound and without setting the start volume.</li>
 </ul>
 <h3>DEV 5.1.2 - changes compared to 5.1.1</h3>
 <b>Covers</b>
