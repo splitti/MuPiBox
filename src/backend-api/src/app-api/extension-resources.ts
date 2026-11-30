@@ -433,6 +433,8 @@ let userButtonPins: () => { pin: number; by: string }[] = () => []
 export function setUserButtonPins(source: () => { pin: number; by: string }[]): void {
   userButtonPins = source
 }
+/** The pins of the users' buttons now (for the LED, the fan and the MuPiHAT: not on such a pin). */
+export const userButtonGpio = (): { pin: number; by: string }[] => userButtonPins()
 
 export interface Probe {
   /** runs a command and gives its output ('' when it failed) */

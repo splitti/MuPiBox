@@ -8,7 +8,7 @@ import type { Request, Response, Router } from 'express'
 import type { MupiboxConfig } from '../models/mupibox-config.model'
 import { requireCsrf, requireSession } from './middleware'
 import { bootConfigPath } from './boot-paths'
-import { ROTARY_DIRECTIONS, ROTARY_EXTRA_BUTTONS, ROTARY_EXTRA_MAX, rotaryButtonOn, rotaryDirections, rotaryExtras, rotaryHeldPins, rotaryName, rotaryPins } from './extension-resources'
+import { ROTARY_DIRECTIONS, ROTARY_EXTRA_BUTTONS, ROTARY_EXTRA_MAX, rotaryButtonOn, rotaryDirections, rotaryExtras, rotaryHeldPins, rotaryName, rotaryPins, userButtonGpio } from './extension-resources'
 import { extensionGpio, takenForRotary } from './extensions'
 import { hdmiAudioWritten, onboardAudioWritten, reapplyOnboardAudio, setHdmiAudio, setOnboardAudio } from '../audio-output'
 
@@ -533,6 +533,12 @@ export function registerHardwareRoutes(router: Router, deps: HardwareDeps): void
       res.status(400).json({ error: 'active must be true or false' })
       return
     }
+    // (the HAT needs I2C (2, 3), I2S (18, 19, 20, 21) and the amplifier's pin 16: not while a user's button is on one of them)
+    const onHat = active ? userButtonGpio().find((g) => [2, 3, 16, 18, 19, 20, 21].includes(g.pin)) : undefined
+    if (onHat) {
+      res.status(409).json({ ok: false, error: 'gpio_taken', pin: onHat.pin, by: onHat.by })
+      return
+    }
     const before = section(deps, 'mupihat').hat_active
     await merge(deps, 'mupihat', { hat_active: active })
     const r = await run('sudo', [`/usr/local/bin/mupibox/${active ? 'enable' : 'disable'}_mupihat.sh`], 120000)
@@ -587,7 +593,7 @@ export function registerHardwareRoutes(router: Router, deps: HardwareDeps): void
     }
     if (body.ledPin !== undefined) {
       const pin = String(body.ledPin)
-      const reserved = [...['poweroffPin', 'triggerPin', 'cutPin'].map((k) => String(section(deps, 'shim')[k] ?? '')), ...(await extensionPins()).map((g) => String(g.pin)), ...rotaryHeld()]
+      const reserved = [...['poweroffPin', 'triggerPin', 'cutPin'].map((k) => String(section(deps, 'shim')[k] ?? '')), ...(await extensionPins()).map((g) => String(g.pin)), ...rotaryHeld(), ...userButtonGpio().map((g) => String(g.pin))]
       if (!PINS.includes(pin) || reserved.includes(pin)) return void res.status(400).json({ error: 'pin not allowed' })
       shim.ledPin = pin
       reboot = true
@@ -618,7 +624,7 @@ export function registerHardwareRoutes(router: Router, deps: HardwareDeps): void
     const body = (req.body ?? {}) as Record<string, unknown>
     if (typeof body.active !== 'boolean') return void res.status(400).json({ error: 'active must be true or false' })
     const gpio = String(body.gpio ?? '')
-    const reserved = [...['poweroffPin', 'triggerPin', 'cutPin', 'ledPin'].map((k) => String(section(deps, 'shim')[k] ?? '')), ...(await extensionPins()).map((g) => String(g.pin)), ...rotaryHeld()]
+    const reserved = [...['poweroffPin', 'triggerPin', 'cutPin', 'ledPin'].map((k) => String(section(deps, 'shim')[k] ?? '')), ...(await extensionPins()).map((g) => String(g.pin)), ...rotaryHeld(), ...userButtonGpio().map((g) => String(g.pin))]
     // (a pin the OnOffShim or its LED uses only matters for a running fan: some boxes have both on 13 from the template)
     if (!PINS.includes(gpio) || (body.active && reserved.includes(gpio))) return void res.status(400).json({ error: 'pin not allowed' })
     const t = ['t100', 't75', 't50', 't25'].map((k) => int(body[k], 20, 90))

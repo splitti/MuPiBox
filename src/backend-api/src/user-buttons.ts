@@ -95,13 +95,21 @@ export function createUserButtons(options: UserButtonsOptions) {
   let retry: NodeJS.Timeout | null = null
   let delay = 2000
   const lastPress = new Map<number, number>()
+  // (when each pin was let go last: a contact that bounces as it is let go gives a falling edge right after - not a press)
+  const lastRelease = new Map<number, number>()
+  // (a warning that is the same as the one before is not written again: a pin something else holds would write one a minute for ever)
+  let lastWarning = ''
+  const warnOnce = (text: string, line: string) => {
+    if (text !== lastWarning) log.warn(line)
+    lastWarning = text
+  }
   // (one change after the other: the pins of before are free before the new ones are taken)
   let chain: Promise<unknown> = Promise.resolve()
 
   /** a press: switch to the user whose button it is (looked up now: the users may have changed since gpiomon started) */
   const pressed = (pin: number) => {
     const at = now()
-    if (at - (lastPress.get(pin) ?? -Infinity) < quietMs) return
+    if (at - (lastPress.get(pin) ?? -Infinity) < quietMs || at - (lastRelease.get(pin) ?? -Infinity) < 50) return
     lastPress.set(pin, at)
     const who = users.gpioPins().find((u) => u.pin === pin)
     if (!who) return
@@ -159,8 +167,10 @@ export function createUserButtons(options: UserButtonsOptions) {
         const edge = parseEdge(major, buffer.slice(0, at))
         buffer = buffer.slice(at + 1)
         // (a pin that was not asked for cannot come - but nothing of gpiomon is taken on trust)
+        if (edge && !edge.pressed && pins.includes(edge.pin)) lastRelease.set(edge.pin, now())
         if (edge?.pressed && pins.includes(edge.pin)) {
           state.error = null
+          lastWarning = ''
           try {
             pressed(edge.pin)
           } catch (err) {
@@ -180,7 +190,7 @@ export function createUserButtons(options: UserButtonsOptions) {
       state.running = false
       if (stopped) return
       state.error = lastError || why
-      log.warn(`[users] gpiomon ended (${state.error}) - starting it again in ${Math.round(delay / 1000)} s`)
+      warnOnce(state.error, `[users] gpiomon ended (${state.error}) - starting it again in ${Math.round(delay / 1000)} s (said once while it stays so)`)
       // (it ran for a while: the next start is soon again; it ends at once every time: more and more slowly, up to a minute)
       if (now() - started > 30000) delay = 2000
       retry = setTimeout(() => launch(major, chip, pins), delay)
@@ -202,12 +212,13 @@ export function createUserButtons(options: UserButtonsOptions) {
     const major = gpiodMajor(version.out)
     if (!major) {
       state.error = 'gpiomon is not installed (package gpiod)'
-      log.warn(`[users] ${state.error}`)
+      warnOnce(state.error, `[users] ${state.error}`)
       return
     }
     const chip = headerChip((await runFn('gpiodetect', [])).out)
     delay = 2000
     launch(major, chip, wanted)
+    lastWarning = ''
     log.info(`[users] watching the users' buttons on GPIO ${wanted.join(', ')}`)
   }
 

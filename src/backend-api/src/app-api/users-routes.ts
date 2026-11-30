@@ -89,7 +89,15 @@ export function registerUserRoutes(
   post('/users/remove', (b) => users.remove(str(b.id)))
   post('/users/restore', (b) => users.restore(str(b.key)))
   post('/users/switch', (b) => users.switchTo(str(b.id)))
-  post('/users/enable', (b) => users.setEnabled(b.enabled === true, str(b.keep) || undefined))
+  post('/users/enable', async (b) => {
+    // (switched on again: a button pin that something else took while several users were off - the LED, an extension - is
+    // given up, else the server's gpiomon would fight it for the line)
+    if (b.enabled === true && !users.state().enabled) {
+      const taken = (await gpio.taken()).pins
+      for (const u of users.state().users) if (u.gpio && taken.get(u.gpio)?.length) await users.setGpio(u.id, 0)
+    }
+    return users.setEnabled(b.enabled === true, str(b.keep) || undefined)
+  })
   post('/users/switch-mode', (b) => users.setSwitchMode(b.mode))
   post('/users/pin', (b) => users.setPin(str(b.id), b.pin))
   // The pins a user's button may be on: every pin of the header that nothing else holds (his own and the other users' buttons

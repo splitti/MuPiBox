@@ -20977,7 +20977,7 @@ const CONTROLLERS = {
           return renderPage(page, false)
         }
         const r = await api(`${API}/mupihat`, { method: 'POST', body: { active: v } })
-        return toast(r.ok ? 'Die Box startet gleich neu …' : 'Das hat nicht geklappt', r.ok ? 'ok' : 'info')
+        return toast(r.ok ? 'Die Box startet gleich neu …' : r.body?.error === 'gpio_taken' ? `GPIO ${r.body.pin} ist schon belegt: ${String(r.body.by ?? '').split(', ').map(extWho).join(', ')}` : 'Das hat nicht geklappt', r.ok ? 'ok' : 'info')
       }
       if (key === 'battery') {
         const name = hw.data.mupihat.batteries.find((n) => batteryLabel(n) === v)

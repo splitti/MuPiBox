@@ -150,14 +150,37 @@ describe('the buttons of the users', () => {
     assert.deepEqual(t.buttons.state(), { running: false, error: null, pins: [] })
   })
 
-  it('say so when gpiomon is not installed', async () => {
+  it('say so when gpiomon is not installed - once, not at every look', async () => {
+    const warned: string[] = []
     const buttons = createUserButtons({
       users: { gpioPins: () => [{ pin: 17, id: 'leni', name: 'Leni', ask: false }], switchTo: async () => ({}) as never, askPinAtDisplay: () => undefined, state: () => ({}) as never },
-      log: { info: () => undefined, warn: () => undefined },
+      log: { info: () => undefined, warn: (m: string) => void warned.push(m) },
       runFn: async () => ({ ok: false, out: '' }),
     })
     await buttons.sync()
     assert.equal(buttons.state().error, 'gpiomon is not installed (package gpiod)')
     assert.equal(buttons.state().running, false)
+    await buttons.sync()
+    await buttons.sync()
+    assert.equal(warned.length, 1)
+  })
+
+  it('take a bounce of the contact as it is let go for nothing: the PIN being typed at the display stays', async () => {
+    const t = setup([{ pin: 17, id: 'leni', name: 'Leni', ask: true }])
+    await t.buttons.sync()
+    t.line(0, '17 falling')
+    assert.deepEqual(t.asked, ['leni'])
+    // (held for a second, then let go - and the contact bounces)
+    t.advance(1000)
+    t.line(0, '17 rising')
+    t.advance(5)
+    t.line(0, '17 falling')
+    t.advance(3)
+    t.line(0, '17 rising')
+    assert.deepEqual(t.asked, ['leni'])
+    // (pressed again later: a press)
+    t.advance(2000)
+    t.line(0, '17 falling')
+    assert.deepEqual(t.asked, ['leni', 'leni'])
   })
 })
