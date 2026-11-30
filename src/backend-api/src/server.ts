@@ -1932,6 +1932,13 @@ function ownCoverFile(raw: string): string | undefined {
 }
 
 app.get('/api/rssfeed/image', async (req, res) => {
+  // A picture is an <img> of the app, never a page of its own. When the browser asks for it as a page (a cover that was
+  // dragged and dropped on the display's page, seen on a box) the display would show only the picture, without any button,
+  // until the kiosk was restarted: send it back to the start page instead.
+  if (req.get('sec-fetch-dest') === 'document') {
+    res.redirect(302, '/')
+    return
+  }
   const thumbSize = parseThumbSize(req.query.w)
   let file: string | undefined
   const own = typeof req.query.url === 'string' ? ownCoverFile(req.query.url) : undefined

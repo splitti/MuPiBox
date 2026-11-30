@@ -17,26 +17,34 @@
 # the first only, it saw no window on a Debian 12 box, took that for a failed start and restarted the kiosk three times,
 # every 160 s, although the start page was open (log: "window: none"). Without xwininfo (package x11-utils) it cannot
 # see any window at all - it then stays off.
+# The watchdog goes on after the start page was open (second part below): see there - a dragged cover once opened as a page of its
+# own ("image (400x400) - Chromium") and the display could not be used until the browser was restarted.
 (
 	if ! command -v xwininfo >/dev/null 2>&1; then
 		logger -t mupibox-kiosk "xwininfo is missing (package x11-utils), the kiosk watchdog stays off"
 		exit 0
 	fi
 	COUNT=/tmp/kiosk-watchdog-tries
+	STRAY=/tmp/kiosk-watchdog-stray
 	FIRST=50      # seconds until the first look, then one every 10 s
 	NO_WINDOW=150 # seconds after which a missing Chromium window counts as a failure
+	# the kiosk's window: the large one of Chromium (the other is a 10 x 10 helper window). Its window class is
+	# "chromium" on Debian 13 but "chromium-browser" on Debian 12 (the program has that name there, see FP_CHROMIUM below).
+	kiosk_window() {
+		export DISPLAY=:0 XAUTHORITY="$(ls -t /tmp/serverauth.* 2>/dev/null | head -1)"
+		xwininfo -root -tree 2>/dev/null | awk 'tolower($0) ~ /\("chromium[a-z-]*" "chromium[a-z-]*"\)/ { split($(NF - 1), g, "x"); if (g[1] + 0 >= 400) { print; exit } }'
+	}
 	sleep "$FIRST"
 	waited=$FIRST
 	bad=0
+	opened=0
 	while [ "$waited" -le 420 ]; do
-		export DISPLAY=:0 XAUTHORITY="$(ls -t /tmp/serverauth.* 2>/dev/null | head -1)"
-		# the kiosk's window: the large one of Chromium (the other is a 10 x 10 helper window). Its window class is
-		# "chromium" on Debian 13 but "chromium-browser" on Debian 12 (the program has that name there, see FP_CHROMIUM below).
-		win=$(xwininfo -root -tree 2>/dev/null | awk 'tolower($0) ~ /\("chromium[a-z-]*" "chromium[a-z-]*"\)/ { split($(NF - 1), g, "x"); if (g[1] + 0 >= 400) { print; exit } }')
+		win=$(kiosk_window)
 		case "$win" in
 			*'"MuPiBox'*)
 				rm -f "$COUNT"
-				exit 0
+				opened=1
+				break
 				;;
 		esac
 		if [ -n "$win" ] || [ "$waited" -ge "$NO_WINDOW" ]; then
@@ -60,6 +68,41 @@
 		fi
 		sleep 10
 		waited=$((waited + 10))
+	done
+	[ "$opened" = 1 ] || exit 0
+	# Second part - the start page was open, from now on a kiosk window with another title is a page the display cannot
+	# leave (no button there): a picture opened as a page of its own, an error page. A look every 15 s; the third look in a
+	# row with another title (45 s) restarts the kiosk - a title that is only changing for a moment does not. No window at
+	# all is not looked at here (the kiosk is being restarted, or Chromium restarts itself). At most 5 of these restarts per
+	# start of the box; the count is forgotten after 30 minutes of a good title.
+	bad=0
+	good=0
+	while sleep 15; do
+		case "$(kiosk_window)" in
+			"")
+				;;
+			*'"MuPiBox'*)
+				bad=0
+				good=$((good + 1))
+				[ "$good" -ge 120 ] && rm -f "$STRAY"
+				;;
+			*)
+				bad=$((bad + 1))
+				good=0
+				;;
+		esac
+		if [ "$bad" -ge 3 ]; then
+			tries=$(cat "$STRAY" 2>/dev/null)
+			tries=${tries:-0}
+			if [ "$tries" -ge 5 ]; then
+				logger -t mupibox-kiosk "The kiosk window was not the start page again and again ($tries restarts), giving up"
+				exit 0
+			fi
+			echo $((tries + 1)) > "$STRAY"
+			logger -t mupibox-kiosk "The kiosk window is not the start page any more ($(kiosk_window)), restarting the kiosk (try $((tries + 1)) of 5)"
+			setsid /usr/local/bin/mupibox/restart_kiosk.sh >/dev/null 2>&1 &
+			exit 0
+		fi
 	done
 ) >/dev/null 2>&1 &
 clear
