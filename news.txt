@@ -16,6 +16,11 @@
 <ul id='ulnews' class='ulnews'>
 <li id='linews' class='linews'>A cover dragged with a finger and dropped on the page could open as a page of its own: the display showed only the picture, without any button, until it was restarted. Pictures can no longer be dragged, and the kiosk watchdog keeps watching after the start: a window that is not the start page for 45 seconds restarts the display (at most 5 times per start of the box) - without the start sound and without setting the start volume.</li>
 </ul>
+<b>Sound</b>
+</ul>
+<ul id='ulnews' class='ulnews'>
+<li id='linews' class='linews'>No goodbye sound when the box switches itself off: with the sleep timer, after the idle time or when the battery is empty it now shuts down silently, so that sleeping children do not wake up. A switch-off by button or in the app still says goodbye. The switch "Kein Ton beim automatischen Ausschalten" is on the Volume page (card Ausschalten) and on by default.</li>
+</ul>
 <h3>DEV 5.1.2 - changes compared to 5.1.1</h3>
 <b>Covers</b>
 </ul>
@@ -169,11 +174,6 @@
 </ul>
 <ul id='ulnews' class='ulnews'>
 <li id='linews' class='linews'>An update started without a terminal (systemd-run, as in the instructions for testing a branch) writes its progress into the journal and restarts the box at its end, as from the app; one that stops before it replaced anything brings the display back.</li>
-</ul>
-<b>Sound</b>
-</ul>
-<ul id='ulnews' class='ulnews'>
-<li id='linews' class='linews'>No goodbye sound when the box switches itself off: with the sleep timer, after the idle time or when the battery is empty it now shuts down silently, so that sleeping children do not wake up. A switch-off by button or in the app still says goodbye. The switch "Kein Ton beim automatischen Ausschalten" is on the Volume page (card Ausschalten) and on by default.</li>
 </ul>
 <h3>DEV 5.0.15 - changes compared to 5.0.14</h3>
 <b>WiFi and LAN</b>
