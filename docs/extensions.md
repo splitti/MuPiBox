@@ -124,6 +124,10 @@ Katalogeintrag (Id, Version, Systemschritte, `resources`) und testet die Ressour
 `server` und `spotify-control` neu, das Display lädt neu). Gebaut wird mit `node tools/mpx/pack.mjs <id>`:
 das macht aus `extensions/<id>/` die `.mpx` in `extensions/dist/` und trägt Größe und Prüfsumme in den Katalog ein.
 
+Braucht eine neue Version einen höheren `hostApi`, sehen ältere Boxen die Erweiterung sonst gar nicht mehr. Dafür kann die bisherige
+Version mit `"fallback": true` hinter der neuen im Katalog bleiben (gleiche `id`, kleinerer `hostApi`, ihre `.mpx` bleibt in `dist/`):
+jede Box nimmt den ersten Eintrag, den sie installieren kann. `pack.mjs` lässt solche Einträge stehen.
+
 ## Eigene Datei hochladen
 
 Neben dem Katalog gibt es auf der Seite „Erweiterungen“ **„Datei hochladen“** für eine `.mpx` vom eigenen Rechner (höchstens 16 MB).

@@ -201,7 +201,8 @@ const SOURCES = {
       build: (at) => parseMetNo(body, at, src.rainPast24),
       last: Number.isFinite(modified) && modified <= now ? modified : now,
       // (the server says when it will have a new answer; the box does not ask before)
-      next: Number.isFinite(expires) && expires > now ? expires : now + HALF_HOUR_MS,
+      // (at most two hours ahead: a clock of the box that is still behind after the start must not hold the values for days)
+      next: Number.isFinite(expires) && expires > now ? Math.min(expires, now + 4 * HALF_HOUR_MS) : now + HALF_HOUR_MS,
       zone: extras.zone,
       rainPast24: extras.rainPast24,
       rhythm: 'half',
@@ -233,19 +234,22 @@ exports.activate = (host) => {
         entry.src.retrying = true
         await entry.src.retry().finally(() => (entry.src.retrying = false))
       }
-      return entry.src
+      // (the last try failed: the values stay marked as old ones until the server answers again)
+      return entry.stale ? { ...entry.src, stale: true } : entry.src
     }
     // (several displays or a quick second tap: one request)
     if (entry?.pending) return entry.pending
     const pending = SOURCES[provider](lat, lon).then(
       (src) => {
+        // (only the place and server of now are kept: another place or server before is not asked for again)
+        for (const k of cache.keys()) if (k !== key) cache.delete(k)
         cache.set(key, { at: Date.now(), src })
         return src
       },
       (error) => {
         // (the server does not answer: the last values are better than none)
         if (entry?.src) {
-          cache.set(key, { at: Date.now(), src: entry.src })
+          cache.set(key, { at: Date.now(), src: entry.src, stale: true })
           return { ...entry.src, stale: true }
         }
         cache.delete(key)
@@ -285,8 +289,10 @@ exports.activate = (host) => {
     reopenUntil = Date.now() + 2 * 60 * 1000
     try {
       const answer = await fetch('http://127.0.0.1:5005/display/reload-page', { method: 'POST', signal: AbortSignal.timeout(5000) })
+      if (!answer.ok) reopenUntil = 0
       res.json(answer.ok ? { ok: true, message: 'Das Display lädt neu' } : { ok: false, message: 'Das Display ist nicht erreichbar' })
     } catch {
+      reopenUntil = 0
       res.json({ ok: false, message: 'Das Display ist nicht erreichbar' })
     }
   })
