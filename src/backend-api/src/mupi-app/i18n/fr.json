@@ -4787,5 +4787,5 @@
  "Am Display zuerst die PIN abfragen": "Demander d’abord le PIN sur l’écran",
  "Das Display zeigt dann das Zahlenfeld für {}, und der Wechsel klappt erst mit der richtigen PIN. Ohne eingestellte PIN wechselt die Taste sofort.": "L’écran affiche alors le pavé numérique de {}, et le changement ne réussit qu’avec le bon PIN. Sans PIN défini, le bouton bascule tout de suite.",
  "Kein Ton beim automatischen Ausschalten": "Pas de son à l’arrêt automatique",
- "Schaltet sich die Box selbst aus – mit dem Schlaftimer, nach der Leerlaufzeit oder bei leerem Akku –, spielt sie keinen Abschiedston. Ein Ausschalten per Taste oder in der App sagt weiter „Tschüss“.": "Quand la box s’éteint toute seule – avec la minuterie de sommeil, après le temps d’inactivité ou quand la batterie est vide –, elle ne joue pas de son d’adieu. Un arrêt par bouton ou dans l’appli dit toujours au revoir."
+ "Schaltet sich die Box selbst aus – mit dem Schlaftimer, am Ende des Albums, nach der Leerlaufzeit oder bei leerem Akku –, spielt sie keinen Abschiedston. Ein Ausschalten per Taste oder in der App sagt weiter „Tschüss“.": "Quand la box s’éteint toute seule – avec la minuterie de sommeil, à la fin de l’album, après le temps d’inactivité ou quand la batterie est vide –, elle ne joue pas de son d’adieu. Un arrêt par bouton ou dans l’appli dit toujours au revoir."
 }

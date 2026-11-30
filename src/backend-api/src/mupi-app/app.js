@@ -20533,7 +20533,7 @@ const CONTROLLERS = {
             type: 'toggle',
             key: 'quietShutdown',
             label: 'Kein Ton beim automatischen Ausschalten',
-            help: 'Schaltet sich die Box selbst aus – mit dem Schlaftimer, nach der Leerlaufzeit oder bei leerem Akku –, spielt sie keinen Abschiedston. Ein Ausschalten per Taste oder in der App sagt weiter „Tschüss“.',
+            help: 'Schaltet sich die Box selbst aus – mit dem Schlaftimer, am Ende des Albums, nach der Leerlaufzeit oder bei leerem Akku –, spielt sie keinen Abschiedston. Ein Ausschalten per Taste oder in der App sagt weiter „Tschüss“.',
           },
         ],
       },

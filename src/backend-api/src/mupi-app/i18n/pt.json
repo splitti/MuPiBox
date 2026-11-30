@@ -4787,5 +4787,5 @@
  "Am Display zuerst die PIN abfragen": "Pedir primeiro o PIN no ecrã",
  "Das Display zeigt dann das Zahlenfeld für {}, und der Wechsel klappt erst mit der richtigen PIN. Ohne eingestellte PIN wechselt die Taste sofort.": "O ecrã mostra então o teclado numérico de {}, e a mudança só funciona com o PIN certo. Sem um PIN definido, o botão muda de imediato.",
  "Kein Ton beim automatischen Ausschalten": "Sem som no desligamento automático",
- "Schaltet sich die Box selbst aus – mit dem Schlaftimer, nach der Leerlaufzeit oder bei leerem Akku –, spielt sie keinen Abschiedston. Ein Ausschalten per Taste oder in der App sagt weiter „Tschüss“.": "Quando a caixa se desliga sozinha – com o temporizador de sono, após o tempo de inatividade ou com a bateria vazia – não toca o som de despedida. Desligar com um botão ou na app continua a dizer adeus."
+ "Schaltet sich die Box selbst aus – mit dem Schlaftimer, am Ende des Albums, nach der Leerlaufzeit oder bei leerem Akku –, spielt sie keinen Abschiedston. Ein Ausschalten per Taste oder in der App sagt weiter „Tschüss“.": "Quando a caixa se desliga sozinha – com o temporizador de sono, no fim do álbum, após o tempo de inatividade ou com a bateria vazia – não toca o som de despedida. Desligar com um botão ou na app continua a dizer adeus."
 }

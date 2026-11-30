@@ -4787,5 +4787,5 @@
  "Am Display zuerst die PIN abfragen": "Önce ekranda PIN sor",
  "Das Display zeigt dann das Zahlenfeld für {}, und der Wechsel klappt erst mit der richtigen PIN. Ohne eingestellte PIN wechselt die Taste sofort.": "Ekran bu durumda {} için sayı tuş takımını gösterir ve geçiş yalnızca doğru PIN ile olur. PIN ayarlanmamışsa düğme hemen geçiş yapar.",
  "Kein Ton beim automatischen Ausschalten": "Otomatik kapanışta ses yok",
- "Schaltet sich die Box selbst aus – mit dem Schlaftimer, nach der Leerlaufzeit oder bei leerem Akku –, spielt sie keinen Abschiedston. Ein Ausschalten per Taste oder in der App sagt weiter „Tschüss“.": "Kutu kendini kapattığında – uyku zamanlayıcısıyla, boşta kalma süresinden sonra veya pil boşken – veda sesi çalmaz. Düğmeyle veya uygulamadan kapatma yine veda eder."
+ "Schaltet sich die Box selbst aus – mit dem Schlaftimer, am Ende des Albums, nach der Leerlaufzeit oder bei leerem Akku –, spielt sie keinen Abschiedston. Ein Ausschalten per Taste oder in der App sagt weiter „Tschüss“.": "Kutu kendini kapattığında – uyku zamanlayıcısıyla, albüm bittiğinde, boşta kalma süresinden sonra veya pil boşken – veda sesi çalmaz. Düğmeyle veya uygulamadan kapatma yine veda eder."
 }

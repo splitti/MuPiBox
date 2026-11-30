@@ -186,7 +186,7 @@ run() {
 	sleep 1
 	[ -n "${fade_from}" ] && set_volume "${fade_from}"
 	rm -f "${COMPAT_FILE}"
-	[ -n "${REASON_FILE}" ] && echo timer > "${REASON_FILE}" 2>/dev/null
+	[ -n "${REASON_FILE}" ] && echo timer 2>/dev/null > "${REASON_FILE}"
 	if ! ${POWEROFF_CMD}; then
 		# (not shut down: the timer is over all the same - it does not try again, and a new one can be set)
 		log "shutdown failed"

@@ -4787,5 +4787,5 @@
  "Am Display zuerst die PIN abfragen": "Nejdřív se zeptat na PIN na displeji",
  "Das Display zeigt dann das Zahlenfeld für {}, und der Wechsel klappt erst mit der richtigen PIN. Ohne eingestellte PIN wechselt die Taste sofort.": "Displej pak ukáže číselnou klávesnici pro {} a přepnutí se podaří až se správným PINem. Bez nastaveného PINu tlačítko přepne hned.",
  "Kein Ton beim automatischen Ausschalten": "Bez zvuku při automatickém vypnutí",
- "Schaltet sich die Box selbst aus – mit dem Schlaftimer, nach der Leerlaufzeit oder bei leerem Akku –, spielt sie keinen Abschiedston. Ein Ausschalten per Taste oder in der App sagt weiter „Tschüss“.": "Když se box vypne sám – časovačem usínání, po době nečinnosti nebo při vybité baterii – nepřehraje zvuk na rozloučenou. Vypnutí tlačítkem nebo v aplikaci se stále loučí."
+ "Schaltet sich die Box selbst aus – mit dem Schlaftimer, am Ende des Albums, nach der Leerlaufzeit oder bei leerem Akku –, spielt sie keinen Abschiedston. Ein Ausschalten per Taste oder in der App sagt weiter „Tschüss“.": "Když se box vypne sám – časovačem usínání, na konci alba, po době nečinnosti nebo při vybité baterii – nepřehraje zvuk na rozloučenou. Vypnutí tlačítkem nebo v aplikaci se stále loučí."
 }

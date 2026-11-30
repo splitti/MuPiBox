@@ -19,7 +19,7 @@
 <b>Sound</b>
 </ul>
 <ul id='ulnews' class='ulnews'>
-<li id='linews' class='linews'>No goodbye sound when the box switches itself off: with the sleep timer, after the idle time or when the battery is empty it now shuts down silently, so that sleeping children do not wake up. A switch-off by button or in the app still says goodbye. The switch "Kein Ton beim automatischen Ausschalten" is on the Volume page (card Ausschalten) and on by default.</li>
+<li id='linews' class='linews'>No goodbye sound when the box switches itself off: with the sleep timer, at the end of the album, after the idle time or when the battery is empty it now shuts down silently, so that sleeping children do not wake up. A switch-off by button or in the app still says goodbye. The switch "Kein Ton beim automatischen Ausschalten" is on the Volume page (card Ausschalten) and on by default.</li>
 </ul>
 <h3>DEV 5.1.2 - changes compared to 5.1.1</h3>
 <b>Covers</b>

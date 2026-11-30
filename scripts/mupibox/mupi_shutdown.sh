@@ -10,7 +10,7 @@ AUDIO_DEVICE=$(/usr/bin/jq -r .mupibox.audioDevice ${CONFIG})
 START_VOLUME=$(/usr/bin/jq -r .mupibox.startVolume ${CONFIG})
 PLAYERSTATE="/tmp/playerstate"
 
-# Why the box shuts down: idle_shutdown.sh ("idle") and sleep_timer.sh ("timer") leave it in /run, the empty battery's picture
+# Why the box shuts down: idle_shutdown.sh ("idle"), sleep_timer.sh ("timer") and shutdown.sh after the album ("album") leave it in /run, the empty battery's picture
 # is passed as $1 (mupihat_automation.sh). Read here, before the sound: the sound decides by it.
 REASON=$(cat /run/mupibox-shutdown-reason 2>/dev/null)
 rm -f /run/mupibox-shutdown-reason
@@ -30,7 +30,7 @@ sleep 0.3
 # wake the children who fell asleep to the story. A shutdown by a button or by the app still says goodbye.
 QUIET=$(/usr/bin/jq -r 'if .mupibox.quietShutdown == false then "false" else "true" end' ${CONFIG} 2>/dev/null)
 AUTOMATIC=false
-if [ "${REASON}" = "idle" ] || [ "${REASON}" = "timer" ] || [ "$1" = "${BATTERY_PICTURE}" ]; then
+if [ "${REASON}" = "idle" ] || [ "${REASON}" = "timer" ] || [ "${REASON}" = "album" ] || [ "$1" = "${BATTERY_PICTURE}" ]; then
 	AUTOMATIC=true
 fi
 
