@@ -4775,5 +4775,15 @@
  "Änderungen übernehmen": "Bruk endringer",
  "Die Änderungen an Aussehen und Reihenfolge der Uhren gelten erst, wenn du sie übernimmst. Dann lädt das Display neu und öffnet wieder „Wetter“.": "Endringene i utseende og rekkefølge på måleurene gjelder først når du bruker dem. Da lastes displayet på nytt og åpner «Vær» igjen.",
  "Das Display lädt neu": "Displayet lastes på nytt",
- "Das Display ist nicht erreichbar": "Displayet kan ikke nås"
+ "Das Display ist nicht erreichbar": "Displayet kan ikke nås",
+ "Taste": "Knapp",
+ "Die Taste gilt, solange „Mehrere Benutzer“ an ist.": "Knappen gjelder så lenge «Flere brukere» er på.",
+ "Taste gespeichert": "Knapp lagret",
+ "Taste entfernt": "Knapp fjernet",
+ "Diesen Pin hat schon ein anderer Benutzer.": "En annen bruker har allerede denne pinnen.",
+ "GPIO {} nutzt schon: {}": "GPIO {} brukes allerede av: {}",
+ "MuPiBox (Taste von {})": "MuPiBox (knapp for {})",
+ "Ein Taster an einem freien GPIO-Pin (gegen GND) wechselt zu {}. Das geht auch bei „Nur in der App“.": "En knapp på en ledig GPIO-pin (mot GND) bytter til {}. Det fungerer også ved «Bare i appen».",
+ "Am Display zuerst die PIN abfragen": "Spør først etter PIN på displayet",
+ "Das Display zeigt dann das Zahlenfeld für {}, und der Wechsel klappt erst mit der richtigen PIN. Ohne eingestellte PIN wechselt die Taste sofort.": "Displayet viser da tastaturet for {}, og byttet lykkes først med riktig PIN. Uten innstilt PIN bytter knappen med en gang."
 }

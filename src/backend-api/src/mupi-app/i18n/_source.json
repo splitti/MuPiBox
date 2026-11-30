@@ -4727,5 +4727,15 @@
  "Änderungen übernehmen",
  "Die Änderungen an Aussehen und Reihenfolge der Uhren gelten erst, wenn du sie übernimmst. Dann lädt das Display neu und öffnet wieder „Wetter“.",
  "Das Display lädt neu",
- "Das Display ist nicht erreichbar"
+ "Das Display ist nicht erreichbar",
+ "Taste",
+ "Die Taste gilt, solange „Mehrere Benutzer“ an ist.",
+ "Taste gespeichert",
+ "Taste entfernt",
+ "Diesen Pin hat schon ein anderer Benutzer.",
+ "GPIO {} nutzt schon: {}",
+ "MuPiBox (Taste von {})",
+ "Ein Taster an einem freien GPIO-Pin (gegen GND) wechselt zu {}. Das geht auch bei „Nur in der App“.",
+ "Am Display zuerst die PIN abfragen",
+ "Das Display zeigt dann das Zahlenfeld für {}, und der Wechsel klappt erst mit der richtigen PIN. Ohne eingestellte PIN wechselt die Taste sofort."
 ]

@@ -4775,5 +4775,15 @@
  "Änderungen übernehmen": "Применить изменения",
  "Die Änderungen an Aussehen und Reihenfolge der Uhren gelten erst, wenn du sie übernimmst. Dann lädt das Display neu und öffnet wieder „Wetter“.": "Изменения внешнего вида и порядка приборов вступают в силу только после применения. Затем дисплей перезагружается и снова открывает «Погоду».",
  "Das Display lädt neu": "Дисплей перезагружается",
- "Das Display ist nicht erreichbar": "Дисплей недоступен"
+ "Das Display ist nicht erreichbar": "Дисплей недоступен",
+ "Taste": "Кнопка",
+ "Die Taste gilt, solange „Mehrere Benutzer“ an ist.": "Кнопка работает, пока включено «Несколько пользователей».",
+ "Taste gespeichert": "Кнопка сохранена",
+ "Taste entfernt": "Кнопка удалена",
+ "Diesen Pin hat schon ein anderer Benutzer.": "Этот пин уже занят другим пользователем.",
+ "GPIO {} nutzt schon: {}": "GPIO {} уже используется: {}",
+ "MuPiBox (Taste von {})": "MuPiBox (кнопка пользователя {})",
+ "Ein Taster an einem freien GPIO-Pin (gegen GND) wechselt zu {}. Das geht auch bei „Nur in der App“.": "Кнопка на свободном пине GPIO (на GND) переключает на {}. Это работает и в режиме «Только в приложении».",
+ "Am Display zuerst die PIN abfragen": "Сначала запрашивать PIN на дисплее",
+ "Das Display zeigt dann das Zahlenfeld für {}, und der Wechsel klappt erst mit der richtigen PIN. Ohne eingestellte PIN wechselt die Taste sofort.": "Тогда дисплей покажет цифровую панель для {}, и переключение удастся только с верным PIN. Если PIN не задан, кнопка переключает сразу."
 }

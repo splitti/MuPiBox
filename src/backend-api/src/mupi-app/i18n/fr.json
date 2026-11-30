@@ -4775,5 +4775,15 @@
  "Änderungen übernehmen": "Appliquer les modifications",
  "Die Änderungen an Aussehen und Reihenfolge der Uhren gelten erst, wenn du sie übernimmst. Dann lädt das Display neu und öffnet wieder „Wetter“.": "Les modifications de l’aspect et de l’ordre des cadrans ne s’appliquent que lorsque vous les appliquez. L’écran se recharge alors et rouvre « Météo ».",
  "Das Display lädt neu": "L’écran se recharge",
- "Das Display ist nicht erreichbar": "L’écran est inaccessible"
+ "Das Display ist nicht erreichbar": "L’écran est inaccessible",
+ "Taste": "Bouton",
+ "Die Taste gilt, solange „Mehrere Benutzer“ an ist.": "Le bouton est actif tant que « Plusieurs utilisateurs » est activé.",
+ "Taste gespeichert": "Bouton enregistré",
+ "Taste entfernt": "Bouton supprimé",
+ "Diesen Pin hat schon ein anderer Benutzer.": "Un autre utilisateur a déjà cette broche.",
+ "GPIO {} nutzt schon: {}": "GPIO {} est déjà utilisé par : {}",
+ "MuPiBox (Taste von {})": "MuPiBox (bouton de {})",
+ "Ein Taster an einem freien GPIO-Pin (gegen GND) wechselt zu {}. Das geht auch bei „Nur in der App“.": "Un bouton sur une broche GPIO libre (vers GND) bascule vers {}. Cela fonctionne aussi avec « Seulement dans l’app ».",
+ "Am Display zuerst die PIN abfragen": "Demander d’abord le PIN sur l’écran",
+ "Das Display zeigt dann das Zahlenfeld für {}, und der Wechsel klappt erst mit der richtigen PIN. Ohne eingestellte PIN wechselt die Taste sofort.": "L’écran affiche alors le pavé numérique de {}, et le changement ne réussit qu’avec le bon PIN. Sans PIN défini, le bouton bascule tout de suite."
 }

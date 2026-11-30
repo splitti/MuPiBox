@@ -4775,5 +4775,15 @@
  "Änderungen übernehmen": "Applica le modifiche",
  "Die Änderungen an Aussehen und Reihenfolge der Uhren gelten erst, wenn du sie übernimmst. Dann lädt das Display neu und öffnet wieder „Wetter“.": "Le modifiche all’aspetto e all’ordine degli indicatori valgono solo quando le applichi. Il display si ricarica e riapre «Meteo».",
  "Das Display lädt neu": "Il display si sta ricaricando",
- "Das Display ist nicht erreichbar": "Il display non è raggiungibile"
+ "Das Display ist nicht erreichbar": "Il display non è raggiungibile",
+ "Taste": "Pulsante",
+ "Die Taste gilt, solange „Mehrere Benutzer“ an ist.": "Il pulsante vale finché «Più utenti» è attivo.",
+ "Taste gespeichert": "Pulsante salvato",
+ "Taste entfernt": "Pulsante rimosso",
+ "Diesen Pin hat schon ein anderer Benutzer.": "Un altro utente ha già questo pin.",
+ "GPIO {} nutzt schon: {}": "GPIO {} è già usato da: {}",
+ "MuPiBox (Taste von {})": "MuPiBox (pulsante di {})",
+ "Ein Taster an einem freien GPIO-Pin (gegen GND) wechselt zu {}. Das geht auch bei „Nur in der App“.": "Un pulsante su un pin GPIO libero (verso GND) passa a {}. Funziona anche con «Solo nell’app».",
+ "Am Display zuerst die PIN abfragen": "Chiedi prima il PIN sul display",
+ "Das Display zeigt dann das Zahlenfeld für {}, und der Wechsel klappt erst mit der richtigen PIN. Ohne eingestellte PIN wechselt die Taste sofort.": "Il display mostra allora il tastierino di {}, e il cambio riesce solo con il PIN giusto. Senza un PIN impostato il pulsante cambia subito."
 }

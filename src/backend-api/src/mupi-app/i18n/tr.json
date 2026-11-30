@@ -4775,5 +4775,15 @@
  "Änderungen übernehmen": "Değişiklikleri uygula",
  "Die Änderungen an Aussehen und Reihenfolge der Uhren gelten erst, wenn du sie übernimmst. Dann lädt das Display neu und öffnet wieder „Wetter“.": "Saatlerin görünümü ve sırasındaki değişiklikler yalnızca uyguladığınızda geçerli olur. Ekran bunun üzerine yeniden yüklenir ve “Hava durumu”nu yeniden açar.",
  "Das Display lädt neu": "Ekran yeniden yükleniyor",
- "Das Display ist nicht erreichbar": "Ekrana ulaşılamıyor"
+ "Das Display ist nicht erreichbar": "Ekrana ulaşılamıyor",
+ "Taste": "Düğme",
+ "Die Taste gilt, solange „Mehrere Benutzer“ an ist.": "Düğme, “Birden çok kullanıcı” açık olduğu sürece geçerlidir.",
+ "Taste gespeichert": "Düğme kaydedildi",
+ "Taste entfernt": "Düğme kaldırıldı",
+ "Diesen Pin hat schon ein anderer Benutzer.": "Bu pini başka bir kullanıcı zaten kullanıyor.",
+ "GPIO {} nutzt schon: {}": "GPIO {} zaten şu tarafından kullanılıyor: {}",
+ "MuPiBox (Taste von {})": "MuPiBox (kullanıcı {} düğmesi)",
+ "Ein Taster an einem freien GPIO-Pin (gegen GND) wechselt zu {}. Das geht auch bei „Nur in der App“.": "Boş bir GPIO pinindeki (GND’ye) düğme {} kullanıcısına geçer. Bu “Yalnızca uygulamada” seçiliyken de çalışır.",
+ "Am Display zuerst die PIN abfragen": "Önce ekranda PIN sor",
+ "Das Display zeigt dann das Zahlenfeld für {}, und der Wechsel klappt erst mit der richtigen PIN. Ohne eingestellte PIN wechselt die Taste sofort.": "Ekran bu durumda {} için sayı tuş takımını gösterir ve geçiş yalnızca doğru PIN ile olur. PIN ayarlanmamışsa düğme hemen geçiş yapar."
 }

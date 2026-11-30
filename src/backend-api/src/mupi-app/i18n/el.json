@@ -4775,5 +4775,15 @@
  "Änderungen übernehmen": "Εφαρμογή αλλαγών",
  "Die Änderungen an Aussehen und Reihenfolge der Uhren gelten erst, wenn du sie übernimmst. Dann lädt das Display neu und öffnet wieder „Wetter“.": "Οι αλλαγές στην εμφάνιση και τη σειρά των οργάνων ισχύουν μόνο όταν τις εφαρμόσεις. Τότε η οθόνη φορτώνει ξανά και ανοίγει πάλι το «Καιρός».",
  "Das Display lädt neu": "Η οθόνη φορτώνει ξανά",
- "Das Display ist nicht erreichbar": "Η οθόνη δεν είναι προσβάσιμη"
+ "Das Display ist nicht erreichbar": "Η οθόνη δεν είναι προσβάσιμη",
+ "Taste": "Κουμπί",
+ "Die Taste gilt, solange „Mehrere Benutzer“ an ist.": "Το κουμπί ισχύει όσο είναι ενεργό το «Πολλοί χρήστες».",
+ "Taste gespeichert": "Το κουμπί αποθηκεύτηκε",
+ "Taste entfernt": "Το κουμπί αφαιρέθηκε",
+ "Diesen Pin hat schon ein anderer Benutzer.": "Αυτή την ακίδα την έχει ήδη άλλος χρήστης.",
+ "GPIO {} nutzt schon: {}": "Το GPIO {} χρησιμοποιείται ήδη από: {}",
+ "MuPiBox (Taste von {})": "MuPiBox (κουμπί του χρήστη {})",
+ "Ein Taster an einem freien GPIO-Pin (gegen GND) wechselt zu {}. Das geht auch bei „Nur in der App“.": "Ένα κουμπί σε μια ελεύθερη ακίδα GPIO (προς GND) αλλάζει στον χρήστη {}. Λειτουργεί και με την επιλογή «Μόνο στην εφαρμογή».",
+ "Am Display zuerst die PIN abfragen": "Πρώτα ζήτησε το PIN στην οθόνη",
+ "Das Display zeigt dann das Zahlenfeld für {}, und der Wechsel klappt erst mit der richtigen PIN. Ohne eingestellte PIN wechselt die Taste sofort.": "Η οθόνη εμφανίζει τότε το αριθμητικό πληκτρολόγιο για τον χρήστη {}, και η αλλαγή πετυχαίνει μόνο με το σωστό PIN. Χωρίς ορισμένο PIN, το κουμπί αλλάζει αμέσως."
 }

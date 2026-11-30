@@ -4883,5 +4883,15 @@
  "Änderungen übernehmen": "Apply changes",
  "Die Änderungen an Aussehen und Reihenfolge der Uhren gelten erst, wenn du sie übernimmst. Dann lädt das Display neu und öffnet wieder „Wetter“.": "The changes to the look and the order of the dials apply only when you apply them. The display then loads again and opens “Weather” again.",
  "Das Display lädt neu": "The display is loading again",
- "Das Display ist nicht erreichbar": "The display cannot be reached"
+ "Das Display ist nicht erreichbar": "The display cannot be reached",
+ "Taste": "Button",
+ "Die Taste gilt, solange „Mehrere Benutzer“ an ist.": "The button works as long as “Several users” is on.",
+ "Taste gespeichert": "Button saved",
+ "Taste entfernt": "Button removed",
+ "Diesen Pin hat schon ein anderer Benutzer.": "Another user already has this pin.",
+ "GPIO {} nutzt schon: {}": "GPIO {} is already used by: {}",
+ "MuPiBox (Taste von {})": "MuPiBox (button of {})",
+ "Ein Taster an einem freien GPIO-Pin (gegen GND) wechselt zu {}. Das geht auch bei „Nur in der App“.": "A button on a free GPIO pin (to GND) switches to {}. That also works with “Only in the app”.",
+ "Am Display zuerst die PIN abfragen": "Ask for the PIN at the display first",
+ "Das Display zeigt dann das Zahlenfeld für {}, und der Wechsel klappt erst mit der richtigen PIN. Ohne eingestellte PIN wechselt die Taste sofort.": "The display then shows the number pad for {}, and the switch works only with the right PIN. Without a PIN set, the button switches at once."
 }

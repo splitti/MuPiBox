@@ -4775,5 +4775,15 @@
  "Änderungen übernehmen": "Ota muutokset käyttöön",
  "Die Änderungen an Aussehen und Reihenfolge der Uhren gelten erst, wenn du sie übernimmst. Dann lädt das Display neu und öffnet wieder „Wetter“.": "Mittarien ulkoasun ja järjestyksen muutokset tulevat voimaan vasta, kun otat ne käyttöön. Silloin näyttö latautuu uudelleen ja avaa ”Sää” uudelleen.",
  "Das Display lädt neu": "Näyttö latautuu uudelleen",
- "Das Display ist nicht erreichbar": "Näyttöön ei saada yhteyttä"
+ "Das Display ist nicht erreichbar": "Näyttöön ei saada yhteyttä",
+ "Taste": "Painike",
+ "Die Taste gilt, solange „Mehrere Benutzer“ an ist.": "Painike toimii niin kauan kuin ”Useampi käyttäjä” on päällä.",
+ "Taste gespeichert": "Painike tallennettu",
+ "Taste entfernt": "Painike poistettu",
+ "Diesen Pin hat schon ein anderer Benutzer.": "Toisella käyttäjällä on jo tämä pinni.",
+ "GPIO {} nutzt schon: {}": "GPIO {} on jo käytössä: {}",
+ "MuPiBox (Taste von {})": "MuPiBox (käyttäjän {} painike)",
+ "Ein Taster an einem freien GPIO-Pin (gegen GND) wechselt zu {}. Das geht auch bei „Nur in der App“.": "Vapaaseen GPIO-pinniin (GND:tä vasten) kytketty painike vaihtaa käyttäjään {}. Se toimii myös asetuksella ”Vain sovelluksessa”.",
+ "Am Display zuerst die PIN abfragen": "Kysy PIN ensin näytöllä",
+ "Das Display zeigt dann das Zahlenfeld für {}, und der Wechsel klappt erst mit der richtigen PIN. Ohne eingestellte PIN wechselt die Taste sofort.": "Näyttö näyttää silloin käyttäjän {} numeronäppäimistön, ja vaihto onnistuu vasta oikealla PIN-koodilla. Ilman asetettua PIN-koodia painike vaihtaa heti."
 }

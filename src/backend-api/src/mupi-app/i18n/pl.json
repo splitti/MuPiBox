@@ -4775,5 +4775,15 @@
  "Änderungen übernehmen": "Zastosuj zmiany",
  "Die Änderungen an Aussehen und Reihenfolge der Uhren gelten erst, wenn du sie übernimmst. Dann lädt das Display neu und öffnet wieder „Wetter“.": "Zmiany wyglądu i kolejności zegarów obowiązują dopiero po ich zastosowaniu. Wyświetlacz wczyta się wtedy ponownie i znów otworzy „Pogodę”.",
  "Das Display lädt neu": "Wyświetlacz wczytuje się ponownie",
- "Das Display ist nicht erreichbar": "Wyświetlacz jest nieosiągalny"
+ "Das Display ist nicht erreichbar": "Wyświetlacz jest nieosiągalny",
+ "Taste": "Przycisk",
+ "Die Taste gilt, solange „Mehrere Benutzer“ an ist.": "Przycisk działa, dopóki włączona jest opcja „Wielu użytkowników”.",
+ "Taste gespeichert": "Przycisk zapisany",
+ "Taste entfernt": "Przycisk usunięty",
+ "Diesen Pin hat schon ein anderer Benutzer.": "Inny użytkownik ma już ten pin.",
+ "GPIO {} nutzt schon: {}": "GPIO {} jest już używany przez: {}",
+ "MuPiBox (Taste von {})": "MuPiBox (przycisk użytkownika {})",
+ "Ein Taster an einem freien GPIO-Pin (gegen GND) wechselt zu {}. Das geht auch bei „Nur in der App“.": "Przycisk na wolnym pinie GPIO (do GND) przełącza na {}. Działa to także przy opcji „Tylko w aplikacji”.",
+ "Am Display zuerst die PIN abfragen": "Najpierw zapytaj o PIN na wyświetlaczu",
+ "Das Display zeigt dann das Zahlenfeld für {}, und der Wechsel klappt erst mit der richtigen PIN. Ohne eingestellte PIN wechselt die Taste sofort.": "Wyświetlacz pokazuje wtedy klawiaturę numeryczną dla {}, a przełączenie działa dopiero z właściwym PIN-em. Bez ustawionego PIN-u przycisk przełącza od razu."
 }
