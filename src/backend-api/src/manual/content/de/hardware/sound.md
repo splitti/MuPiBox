@@ -77,3 +77,5 @@ Unter **Vorgelesene Namen** auf derselben Seite:
 ## Beim Ausschalten
 
 Beim Ausschalten spielt die Box einen Abschiedston. Läuft zu diesem Zeitpunkt noch Musik, wird sie zuerst gestoppt, damit sie nicht kurz lauter wird, bevor der Ton kommt.
+
+Schaltet sich die Box selbst aus – mit dem [Schlaftimer](../spielzeit/schlaftimer.md), nach der Leerlaufzeit oder bei leerem Akku –, spielt sie standardmäßig **keinen** Abschiedston, damit schlafende Kinder nicht wach werden. Der Schalter **Kein Ton beim automatischen Ausschalten** auf der Seite **Lautstärke** (Karte **Ausschalten**) ist dafür an; schaltest du ihn aus, spielt die Box den Ton auch dann. Ein Ausschalten per Taste oder in der App sagt weiter „Tschüss“.

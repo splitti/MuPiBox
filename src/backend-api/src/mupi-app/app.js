@@ -10075,6 +10075,8 @@ async function loadVolume() {
   state.values.set('loudMode', r.body.loudness === 'strong' ? 'Kräftig' : 'Sanft')
   // the display's back button in the player: minimise (the music goes on, "Läuft gerade" in the header) or stop
   state.values.set('playerBack', r.body.playerBack === 'stop' ? 'Beenden' : 'Minimieren')
+  // no goodbye sound when the box switches itself off (sleep timer, idle time, empty battery): on unless it is false
+  state.values.set('quietShutdown', r.body.quietShutdown !== false)
 }
 
 /* Soundkarte, Drehregler */
@@ -20523,6 +20525,18 @@ const CONTROLLERS = {
           ...(state.values.get('loudOn') ? [{ type: 'seg', key: 'loudMode', label: 'Stärke', options: ['Sanft', 'Kräftig'], help: 'Sanft lässt der Dynamik eines Hörspiels mehr Raum, kräftig gleicht stärker an.' }] : []),
         ],
       },
+      // (the sleep timer and the idle shutdown: the goodbye sound at night would wake the children who fell asleep)
+      {
+        title: 'Ausschalten',
+        items: [
+          {
+            type: 'toggle',
+            key: 'quietShutdown',
+            label: 'Kein Ton beim automatischen Ausschalten',
+            help: 'Schaltet sich die Box selbst aus – mit dem Schlaftimer, nach der Leerlaufzeit oder bei leerem Akku –, spielt sie keinen Abschiedston. Ein Ausschalten per Taste oder in der App sagt weiter „Tschüss“.',
+          },
+        ],
+      },
       // (the display's back button in the player - the kids' themes; its symbol shows which of the two it does)
       {
         title: 'Zurück im Player',
@@ -20542,6 +20556,11 @@ const CONTROLLERS = {
       },
     ],
     async change(key, v, page) {
+      if (key === 'quietShutdown') {
+        const r = await api(`${API}/audio/config`, { method: 'POST', body: { quietShutdown: !!v } })
+        if (!r.ok) return toast('Nicht gespeichert', 'info')
+        return toast('Gespeichert')
+      }
       if (key === 'playerBack') {
         const r = await api(`${API}/audio/config`, { method: 'POST', body: { playerBack: v === 'Beenden' ? 'stop' : 'minimize' } })
         if (!r.ok) return toast('Nicht gespeichert', 'info')

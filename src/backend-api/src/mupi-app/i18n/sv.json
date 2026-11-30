@@ -4785,5 +4785,7 @@
  "MuPiBox (Taste von {})": "MuPiBox (knapp för {})",
  "Ein Taster an einem freien GPIO-Pin (gegen GND) wechselt zu {}. Das geht auch bei „Nur in der App“.": "En knapp på en ledig GPIO-pin (mot GND) byter till {}. Det går också vid ”Bara i appen”.",
  "Am Display zuerst die PIN abfragen": "Fråga efter PIN på skärmen först",
- "Das Display zeigt dann das Zahlenfeld für {}, und der Wechsel klappt erst mit der richtigen PIN. Ohne eingestellte PIN wechselt die Taste sofort.": "Skärmen visar då sifferpanelen för {}, och bytet lyckas först med rätt PIN. Utan inställd PIN byter knappen genast."
+ "Das Display zeigt dann das Zahlenfeld für {}, und der Wechsel klappt erst mit der richtigen PIN. Ohne eingestellte PIN wechselt die Taste sofort.": "Skärmen visar då sifferpanelen för {}, och bytet lyckas först med rätt PIN. Utan inställd PIN byter knappen genast.",
+ "Kein Ton beim automatischen Ausschalten": "Inget ljud vid automatisk avstängning",
+ "Schaltet sich die Box selbst aus – mit dem Schlaftimer, nach der Leerlaufzeit oder bei leerem Akku –, spielt sie keinen Abschiedston. Ein Ausschalten per Taste oder in der App sagt weiter „Tschüss“.": "När boxen stänger av sig själv – med insomningstimern, efter vilotiden eller när batteriet är tomt – spelar den inget avskedsljud. Avstängning med knapp eller i appen säger fortfarande hejdå."
 }

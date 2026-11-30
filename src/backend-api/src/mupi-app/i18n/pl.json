@@ -4785,5 +4785,7 @@
  "MuPiBox (Taste von {})": "MuPiBox (przycisk użytkownika {})",
  "Ein Taster an einem freien GPIO-Pin (gegen GND) wechselt zu {}. Das geht auch bei „Nur in der App“.": "Przycisk na wolnym pinie GPIO (do GND) przełącza na {}. Działa to także przy opcji „Tylko w aplikacji”.",
  "Am Display zuerst die PIN abfragen": "Najpierw zapytaj o PIN na wyświetlaczu",
- "Das Display zeigt dann das Zahlenfeld für {}, und der Wechsel klappt erst mit der richtigen PIN. Ohne eingestellte PIN wechselt die Taste sofort.": "Wyświetlacz pokazuje wtedy klawiaturę numeryczną dla {}, a przełączenie działa dopiero z właściwym PIN-em. Bez ustawionego PIN-u przycisk przełącza od razu."
+ "Das Display zeigt dann das Zahlenfeld für {}, und der Wechsel klappt erst mit der richtigen PIN. Ohne eingestellte PIN wechselt die Taste sofort.": "Wyświetlacz pokazuje wtedy klawiaturę numeryczną dla {}, a przełączenie działa dopiero z właściwym PIN-em. Bez ustawionego PIN-u przycisk przełącza od razu.",
+ "Kein Ton beim automatischen Ausschalten": "Bez dźwięku przy automatycznym wyłączeniu",
+ "Schaltet sich die Box selbst aus – mit dem Schlaftimer, nach der Leerlaufzeit oder bei leerem Akku –, spielt sie keinen Abschiedston. Ein Ausschalten per Taste oder in der App sagt weiter „Tschüss“.": "Gdy pudełko wyłącza się samo – przez minutnik uśpienia, po czasie bezczynności lub przy rozładowanej baterii – nie odtwarza dźwięku pożegnania. Wyłączenie przyciskiem lub w aplikacji nadal się żegna."
 }

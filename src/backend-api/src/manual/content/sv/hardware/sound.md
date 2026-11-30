@@ -77,3 +77,5 @@ Under **Upplästa namn** på samma sida:
 ## Vid avstängning
 
 Vid avstängning spelar boxen en avskedston. Spelas fortfarande musik vid den tidpunkten stoppas den först, så att den inte blir kort högre innan tonen kommer.
+
+Stänger boxen av sig själv – med [insomningstimern](../spielzeit/schlaftimer.md), efter vilotiden eller när batteriet är tomt – spelar den som standard **ingen** avskedston, så att sovande barn inte väcks. Reglaget **Inget ljud vid automatisk avstängning** på sidan **Volym** (kortet **Stäng av**) är på för det; stänger du av det spelar boxen tonen även då. Avstängning med knapp eller i appen säger fortfarande hejdå.

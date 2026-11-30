@@ -77,3 +77,5 @@ Under **Names read aloud** on the same page:
 ## When switching off
 
 When switching off, the box plays a goodbye sound. If music is still playing at that moment, it is stopped first so that it does not briefly get louder before the sound comes.
+
+When the box switches itself off – with the [sleep timer](../spielzeit/schlaftimer.md), after the idle time or when the battery is empty – it plays **no** goodbye sound by default, so that sleeping children do not wake up. The switch **No sound when switching off automatically** on the **Volume** page (card **Switch off**) is on for this; if you switch it off, the box plays the sound then too. Switching off by button or in the app still says goodbye.
