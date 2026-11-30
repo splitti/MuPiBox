@@ -4785,5 +4785,7 @@
  "MuPiBox (Taste von {})": "MuPiBox (кнопка пользователя {})",
  "Ein Taster an einem freien GPIO-Pin (gegen GND) wechselt zu {}. Das geht auch bei „Nur in der App“.": "Кнопка на свободном пине GPIO (на GND) переключает на {}. Это работает и в режиме «Только в приложении».",
  "Am Display zuerst die PIN abfragen": "Сначала запрашивать PIN на дисплее",
- "Das Display zeigt dann das Zahlenfeld für {}, und der Wechsel klappt erst mit der richtigen PIN. Ohne eingestellte PIN wechselt die Taste sofort.": "Тогда дисплей покажет цифровую панель для {}, и переключение удастся только с верным PIN. Если PIN не задан, кнопка переключает сразу."
+ "Das Display zeigt dann das Zahlenfeld für {}, und der Wechsel klappt erst mit der richtigen PIN. Ohne eingestellte PIN wechselt die Taste sofort.": "Тогда дисплей покажет цифровую панель для {}, и переключение удастся только с верным PIN. Если PIN не задан, кнопка переключает сразу.",
+ "Kein Ton beim automatischen Ausschalten": "Без звука при автоматическом выключении",
+ "Schaltet sich die Box selbst aus – mit dem Schlaftimer, nach der Leerlaufzeit oder bei leerem Akku –, spielt sie keinen Abschiedston. Ein Ausschalten per Taste oder in der App sagt weiter „Tschüss“.": "Когда коробка выключается сама – по таймеру сна, после времени простоя или при разряженной батарее – она не проигрывает прощальный звук. При выключении кнопкой или в приложении она по-прежнему прощается."
 }

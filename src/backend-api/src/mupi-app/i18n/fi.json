@@ -4785,5 +4785,7 @@
  "MuPiBox (Taste von {})": "MuPiBox (käyttäjän {} painike)",
  "Ein Taster an einem freien GPIO-Pin (gegen GND) wechselt zu {}. Das geht auch bei „Nur in der App“.": "Vapaaseen GPIO-pinniin (GND:tä vasten) kytketty painike vaihtaa käyttäjään {}. Se toimii myös asetuksella ”Vain sovelluksessa”.",
  "Am Display zuerst die PIN abfragen": "Kysy PIN ensin näytöllä",
- "Das Display zeigt dann das Zahlenfeld für {}, und der Wechsel klappt erst mit der richtigen PIN. Ohne eingestellte PIN wechselt die Taste sofort.": "Näyttö näyttää silloin käyttäjän {} numeronäppäimistön, ja vaihto onnistuu vasta oikealla PIN-koodilla. Ilman asetettua PIN-koodia painike vaihtaa heti."
+ "Das Display zeigt dann das Zahlenfeld für {}, und der Wechsel klappt erst mit der richtigen PIN. Ohne eingestellte PIN wechselt die Taste sofort.": "Näyttö näyttää silloin käyttäjän {} numeronäppäimistön, ja vaihto onnistuu vasta oikealla PIN-koodilla. Ilman asetettua PIN-koodia painike vaihtaa heti.",
+ "Kein Ton beim automatischen Ausschalten": "Ei ääntä automaattisessa sammutuksessa",
+ "Schaltet sich die Box selbst aus – mit dem Schlaftimer, nach der Leerlaufzeit oder bei leerem Akku –, spielt sie keinen Abschiedston. Ein Ausschalten per Taste oder in der App sagt weiter „Tschüss“.": "Kun laatikko sammuu itsestään – uniajastimella, joutoajan jälkeen tai akun tyhjentyessä – se ei soita hyvästelyääntä. Sammutus painikkeella tai sovelluksessa sanoo edelleen hyvästit."
 }

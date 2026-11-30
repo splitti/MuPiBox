@@ -28,7 +28,7 @@
 #  - /tmp/.time2sleep (the seconds left) is still written for anything that reads it, and removed when it ends.
 #
 # For tests (never a real shutdown): UNIT, STATE_DIR, COMPAT_FILE, POWEROFF_CMD, VOLUME_FILE (a file standing in for
-# the mixer), PLAYER_STOP_URL (empty: none), FADE.
+# the mixer), PLAYER_STOP_URL (empty: none), FADE, REASON_FILE (empty: none).
 
 UNIT="${UNIT:-mupi-sleep-timer}"
 STATE_DIR="${STATE_DIR:-/run/mupibox}"
@@ -36,6 +36,9 @@ STATE="${STATE_DIR}/sleep_timer.json"
 LOCK="${STATE_DIR}/sleep_timer.lock"
 COMPAT_FILE="${COMPAT_FILE:-/tmp/.time2sleep}"
 POWEROFF_CMD="${POWEROFF_CMD:-poweroff}"
+# What mupi_shutdown.sh reads to know why the box goes down: after "timer" it plays no goodbye sound (the children who
+# fell asleep to the story would wake up), unless the setting "Kein Ton beim automatischen Ausschalten" is off.
+REASON_FILE="${REASON_FILE-/run/mupibox-shutdown-reason}"
 PLAYER_STOP_URL="${PLAYER_STOP_URL-http://127.0.0.1:5005/current/stop}"
 FADE="${FADE:-20}"
 MAX_SECONDS=86400
@@ -117,7 +120,7 @@ start() {
 	deadline=$((now + secs))
 	write_state "${id}" "${deadline}" "${secs}" running || { log "start: state not written"; status; exit 4; }
 	local env=()
-	for v in STATE_DIR COMPAT_FILE POWEROFF_CMD VOLUME_FILE PLAYER_STOP_URL FADE UNIT; do
+	for v in STATE_DIR COMPAT_FILE POWEROFF_CMD VOLUME_FILE PLAYER_STOP_URL FADE UNIT REASON_FILE; do
 		[ -n "${!v+x}" ] && env+=(--setenv="${v}=${!v}")
 	done
 	if ! systemd-run --quiet --collect --unit="${UNIT}" --description="MuPiBox power-off timer" \
@@ -183,10 +186,12 @@ run() {
 	sleep 1
 	[ -n "${fade_from}" ] && set_volume "${fade_from}"
 	rm -f "${COMPAT_FILE}"
+	[ -n "${REASON_FILE}" ] && echo timer > "${REASON_FILE}" 2>/dev/null
 	if ! ${POWEROFF_CMD}; then
 		# (not shut down: the timer is over all the same - it does not try again, and a new one can be set)
 		log "shutdown failed"
 		rm -f "${STATE}"
+		[ -n "${REASON_FILE}" ] && rm -f "${REASON_FILE}"
 		exit 0
 	fi
 	exit 0

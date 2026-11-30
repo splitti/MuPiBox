@@ -1,7 +1,7 @@
 #!/bin/sh
 #
 # 1. Shows Shutdown Splash (first of all, see show_goodbye.sh)
-# 2. Plays shutdown sound (while the splash is shown)
+# 2. Plays shutdown sound (while the splash is shown) - not when the box switches itself off (see QUIET below)
 # 3. Update settings
 
 CONFIG="/etc/mupibox/mupiboxconfig.json"
@@ -9,6 +9,12 @@ SHUT_SOUND=$(/usr/bin/jq -r .mupibox.shutSound ${CONFIG})
 AUDIO_DEVICE=$(/usr/bin/jq -r .mupibox.audioDevice ${CONFIG})
 START_VOLUME=$(/usr/bin/jq -r .mupibox.startVolume ${CONFIG})
 PLAYERSTATE="/tmp/playerstate"
+
+# Why the box shuts down: idle_shutdown.sh ("idle") and sleep_timer.sh ("timer") leave it in /run, the empty battery's picture
+# is passed as $1 (mupihat_automation.sh). Read here, before the sound: the sound decides by it.
+REASON=$(cat /run/mupibox-shutdown-reason 2>/dev/null)
+rm -f /run/mupibox-shutdown-reason
+BATTERY_PICTURE="/home/dietpi/MuPiBox/sysmedia/images/battery_low.jpg"
 
 # the goodbye picture first (the display's window is hidden, the picture drawn over it)
 /usr/local/bin/mupibox/show_goodbye.sh "$1"
@@ -19,10 +25,24 @@ PLAYERSTATE="/tmp/playerstate"
 curl -s -m 2 -o /dev/null http://127.0.0.1:5005/stop
 sleep 0.3
 
+# No goodbye sound when the box switches itself off - the sleep timer, the idle time, an empty battery - and the setting
+# "Kein Ton beim automatischen Ausschalten" (mupibox.quietShutdown, on unless it is false) is on: the sound at night would
+# wake the children who fell asleep to the story. A shutdown by a button or by the app still says goodbye.
+QUIET=$(/usr/bin/jq -r 'if .mupibox.quietShutdown == false then "false" else "true" end' ${CONFIG} 2>/dev/null)
+AUTOMATIC=false
+if [ "${REASON}" = "idle" ] || [ "${REASON}" = "timer" ] || [ "$1" = "${BATTERY_PICTURE}" ]; then
+	AUTOMATIC=true
+fi
+
 # The goodbye sound starts right away and plays while Chromium is ended and the goodbye picture is shown (ending
 # Chromium takes about 2 s; the sound used to wait for it). Waited for at the end, so it is not cut off.
-sudo -i -u dietpi /usr/local/bin/mupibox/./shutdown_sound.sh &
-SOUND_PID=$!
+SOUND_PID=""
+if [ "${AUTOMATIC}" = true ] && [ "${QUIET}" != "false" ]; then
+	echo "mupi_shutdown: automatic shutdown (${REASON:-battery}), no goodbye sound"
+else
+	sudo -i -u dietpi /usr/local/bin/mupibox/./shutdown_sound.sh &
+	SOUND_PID=$!
+fi
 
 #/usr/bin/pactl set-sink-volume @DEFAULT_SINK@ ${START_VOLUME}%
 #/usr/bin/aplay ${SHUT_SOUND}
@@ -51,10 +71,8 @@ TELEGRAM_CHATID=$(/usr/bin/jq -r .telegram.chatId ${CONFIG})
 TELEGRAM_TOKEN=$(/usr/bin/jq -r .telegram.token ${CONFIG})
 
 # One message with the reason: the battery is empty (mupihat_automation.sh passes the battery picture), the box was
-# idle too long (idle_shutdown.sh leaves the reason in /run) or any other shutdown.
-REASON=$(cat /run/mupibox-shutdown-reason 2>/dev/null)
-rm -f /run/mupibox-shutdown-reason
-if [ "$1" = "/home/dietpi/MuPiBox/sysmedia/images/battery_low.jpg" ]; then
+# idle too long (idle_shutdown.sh leaves the reason in /run) or any other shutdown (REASON: read at the top).
+if [ "$1" = "${BATTERY_PICTURE}" ]; then
 	TELEGRAM_KEY="n_box_shutdown_battery"
 elif [ "${REASON}" = "idle" ]; then
 	TELEGRAM_KEY="n_box_idle"
@@ -70,7 +88,9 @@ systemctl --no-block stop mupi_powerled
 # disable execution of mupi_startstop service on shutdown again
 systemctl set-environment DISABLE_MUPI_START_STOP=1
 
-wait ${SOUND_PID}
+if [ -n "${SOUND_PID}" ]; then
+	wait ${SOUND_PID}
+fi
 
 #sudo /usr/local/bin/mupibox/./setting_update.sh
 #sudo sh -c 'su - dietpi -s /usr/local/bin/mupibox/shutdown_sound.sh'
