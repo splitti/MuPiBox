@@ -133,7 +133,7 @@
          in the accent colour), big buttons on the right that turn a page instead of fine scrolling -->
     <div class="kt">
       <div class="kt-side">
-        <img class="kt-cover" [src]="shownCover()" alt="" (error)="coverFailed()">
+        <img class="kt-cover" [src]="shownCover()" alt="" draggable="false" ondragstart="return false;" (error)="coverFailed()">
         <button class="kt-close" type="button" (click)="closeTrackList()"><ion-icon name="close"></ion-icon>{{ displayTexts.text('closeShort') }}</button>
       </div>
       <div class="kt-main">
@@ -176,7 +176,7 @@
         <!-- no picture: the card with the folder's name, as on the cover page -->
         <div class="km-tl-cover"><div class="mupi-no-cover" [style.background]="noCoverStyle(coverTitle()).background" [style.color]="noCoverStyle(coverTitle()).color"><span>{{ coverTitle() }}</span></div></div>
       } @else {
-        <img [src]="shownCover()" alt="" (error)="coverFailed()">
+        <img [src]="shownCover()" alt="" draggable="false" ondragstart="return false;" (error)="coverFailed()">
       }
       <button class="km-tl-close" (click)="closeTrackList()"><ion-icon name="close"></ion-icon>{{ displayTexts.text('closeShort') }}</button>
     </div>

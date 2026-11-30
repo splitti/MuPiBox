@@ -1480,7 +1480,10 @@ export function createElternApiRouter(deps: ElternRouterDeps): Router {
       // playerBack: minimize | stop - the display's back button in the player (mupibox.playerBack, km themes): the
       // music goes on with "Läuft gerade" in the header, or it stops as before
       const playerBack = mb.playerBack === 'stop' ? 'stop' : 'minimize'
-      bluetoothAudio().then((bluetooth) => res.json({ current, maxVolume, startupVolume, btMaxVolume, bluetooth, loudness, playerBack }))
+      // quietShutdown: no goodbye sound when the box switches itself off - the sleep timer, the idle time, an empty battery
+      // (mupibox.quietShutdown, on unless it is false; read by mupi_shutdown.sh)
+      const quietShutdown = mb.quietShutdown !== false
+      bluetoothAudio().then((bluetooth) => res.json({ current, maxVolume, startupVolume, btMaxVolume, bluetooth, loudness, playerBack, quietShutdown }))
     })
   })
 
@@ -1530,8 +1533,15 @@ export function createElternApiRouter(deps: ElternRouterDeps): Router {
    * accidentally-muted box that looks broken.
    */
   router.post('/audio/config', requireSession, requireCsrf, async (req, res) => {
-    const body = (req.body as { maxVolume?: unknown; startupVolume?: unknown; btMaxVolume?: unknown; loudness?: unknown; playerBack?: unknown } | undefined) ?? {}
-    const mutations: { maxVolume?: number; startupVolume?: number | null; btMaxVolume?: number | null; loudness?: 'off' | 'soft' | 'strong'; playerBack?: 'minimize' | 'stop' } = {}
+    const body = (req.body as { maxVolume?: unknown; startupVolume?: unknown; btMaxVolume?: unknown; loudness?: unknown; playerBack?: unknown; quietShutdown?: unknown } | undefined) ?? {}
+    const mutations: { maxVolume?: number; startupVolume?: number | null; btMaxVolume?: number | null; loudness?: 'off' | 'soft' | 'strong'; playerBack?: 'minimize' | 'stop'; quietShutdown?: boolean } = {}
+    if (body.quietShutdown !== undefined) {
+      if (typeof body.quietShutdown !== 'boolean') {
+        res.status(400).json({ error: 'quietShutdown must be true or false' })
+        return
+      }
+      mutations.quietShutdown = body.quietShutdown
+    }
     if (body.playerBack !== undefined) {
       if (body.playerBack !== 'minimize' && body.playerBack !== 'stop') {
         res.status(400).json({ error: 'playerBack must be minimize or stop' })
@@ -1586,6 +1596,7 @@ export function createElternApiRouter(deps: ElternRouterDeps): Router {
       else if (mutations.btMaxVolume !== undefined) mb.btMaxVolume = mutations.btMaxVolume
       if (mutations.loudness !== undefined) mb.loudness = mutations.loudness
       if (mutations.playerBack !== undefined) mb.playerBack = mutations.playerBack
+      if (mutations.quietShutdown !== undefined) mb.quietShutdown = mutations.quietShutdown
       // The scripts that set the volume at start and shutdown (chromium-autostart.sh, mupi_shutdown.sh,
       // off_trigger.sh, shutdown_sound.sh) and the admin interface read startVolume: this app's startupVolume alone
       // had no effect. Both are written; without a fixed value both go, and the scripts leave the volume as it was.

@@ -36,6 +36,15 @@
       html.mupi-ready #mupi-boot { display: none; }
     </style>
     <script>
+      // No drag-and-drop on the display. A picture that is dragged (a finger on a cover that is not "draggable=false") and
+      // dropped on the page makes Chromium open the picture's address as a page of its own: the kiosk then shows only that
+      // picture, without any button, until the browser is restarted (seen on a box: a podcast cover from /api/rssfeed/image).
+      // Capture phase, before anything of the app: no element - present or added later - starts a drag or takes a drop.
+      ;['dragstart', 'dragenter', 'dragover', 'drop'].forEach(function (n) {
+        document.addEventListener(n, function (e) { e.preventDefault() }, true)
+      })
+    </script>
+    <script>
       (function () {
         // the colour round the boot screen: the last one at once, then the one of the picture's corner (the picture is preloaded)
         try {

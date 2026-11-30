@@ -23,10 +23,10 @@ if [ ! -f ${ALBUMSTOP_FILE} ]; then
         _TMP="${ALBUMSTOP_FILE}.tmp.$$"
         /usr/bin/jq -n --arg v "Off" '.albumStop = $v' > "${_TMP}" && mv "${_TMP}" "${ALBUMSTOP_FILE}" || rm -f "${_TMP}"
         sleep 10
-        sudo bash /usr/local/bin/mupibox/shutdown.sh
+        sudo bash /usr/local/bin/mupibox/shutdown.sh album
 else
         _TMP="${ALBUMSTOP_FILE}.tmp.$$"
         /usr/bin/jq --arg v "Off" '.albumStop = $v' "${ALBUMSTOP_FILE}" > "${_TMP}" && mv "${_TMP}" "${ALBUMSTOP_FILE}" || rm -f "${_TMP}"
         sleep 10
-        sudo bash /usr/local/bin/mupibox/shutdown.sh
+        sudo bash /usr/local/bin/mupibox/shutdown.sh album
 fi

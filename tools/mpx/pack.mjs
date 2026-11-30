@@ -152,6 +152,7 @@ const entry = {
     packages: manifest.system?.packages ?? [],
   },
 }
-catalog = [...catalog.filter((e) => e.id !== id), entry].sort((a, b) => (a.id < b.id ? -1 : 1))
+// (an older version marked `fallback` stays behind the new one, for boxes that do not know the new hostApi yet; first the newest)
+catalog = [...catalog.filter((e) => e.id !== id || (e.fallback === true && e.hostApi < entry.hostApi)), entry].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : b.hostApi - a.hostApi))
 writeFileSync(catalogFile, `${JSON.stringify(catalog, null, 2)}\n`)
 console.log(`${outName}: ${files.length} files, ${zip.length} bytes, sha256 ${sha256}`)

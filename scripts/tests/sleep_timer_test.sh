@@ -15,6 +15,7 @@ export VOLUME_FILE="${T}/volume"
 export PLAYER_STOP_URL=""
 export FADE=4
 export POWEROFF_CMD="${T}/poweroff"
+export REASON_FILE="${T}/reason"
 printf '#!/bin/bash\necho "poweroff $(date +%%s)" >> %s/poweroff.log\n' "${T}" > "${POWEROFF_CMD}"
 chmod 755 "${POWEROFF_CMD}"
 
@@ -107,6 +108,8 @@ bash "${SCRIPT}" start 3 >/dev/null
 sleep 7
 ok "7 ran out: shut down once" "[ \$(offs) = 1 ]"
 ok "7 volume set back to 50 for the next start" "[ \"\$(cat ${VOLUME_FILE})\" = 50 ]"
+# (mupi_shutdown.sh plays no goodbye sound after this reason - the children who fell asleep must not wake up)
+ok "7 the reason \"timer\" is left for mupi_shutdown.sh" "[ \"\$(cat ${REASON_FILE} 2>/dev/null)\" = timer ]"
 sleep 4
 ok "11 no second shutdown afterwards" "[ \$(offs) = 1 ] && ! running"
 rm -f "${STATE_DIR}/sleep_timer.json"
