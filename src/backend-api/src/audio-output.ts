@@ -17,7 +17,7 @@
  * card's sink is missing; startAudioWatch() looks every 20 s whether that is needed while nothing else plays.
  */
 
-import { execFile } from 'node:child_process'
+import { type ChildProcess, execFile, spawn } from 'node:child_process'
 import { promises as fsp } from 'node:fs'
 import path from 'node:path'
 import type { Express, RequestHandler } from 'express'
@@ -403,6 +403,7 @@ export function registerAudioOutputRoutes(app: Express, deps: AudioOutputDeps): 
       const devices = await outputDevices()
       if (isCard) {
         const ok = await toCard(target.slice(CARD_PREFIX.length), devices)
+        if (ok) chosenMac = null
         res.status(ok ? 200 : 404).json({ ok, error: ok ? undefined : 'unknown_card', current: await currentOutput() })
         return
       }
@@ -411,12 +412,129 @@ export function registerAudioOutputRoutes(app: Express, deps: AudioOutputDeps): 
         return
       }
       const result = target === 'box' ? ((await toBox(devices)) ? 'ok' : 'no_sink') : await toDevice(target.toUpperCase(), devices)
+      // (the device chosen comes back to by itself after it was gone; the box or a card chosen: none)
+      if (result === 'ok') chosenMac = target === 'box' ? null : target.toUpperCase()
       res.status(result === 'ok' ? 200 : result === 'not_found' ? 504 : 500).json({ ok: result === 'ok', error: result === 'ok' ? undefined : result, current: await currentOutput() })
     } finally {
+      // (what the switch left is the state the next look compares with - noted before another look may run)
+      await noteOutputs().catch(() => undefined)
       switching = false
     }
   })
 }
+
+/** Where the box plays when no Bluetooth device does: the card kept (chosen on the display or in the app), else the box's own */
+function homeSinkOf(cards: CardOutput[]): string | null {
+  const kept = String(mupibox().audioOutput ?? '')
+  return cards.find((c) => c.id === kept)?.id ?? boxCardOf(cards)?.id ?? null
+}
+
+// --- Bluetooth devices that go and come back (switched off, out of reach) ----------------------------------------------
+//
+// PulseAudio left alone: a Bluetooth device that goes takes the default with it and PulseAudio chooses the card it likes
+// best - with the board's 3.5 mm output switched on that was the jack, the speaker stayed silent; and a device that comes
+// back gets the streams that played on it before (module-stream-restore) while the default - and the display - still
+// say speaker. The box follows instead: a device gone - its own card; the device chosen back - that device again; another
+// one (or the chosen one no longer chosen) - the streams stay where the default is.
+
+let chosenMac: string | null = null
+let lastDefault = ''
+let lastSinks: string[] | null = null
+
+export interface FollowState {
+  /** the default sink at the last look, and now */
+  before: string
+  now: string
+  /** the sinks at the last look (null: no look yet), and now */
+  sinksBefore: string[] | null
+  sinks: string[]
+  /** the Bluetooth device chosen on the display or in the app (null: the box or a card) */
+  chosenMac: string | null
+  /** where the box plays without Bluetooth (homeSinkOf) - asked only when needed */
+  home: () => Promise<string | null>
+}
+
+/** What to do after the sinks changed: play on this sink (headset: the chosen device back), or nothing */
+export async function followAction(s: FollowState): Promise<{ sink: string; why: 'back' | 'gone' | 'restored' } | null> {
+  const chosen = s.chosenMac ? s.sinks.find((x) => sinkMac(x) === s.chosenMac) : undefined
+  if (chosen && s.now !== chosen && !(s.sinksBefore ?? []).includes(chosen)) return { sink: chosen, why: 'back' }
+  if (s.before.startsWith('bluez_') && !s.sinks.includes(s.before) && !s.now.startsWith('bluez_')) {
+    const home = await s.home()
+    return home && home !== s.now ? { sink: home, why: 'gone' } : null
+  }
+  const appeared = s.sinksBefore ? s.sinks.filter((x) => x.startsWith('bluez_') && !s.sinksBefore?.includes(x)) : []
+  if (appeared.length && s.now && !s.now.startsWith('bluez_')) return { sink: s.now, why: 'restored' }
+  return null
+}
+
+/** The default and the sinks as they are now: the next look compares with them */
+async function noteOutputs() {
+  lastDefault = (await pactl('get-default-sink')).stdout.trim()
+  lastSinks = await sinks()
+}
+
+let following = false
+let followTimer: NodeJS.Timeout | null = null
+function followSoon(ms = 1000) {
+  if (followTimer) clearTimeout(followTimer)
+  followTimer = setTimeout(() => {
+    followTimer = null
+    follow().catch((e: unknown) => console.warn(`${new Date().toLocaleString()}: [audio-output] follow: ${e instanceof Error ? e.message : e}`))
+  }, ms)
+  followTimer.unref()
+}
+
+async function follow() {
+  // (a switch on the display or in the app connects and lets go itself - looked at once it is done)
+  if (switching || following) return followSoon(2000)
+  following = true
+  try {
+    const now = (await pactl('get-default-sink')).stdout.trim()
+    const list = await sinks()
+    if (!list.length) return
+    const act = await followAction({
+      before: lastDefault,
+      now,
+      sinksBefore: lastSinks,
+      sinks: list,
+      chosenMac,
+      home: async () => homeSinkOf(await cardOutputs()),
+    })
+    if (act) {
+      console.log(`${new Date().toLocaleString()}: [audio-output] ${act.why === 'gone' ? `${lastDefault} gone` : act.why === 'back' ? 'the chosen device is back' : 'a Bluetooth device came back'} - plays on ${act.sink} (was ${now || 'none'})`)
+      if (act.why === 'back') await notLouderThan(act.sink, now ? await volumeOf(now) : Number.NaN)
+      await moveTo(act.sink)
+    }
+    await noteOutputs()
+  } finally {
+    following = false
+  }
+}
+
+let subscriber: ChildProcess | null = null
+
+/** PulseAudio's events: a sink new or gone, another default - looked at a second later (pactl subscribe, started anew) */
+function watchSinks() {
+  let buffer = ''
+  const proc = spawn('pactl', ['subscribe'], { stdio: ['ignore', 'pipe', 'ignore'], env: { ...process.env, LC_ALL: 'C' } })
+  subscriber = proc
+  proc.stdout?.on('data', (data: Buffer) => {
+    buffer += data.toString('utf8')
+    const lines = buffer.split('\n')
+    buffer = lines.pop() ?? ''
+    if (lines.some((l) => /'(new|remove)' on sink #|'change' on server/.test(l))) followSoon()
+    if (buffer.length > 1000) buffer = ''
+  })
+  let again = false
+  const restart = () => {
+    if (again) return
+    again = true
+    setTimeout(watchSinks, 10000).unref()
+  }
+  proc.on('error', restart)
+  proc.on('exit', restart)
+}
+process.once('exit', () => subscriber?.kill())
 
 /**
  * After the start: the output kept (one of the box's other cards) or else the box's own card is the default - PulseAudio
@@ -429,8 +547,7 @@ async function startOutput(): Promise<boolean> {
   const cards = await cardOutputs()
   if (!cards.length) return false
   if (cards.length === 1) return true
-  const kept = String(mupibox().audioOutput ?? '')
-  const target = cards.find((c) => c.id === kept)?.id ?? boxCardOf(cards)?.id
+  const target = homeSinkOf(cards)
   if (!target) return false
   if (target !== def) {
     console.log(`${new Date().toLocaleString()}: [audio-output] at the start: plays on ${target} (was ${def || 'none'})`)
@@ -439,8 +556,12 @@ async function startOutput(): Promise<boolean> {
   return true
 }
 
-/** Every 20 s: no Bluetooth output and the box's card without its sink - the card's driver bound anew (see ensureBoxSink) */
+/**
+ * Every 20 s: no Bluetooth output and the box's card without its sink - the card's driver bound anew (see ensureBoxSink).
+ * And at once when a sink comes or goes: a Bluetooth device that goes or comes back is followed (followAction).
+ */
 export function startAudioWatch(): void {
+  watchSinks()
   let started = false
   let tries = 0
   let missing = 0
@@ -457,6 +578,8 @@ export function startAudioWatch(): void {
     // every 20 s meanwhile cut the sound for a second each time)
     if (!(await pactl('info')).ok) return
     if (!started && tries++ < 9) started = await startOutput().catch(() => false)
+    // (the events may have been missed - PulseAudio restarted, pactl subscribe not yet there again)
+    if (started) followSoon(0)
     const list = await sinks()
     if (list.some((s) => s.startsWith('bluez_')) || (list.some((s) => s.startsWith('alsa_output')) && (await boxSinkStrict()))) {
       missing = 0

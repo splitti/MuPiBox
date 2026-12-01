@@ -1,3 +1,9 @@
+<h3>DEV 5.1.4 - changes compared to 5.1.3</h3>
+<b>Sound</b>
+</ul>
+<ul id='ulnews' class='ulnews'>
+<li id='linews' class='linews'>Bluetooth headphones that go (switched off, out of reach) no longer leave the sound on the 3.5 mm output: the box plays on its speaker (the sound card chosen) again. When the headphones chosen under "Hören mit" come back, the box plays on them again; other Bluetooth devices that connect do not take the sound away from the speaker.</li>
+</ul>
 <h3>DEV 5.1.3 - changes compared to 5.1.2</h3>
 <b>Several users</b>
 </ul>
