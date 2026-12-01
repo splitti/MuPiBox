@@ -500,6 +500,8 @@ async function follow() {
       chosenMac,
       home: async () => homeSinkOf(await cardOutputs()),
     })
+    // (a switch begun meanwhile wins: looked at again once it is done)
+    if (act && switching) return followSoon(2000)
     if (act) {
       console.log(`${new Date().toLocaleString()}: [audio-output] ${act.why === 'gone' ? `${lastDefault} gone` : act.why === 'back' ? 'the chosen device is back' : 'a Bluetooth device came back'} - plays on ${act.sink} (was ${now || 'none'})`)
       if (act.why === 'back') await notLouderThan(act.sink, now ? await volumeOf(now) : Number.NaN)
