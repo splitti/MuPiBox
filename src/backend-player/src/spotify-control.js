@@ -3006,25 +3006,58 @@ async function runEpisodeSkips() {
   }
 }
 
+// Spotify's "next", one after the other: a child that pressed it again and again near the end of an album sent one skip
+// after the other before Spotify had told any of them - past the album's last track into Spotify's autoplay (an account
+// setting): tracks of other albums played on. Each skip now waits for the display's player to tell the track it got to
+// (/display/spotify-progress, at most 3 s), and before each one the last track of what was started (spotifyIsLast) ends
+// the row - the presses left are dropped. A previous, a stop or another start ends it too.
+const spotifySkip = { pending: 0, running: false, gen: 0 }
+const pauseMs = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+async function runSpotifySkips() {
+  spotifySkip.running = true
+  const request = playbackRequest
+  const gen = spotifySkip.gen
+  try {
+    while (spotifySkip.pending > 0 && request === playbackRequest && gen === spotifySkip.gen) {
+      const p = spotifyProgress
+      // (only albums and playlists: an episode counts as its own last track, its "next" stays as it was)
+      if (p && /^spotify:(album|playlist):/.test(currentMeta.activeSpotifyId || '') && spotifyIsLast(p)) {
+        log.info(`${now()}: [Spotify Control] next: the last track of what was started - ${spotifySkip.pending} skip(s) not sent (Spotify's autoplay would go on with other tracks)`)
+        break
+      }
+      spotifySkip.pending--
+      const before = p?.track ?? ''
+      try {
+        await spotifyApi.skipToNext(ownSpotifyDeviceOptions())
+      } catch (err) {
+        handleSpotifyError(err, 'next')
+        break
+      }
+      // (what was asked while the skip was on its way is the track before: asked anew)
+      forgetSpotifyState()
+      counter.countskipToNext++
+      if (config.server.logLevel === 'debug') writeCounter()
+      log.debug(`${now()}: [Spotify Control] Skip to next`)
+      if (spotifySkip.pending === 0) break
+      const until = Date.now() + 3000
+      while (Date.now() < until && (spotifyProgress?.track ?? '') === before) await pauseMs(100)
+      // (a skip sent the moment the new track is told was lost now and then - Spotify is still loading it)
+      await pauseMs(400)
+    }
+  } finally {
+    spotifySkip.pending = 0
+    spotifySkip.running = false
+  }
+}
+
 function next() {
   forgetSpotifyState()
   if (currentMeta.currentPlayer === 'mplayer' && currentMeta.currentType === 'rss' && currentMeta.episode) return void skipEpisode(1)
   if (currentMeta.currentPlayer === 'spotify') {
     if (spotifyBlockedUntil()) return log.debug(`${now()}: [Spotify Control] next: Spotify blocks the requests`)
-    spotifyApi.skipToNext(ownSpotifyDeviceOptions()).then(
-      () => {
-        // (what was asked while the skip was on its way is the track before: asked anew)
-        forgetSpotifyState()
-        counter.countskipToNext++
-        if (config.server.logLevel === 'debug') {
-          writeCounter()
-        }
-        log.debug(`${now()}: [Spotify Control] Skip to next`)
-      },
-      (err) => {
-        handleSpotifyError(err, 'next')
-      },
-    )
+    spotifySkip.pending = Math.min(50, spotifySkip.pending + 1)
+    if (!spotifySkip.running) runSpotifySkips().catch((err) => log.debug(`${now()}: [Spotify Control] next failed: ${err}`))
   } else if (currentMeta.currentPlayer === 'mplayer') {
     if (isCuePlayback() && currentMeta.currentTracknr < currentCue.tracks.length) {
       seekToCueTrack(currentMeta.currentTracknr + 1)
@@ -3038,6 +3071,9 @@ function next() {
 
 function previous() {
   forgetSpotifyState()
+  // (the skips still waiting are over: back is back)
+  spotifySkip.gen++
+  spotifySkip.pending = 0
   if (currentMeta.currentPlayer === 'mplayer' && currentMeta.currentType === 'rss' && currentMeta.episode) return void skipEpisode(-1)
   if (currentMeta.currentPlayer === 'spotify') {
     if (spotifyBlockedUntil()) return log.debug(`${now()}: [Spotify Control] previous: Spotify blocks the requests`)
