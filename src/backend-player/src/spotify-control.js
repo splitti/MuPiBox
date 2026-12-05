@@ -757,7 +757,38 @@ function spotifyIsLast(p) {
   // (nothing after it in what was started; or an album's last track - Spotify's autoplay may line up others after it.
   // Shuffled: the album's last track comes at any place - only nothing after it counts, as for the box's own player)
   if (p.shuffle) return p.next === 0
-  return p.next === 0 || (m[1] === 'album' && !!p.track && spotifyAlbumLastTrack.get(m[2]) === p.track)
+  return (
+    p.next === 0 ||
+    (m[1] === 'album' && !!p.track && spotifyAlbumLastTrack.get(m[2]) === p.track) ||
+    // (a playlist: Spotify's autoplay lines up others after its last track too - "nothing after it" never came)
+    (m[1] === 'playlist' && !!p.track && spotifyPlaylistLastTrack.get(m[2]) === p.track)
+  )
+}
+
+// The last track of a playlist by its id, for spotifyIsLast: from the box's backend, as the display lists the playlist
+// (all its tracks - a list shorter than the playlist says nothing); asked once per playlist, again after 10 min on failure
+const spotifyPlaylistLastTrack = new Map()
+const spotifyPlaylistAsked = new Map()
+async function learnSpotifyPlaylistEnd(id) {
+  if (spotifyPlaylistLastTrack.has(id)) return
+  const asked = spotifyPlaylistAsked.get(id)
+  if (asked && Date.now() - asked < 10 * 60_000) return
+  spotifyPlaylistAsked.set(id, Date.now())
+  try {
+    const response = await fetch(`http://127.0.0.1:8200/api/spotify/playlist/${encodeURIComponent(id)}`, { signal: AbortSignal.timeout(20000) })
+    const body = response.ok ? await response.json() : null
+    const tracks = Array.isArray(body?.tracks) ? body.tracks : []
+    const total = Number(body?.playlist?.tracks?.total ?? tracks.length)
+    const last = tracks[tracks.length - 1]
+    const lastId = last?.id ?? /^spotify:track:([A-Za-z0-9]+)$/.exec(last?.uri ?? '')?.[1]
+    if (tracks.length > 0 && tracks.length >= total && lastId) {
+      if (spotifyPlaylistLastTrack.size > 200) spotifyPlaylistLastTrack.clear()
+      spotifyPlaylistLastTrack.set(id, lastId)
+      spotifyPlaylistAsked.delete(id)
+    }
+  } catch (err) {
+    log.debug(`${now()}: [Spotify Control] the playlist's last track not known (${err?.message ?? err})`)
+  }
 }
 
 // The last track of an album by its id, for spotifyIsLast (kept with the grace check's, see spotifyLastTrackOfAlbum)
@@ -3021,8 +3052,9 @@ async function runSpotifySkips() {
   try {
     while (spotifySkip.pending > 0 && request === playbackRequest && gen === spotifySkip.gen) {
       const p = spotifyProgress
-      // (only albums and playlists: an episode counts as its own last track, its "next" stays as it was)
-      if (p && /^spotify:(album|playlist):/.test(currentMeta.activeSpotifyId || '') && spotifyIsLast(p)) {
+      // (only albums and playlists: an episode counts as its own last track, its "next" stays as it was; and not with
+      // "repeat all" - there the last track's "next" is the first one again)
+      if (p && currentMeta.repeatMode !== 'all' && /^spotify:(album|playlist):/.test(currentMeta.activeSpotifyId || '') && spotifyIsLast(p)) {
         log.info(`${now()}: [Spotify Control] next: the last track of what was started - ${spotifySkip.pending} skip(s) not sent (Spotify's autoplay would go on with other tracks)`)
         break
       }
@@ -3039,7 +3071,8 @@ async function runSpotifySkips() {
       counter.countskipToNext++
       if (config.server.logLevel === 'debug') writeCounter()
       log.debug(`${now()}: [Spotify Control] Skip to next`)
-      if (spotifySkip.pending === 0) break
+      // (also after the last skip of the row: a press that comes meanwhile is judged by the track this skip got to - a row
+      // that ended at once let the next press start anew from the track before, one skip too many past the album's end)
       const until = Date.now() + 3000
       while (Date.now() < until && (spotifyProgress?.track ?? '') === before) await pauseMs(100)
       // (a skip sent the moment the new track is told was lost now and then - Spotify is still loading it)
@@ -4798,6 +4831,9 @@ app.get('/display/spotify-progress', (req, res) => {
   // (an album's last track: asked once, when an album plays)
   const album = id(q.album)
   if (album && ctx === `spotify:album:${album}`) learnSpotifyAlbumEnd(album)
+  // (a playlist's last track: asked once, when a playlist plays)
+  const playlist = /^spotify:playlist:([A-Za-z0-9]{1,64})$/.exec(ctx)?.[1]
+  if (playlist) learnSpotifyPlaylistEnd(playlist)
   res.json({ ok: true })
 })
 
