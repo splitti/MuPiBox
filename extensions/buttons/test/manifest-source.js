@@ -6,11 +6,12 @@ const fs = require('node:fs')
 const path = require('node:path')
 const { BUTTONS, TWINS, ACTIONS } = require('../inputs.js')
 
-const VERSION = '1.6.0'
+const VERSION = '1.8.3'
 
 const ACTION_LABELS = {
   none: 'Keine Aktion',
   toggle: 'Play/Pause',
+  album: 'Album abspielen mit Taster',
   next: 'Nächster Titel',
   prev: 'Vorheriger Titel',
   replay: 'Von vorn beginnen',
@@ -21,7 +22,7 @@ const ACTION_LABELS = {
   shuffle: 'Zufallswiedergabe an/aus',
   repeat: 'Repeat all/one/off',
   output: 'Ausgabe wechseln',
-  address: 'IP-Adresse der Box als QR-Code anzeigen',
+  address: '(OLED) IP-Adresse als QR-Code anzeigen',
   screen: 'OLED-Anzeige wechseln (Voll / Mix / Kompakt)',
   stop: 'Stopp',
   shutdown: 'Box ausschalten',
@@ -40,6 +41,8 @@ const BUTTON_DEFAULTS = [
 ]
 // (the volume steps to choose from, and the one that is chosen until the user says otherwise)
 const STEP = 5
+// (a touch module such as the TTP223 does not pull the pin to GND but drives it high while it is touched)
+const HIGH_HELP = 'Für Taster, die den Pin beim Berühren oder Drücken auf HIGH (3,3 V) schalten, zum Beispiel das Touch-Modul TTP223. Ohne diesen Schalter zieht der Taster den Pin gegen GND und wirkt erst beim Loslassen.'
 // ... and a twin: [short A, short B, short A+B, long A, long B, long A+B]
 const TWIN_DEFAULTS = [
   ['prev', 'next', 'toggle', 'volDown', 'volUp', 'output'],
@@ -51,10 +54,21 @@ function build() {
   const items = []
   const actionSetting = (def) => ({ type: 'string', default: def, options: ACTIONS })
   const actionChoices = ACTIONS.map((value) => ({ value, label: ACTION_LABELS[value] }))
-  // an action to choose - and beside it, while it is "louder" or "quieter", by how much: every action has its own step
+  // an action to choose - and beside it, while it is "louder" or "quieter", by how much (every action has its own step), or - for
+  // "Album abspielen" - which of the albums the library gave a name (the box asks the route /names for them)
   const actionItem = (key, label, dep) => {
     settings[`${key}Step`] = { type: 'number', default: STEP, options: STEPS }
-    return { key, label, dep, choices: actionChoices, extra: { key: `${key}Step`, label: 'Lautstärke-Schritt', when: ['volUp', 'volDown'], choices: STEPS.map((v) => ({ value: v, label: `${v} %` })) } }
+    settings[`${key}Album`] = { type: 'string', default: '' }
+    return {
+      key,
+      label,
+      dep,
+      choices: actionChoices,
+      extra: [
+        { key: `${key}Step`, label: 'Lautstärke-Schritt', when: ['volUp', 'volDown'], choices: STEPS.map((v) => ({ value: v, label: `${v} %` })) },
+        { key: `${key}Album`, label: 'Album', when: ['album'], from: '/api/ext/buttons/names' },
+      ],
+    }
   }
   const holdSetting = { type: 'number', default: 1, options: HOLD }
   const holdChoices = HOLD.map((v) => ({ value: v, label: `${String(v).replace('.', ',')} s` }))
@@ -70,6 +84,7 @@ function build() {
     settings[`${k}Long`] = actionSetting(long)
     settings[`${k}Hold`] = { ...holdSetting }
     settings[`${k}Repeat`] = { type: 'boolean', default: repeat }
+    settings[`${k}High`] = { type: 'boolean', default: false }
     items.push(
       {
         type: 'heading',
@@ -84,6 +99,7 @@ function build() {
       actionItem(`${k}Long`, 'Lang drücken', `${k}Pin`),
       { key: `${k}Hold`, label: 'Haltezeit', dep: `${k}Pin`, choices: holdChoices },
       { key: `${k}Repeat`, label: 'Beim Halten wiederholen', dep: `${k}Pin`, help: 'Die Aktion wiederholt sich, solange der Taster gedrückt bleibt – zum Beispiel für die Lautstärke.' },
+      { key: `${k}High`, label: 'Aktiv bei HIGH (z. B. TTP223 Touch)', dep: `${k}Pin`, help: HIGH_HELP },
     )
   }
   for (let n = 1; n <= TWINS; n++) {
@@ -106,6 +122,7 @@ function build() {
     })
     settings[`${k}Hold`] = { ...holdSetting }
     settings[`${k}Repeat`] = { type: 'boolean', default: true }
+    settings[`${k}High`] = { type: 'boolean', default: false }
     items.push(
       {
         type: 'heading',
@@ -120,6 +137,7 @@ function build() {
       ...parts.map(([part, label]) => actionItem(`${k}${part}`, label, `${k}PinA`)),
       { key: `${k}Hold`, label: 'Haltezeit', dep: `${k}PinA`, choices: holdChoices },
       { key: `${k}Repeat`, label: 'Beim Halten wiederholen', dep: `${k}PinA`, help: 'Gilt für A oder B allein, nie für beide zusammen.' },
+      { key: `${k}High`, label: 'Aktiv bei HIGH (z. B. TTP223 Touch)', dep: `${k}PinA`, help: `${HIGH_HELP} Gilt für beide Taster.` },
     )
   }
   return {
@@ -128,15 +146,18 @@ function build() {
     version: VERSION,
     description:
       'Physische Taster an den GPIO-Pins steuern die Box: Play/Pause, Titel, Lautstärke und mehr. Mit Tastern für kurzes und langes Drücken (Dual Action) und Doppeltastern mit sechs Funktionen. Die Einstellungen stehen unter Einstellungen › Buttons & GPIO Input.',
-    hostApi: 5,
+    hostApi: 21,
     resources: {},
     api: 'api.js',
+    // (the display starts the album a button asked for, see display.js; none of the settings is read there, so saving one does not
+    // load the page of the display again)
+    display: 'display.js',
     icon: 'icon.svg',
-    settings,
+    settings: Object.fromEntries(Object.entries(settings).map(([key, spec]) => [key, { ...spec, quiet: true }])),
     ui: {
       title: 'Buttons & GPIO Input',
       heading: 'Buttons',
-      help: 'Jeder Taster verbindet seinen GPIO-Pin mit GND (Masse); ein Widerstand ist nicht nötig. Wähle für jeden Taster einen freien Pin und was er tun soll. Pins, die schon belegt sind (Netzschalter, LED, Lüfter, Soundkarte, Drehregler, andere Erweiterungen), lassen sich nicht wählen.',
+      help: 'Jeder Taster verbindet seinen GPIO-Pin mit GND (Masse); ein Widerstand ist nicht nötig. Wähle für jeden Taster einen freien Pin und was er tun soll. Pins, die schon belegt sind (Netzschalter, LED, Lüfter, Soundkarte, Drehregler, andere Erweiterungen), lassen sich nicht wählen. Touch-Module wie der TTP223 schalten den Pin auf HIGH: dafür gibt es bei jedem Taster den Schalter „Aktiv bei HIGH“. Mit „Album abspielen mit Taster“ startet ein Taster ein Album, das du in der Bibliothek unter „Button zuordnen“ mit einem Namen versehen hast.',
       place: 'system',
       adopt: ['rotary'],
       items,

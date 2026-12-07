@@ -41,6 +41,7 @@ export const USER_KEYS = [
   'onlineCoversSave',
   'clockStyle',
   'coverflowShowNames',
+  'coverflowLoop',
   'hideScrollbar',
   'scrollbarStyle',
   'episodeResume',

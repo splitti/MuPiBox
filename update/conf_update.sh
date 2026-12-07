@@ -52,9 +52,20 @@ update_config '.mupibox.googlettslanguages = [{"iso639-1": "ar", "Language": "Ar
 # Default soundcard only for a config that has none yet. This checked .spotify.physicalDevice, a field that is long
 # gone: it was always null, so every update set the soundcard to "hifiberry-dac" - on a box with another card (e.g.
 # the MuPiHAT's MAX98357A) the admin interface then showed the wrong one, and saving the audio settings switched it.
+# Not a fixed "hifiberry-dac" any more either: a box set up outside the app (DietPi's own setup, an MAX98357A on the
+# I2S pins) has its card in DietPi's configuration, and the app showed "hifiberry-dac" next to a working MAX98357A - the
+# restore of a backup (apply_restored_settings.sh) and a save of the sound card page would have switched DietPi to it.
+# DietPi keeps the name in small letters ("max98357a bcm2835-i2s-hifi hifi-0"), the app's list has "MAX98357A
+# bcm2835-i2s-HiFi HiFi-0"; the other names are the same in both.
 DEVICE=$(/usr/bin/jq -r '.mupibox.physicalDevice // empty' ${CONFIG})
 if [ -z "$DEVICE" ]; then
-	update_config '.mupibox.physicalDevice = $v' --arg v "hifiberry-dac"
+	DIETPI_CARD=$(sed -n '/^[[:blank:]]*CONFIG_SOUNDCARD=/{s/^[^=]*=//p;q}' /boot/dietpi.txt 2>/dev/null | tr -d '')
+	case "${DIETPI_CARD,,}" in
+		max98357a*) DEFAULT_CARD="MAX98357A bcm2835-i2s-HiFi HiFi-0" ;;
+		"" | none) DEFAULT_CARD="hifiberry-dac" ;;
+		*) DEFAULT_CARD="${DIETPI_CARD}" ;;
+	esac
+	update_config '.mupibox.physicalDevice = $v' --arg v "${DEFAULT_CARD}"
 fi
 
 # 1.0.8

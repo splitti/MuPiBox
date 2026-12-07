@@ -32,11 +32,14 @@ function headerChip(gpiodetectOutput) {
   return 'gpiochip0'
 }
 
-/** The arguments of gpiomon for these pins: both edges, the pull-up on, one line per edge ("<pin> <edge>"), written at once. */
-function gpiomonArgs(major, chip, pins) {
+/**
+ * The arguments of gpiomon for these pins: both edges, the pull-up on (the pull-down when every button drives its pin high, as a touch
+ * module does: then a pin that nothing drives is low), one line per edge ("<pin> <edge>"), written at once.
+ */
+function gpiomonArgs(major, chip, pins, bias = 'pull-up') {
   const lines = pins.map(String)
-  if (major >= 2) return ['--chip', chip, '--bias', 'pull-up', '--edges', 'both', '--format', '%o %E', ...lines]
-  return ['--bias=pull-up', '--line-buffered', '--format=%o %e', chip, ...lines]
+  if (major >= 2) return ['--chip', chip, '--bias', bias, '--edges', 'both', '--format', '%o %E', ...lines]
+  return [`--bias=${bias}`, '--line-buffered', '--format=%o %e', chip, ...lines]
 }
 
 /** One line of gpiomon -> { pin, pressed } (a falling edge is a press: the button pulls the pin to GND); null for anything else. */
@@ -62,7 +65,7 @@ const run = (cmd, args) =>
  * Watches the pins: onEdge(pin, pressed) for every edge. gpiomon is started again when it ends by itself (a few seconds later, then
  * more slowly); what it said last is kept as the error for the state. stop() ends it and waits until the pins are free again.
  */
-function createReader({ pins, onEdge, log = console, spawnFn = spawn, runFn = run }) {
+function createReader({ pins, bias = 'pull-up', onEdge, log = console, spawnFn = spawn, runFn = run }) {
   const state = { running: false, error: null, chip: null, version: null, starts: 0 }
   let child = null
   let stopped = false
@@ -75,7 +78,7 @@ function createReader({ pins, onEdge, log = console, spawnFn = spawn, runFn = ru
     let buffer = ''
     let lastError = ''
     const started = Date.now()
-    const proc = spawnFn('gpiomon', gpiomonArgs(major, chip, pins), { stdio: ['ignore', 'pipe', 'pipe'] })
+    const proc = spawnFn('gpiomon', gpiomonArgs(major, chip, pins, bias), { stdio: ['ignore', 'pipe', 'pipe'] })
     child = proc
     state.running = true
     proc.stdout.on('data', (data) => {
