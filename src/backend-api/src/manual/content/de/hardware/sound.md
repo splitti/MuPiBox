@@ -79,3 +79,5 @@ Unter **Vorgelesene Namen** auf derselben Seite:
 Beim Ausschalten spielt die Box einen Abschiedston. Läuft zu diesem Zeitpunkt noch Musik, wird sie zuerst gestoppt, damit sie nicht kurz lauter wird, bevor der Ton kommt.
 
 Schaltet sich die Box selbst aus – mit dem [Schlaftimer](../spielzeit/schlaftimer.md), am Ende des Albums, nach der Leerlaufzeit oder bei leerem Akku –, spielt sie standardmäßig **keinen** Abschiedston, damit schlafende Kinder nicht wach werden. Der Schalter **Kein Ton beim automatischen Ausschalten** auf der Seite **Lautstärke** (Karte **Ausschalten**) ist dafür an; schaltest du ihn aus, spielt die Box den Ton auch dann. Ein Ausschalten per Taste oder in der App sagt weiter „Tschüss“.
+
+Mit einem MuPiHAT warnt die Box mit einem Ton, solange der Akku schwach ist und sie nicht lädt – bisher immer jede Minute. Unter **Warnton bei schwachem Akku** in derselben Karte wählst du **Jede Minute** (Standard), **Alle 5 Minuten**, **Nur einmal** (wieder nach dem nächsten Laden) oder **Aus**. Bei leerem Akku schaltet sich die Box trotzdem sicher aus.

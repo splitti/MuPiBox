@@ -4787,5 +4787,10 @@
  "Am Display zuerst die PIN abfragen": "Pedir primero el PIN en la pantalla",
  "Das Display zeigt dann das Zahlenfeld für {}, und der Wechsel klappt erst mit der richtigen PIN. Ohne eingestellte PIN wechselt die Taste sofort.": "La pantalla muestra entonces el teclado numérico de {}, y el cambio solo funciona con el PIN correcto. Sin un PIN configurado, el botón cambia de inmediato.",
  "Kein Ton beim automatischen Ausschalten": "Sin sonido al apagarse automáticamente",
- "Schaltet sich die Box selbst aus – mit dem Schlaftimer, am Ende des Albums, nach der Leerlaufzeit oder bei leerem Akku –, spielt sie keinen Abschiedston. Ein Ausschalten per Taste oder in der App sagt weiter „Tschüss“.": "Cuando la caja se apaga sola – con el temporizador de sueño, al final del álbum, tras el tiempo de inactividad o con la batería vacía – no reproduce el sonido de despedida. Apagarla con un botón o en la app sigue diciendo adiós."
+ "Schaltet sich die Box selbst aus – mit dem Schlaftimer, am Ende des Albums, nach der Leerlaufzeit oder bei leerem Akku –, spielt sie keinen Abschiedston. Ein Ausschalten per Taste oder in der App sagt weiter „Tschüss“.": "Cuando la caja se apaga sola – con el temporizador de sueño, al final del álbum, tras el tiempo de inactividad o con la batería vacía – no reproduce el sonido de despedida. Apagarla con un botón o en la app sigue diciendo adiós.",
+ "Warnton bei schwachem Akku": "Sonido de aviso con la batería baja",
+ "Jede Minute": "Cada minuto",
+ "Alle 5 Minuten": "Cada 5 minutos",
+ "Nur einmal": "Solo una vez",
+ "Solange der Akku schwach ist und die Box nicht lädt. „Nur einmal“ warnt nach dem nächsten Laden wieder. Bei leerem Akku schaltet sich die Box trotzdem sicher aus.": "Mientras la batería esté baja y la caja no se esté cargando. «Solo una vez» vuelve a avisar tras la próxima carga. Con la batería vacía, la caja se apaga igualmente de forma segura."
 }

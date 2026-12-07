@@ -4787,5 +4787,10 @@
  "Am Display zuerst die PIN abfragen": "Kysy PIN ensin näytöllä",
  "Das Display zeigt dann das Zahlenfeld für {}, und der Wechsel klappt erst mit der richtigen PIN. Ohne eingestellte PIN wechselt die Taste sofort.": "Näyttö näyttää silloin käyttäjän {} numeronäppäimistön, ja vaihto onnistuu vasta oikealla PIN-koodilla. Ilman asetettua PIN-koodia painike vaihtaa heti.",
  "Kein Ton beim automatischen Ausschalten": "Ei ääntä automaattisessa sammutuksessa",
- "Schaltet sich die Box selbst aus – mit dem Schlaftimer, am Ende des Albums, nach der Leerlaufzeit oder bei leerem Akku –, spielt sie keinen Abschiedston. Ein Ausschalten per Taste oder in der App sagt weiter „Tschüss“.": "Kun laatikko sammuu itsestään – uniajastimella, albumin loputtua, joutoajan jälkeen tai akun tyhjentyessä – se ei soita hyvästelyääntä. Sammutus painikkeella tai sovelluksessa sanoo edelleen hyvästit."
+ "Schaltet sich die Box selbst aus – mit dem Schlaftimer, am Ende des Albums, nach der Leerlaufzeit oder bei leerem Akku –, spielt sie keinen Abschiedston. Ein Ausschalten per Taste oder in der App sagt weiter „Tschüss“.": "Kun laatikko sammuu itsestään – uniajastimella, albumin loputtua, joutoajan jälkeen tai akun tyhjentyessä – se ei soita hyvästelyääntä. Sammutus painikkeella tai sovelluksessa sanoo edelleen hyvästit.",
+ "Warnton bei schwachem Akku": "Varoitusääni akun ollessa vähissä",
+ "Jede Minute": "Joka minuutti",
+ "Alle 5 Minuten": "5 minuutin välein",
+ "Nur einmal": "Vain kerran",
+ "Solange der Akku schwach ist und die Box nicht lädt. „Nur einmal“ warnt nach dem nächsten Laden wieder. Bei leerem Akku schaltet sich die Box trotzdem sicher aus.": "Niin kauan kuin akku on vähissä eikä laatikko lataudu. ”Vain kerran” varoittaa uudelleen seuraavan latauksen jälkeen. Akun tyhjentyessä laatikko sammuu silti turvallisesti."
 }

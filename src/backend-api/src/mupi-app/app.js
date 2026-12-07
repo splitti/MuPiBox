@@ -10077,7 +10077,16 @@ async function loadVolume() {
   state.values.set('playerBack', r.body.playerBack === 'stop' ? 'Beenden' : 'Minimieren')
   // no goodbye sound when the box switches itself off (sleep timer, idle time, empty battery): on unless it is false
   state.values.set('quietShutdown', r.body.quietShutdown !== false)
+  // the warning sound of a MuPiHAT while its battery is low: every minute (as always), every 5 minutes, once, never
+  state.values.set('lowBatterySound', (LOW_BATTERY_SOUNDS.find(([, v]) => v === r.body.lowBatterySound) ?? LOW_BATTERY_SOUNDS[0])[0])
 }
+
+const LOW_BATTERY_SOUNDS = [
+  ['Jede Minute', 'minute'],
+  ['Alle 5 Minuten', '5min'],
+  ['Nur einmal', 'once'],
+  ['Aus', 'off'],
+]
 
 /* Soundkarte, Drehregler */
 
@@ -20535,6 +20544,18 @@ const CONTROLLERS = {
             label: 'Kein Ton beim automatischen Ausschalten',
             help: 'Schaltet sich die Box selbst aus – mit dem Schlaftimer, am Ende des Albums, nach der Leerlaufzeit oder bei leerem Akku –, spielt sie keinen Abschiedston. Ein Ausschalten per Taste oder in der App sagt weiter „Tschüss“.',
           },
+          // (only a box with a MuPiHAT knows its battery)
+          ...(hw.audio?.hat
+            ? [
+                {
+                  type: 'select',
+                  key: 'lowBatterySound',
+                  label: 'Warnton bei schwachem Akku',
+                  options: LOW_BATTERY_SOUNDS.map(([l]) => l),
+                  help: 'Solange der Akku schwach ist und die Box nicht lädt. „Nur einmal“ warnt nach dem nächsten Laden wieder. Bei leerem Akku schaltet sich die Box trotzdem sicher aus.',
+                },
+              ]
+            : []),
         ],
       },
       // (the display's back button in the player - the kids' themes; its symbol shows which of the two it does)
@@ -20556,6 +20577,13 @@ const CONTROLLERS = {
       },
     ],
     async change(key, v, page) {
+      if (key === 'lowBatterySound') {
+        const value = LOW_BATTERY_SOUNDS.find(([l]) => l === v)?.[1]
+        if (!value) return
+        const r = await api(`${API}/audio/config`, { method: 'POST', body: { lowBatterySound: value } })
+        if (!r.ok) return toast('Nicht gespeichert', 'info')
+        return toast('Gespeichert')
+      }
       if (key === 'quietShutdown') {
         const r = await api(`${API}/audio/config`, { method: 'POST', body: { quietShutdown: !!v } })
         if (!r.ok) return toast('Nicht gespeichert', 'info')

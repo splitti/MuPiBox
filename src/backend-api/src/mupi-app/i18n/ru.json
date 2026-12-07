@@ -4787,5 +4787,10 @@
  "Am Display zuerst die PIN abfragen": "Сначала запрашивать PIN на дисплее",
  "Das Display zeigt dann das Zahlenfeld für {}, und der Wechsel klappt erst mit der richtigen PIN. Ohne eingestellte PIN wechselt die Taste sofort.": "Тогда дисплей покажет цифровую панель для {}, и переключение удастся только с верным PIN. Если PIN не задан, кнопка переключает сразу.",
  "Kein Ton beim automatischen Ausschalten": "Без звука при автоматическом выключении",
- "Schaltet sich die Box selbst aus – mit dem Schlaftimer, am Ende des Albums, nach der Leerlaufzeit oder bei leerem Akku –, spielt sie keinen Abschiedston. Ein Ausschalten per Taste oder in der App sagt weiter „Tschüss“.": "Когда коробка выключается сама – по таймеру сна, в конце альбома, после времени простоя или при разряженной батарее – она не проигрывает прощальный звук. При выключении кнопкой или в приложении она по-прежнему прощается."
+ "Schaltet sich die Box selbst aus – mit dem Schlaftimer, am Ende des Albums, nach der Leerlaufzeit oder bei leerem Akku –, spielt sie keinen Abschiedston. Ein Ausschalten per Taste oder in der App sagt weiter „Tschüss“.": "Когда коробка выключается сама – по таймеру сна, в конце альбома, после времени простоя или при разряженной батарее – она не проигрывает прощальный звук. При выключении кнопкой или в приложении она по-прежнему прощается.",
+ "Warnton bei schwachem Akku": "Предупреждающий сигнал при слабом аккумуляторе",
+ "Jede Minute": "Каждую минуту",
+ "Alle 5 Minuten": "Каждые 5 минут",
+ "Nur einmal": "Только один раз",
+ "Solange der Akku schwach ist und die Box nicht lädt. „Nur einmal“ warnt nach dem nächsten Laden wieder. Bei leerem Akku schaltet sich die Box trotzdem sicher aus.": "Пока аккумулятор слабый и коробка не заряжается. «Только один раз» снова предупредит после следующей зарядки. При разряженном аккумуляторе коробка всё равно безопасно выключится."
 }

@@ -79,3 +79,5 @@ Under **Names read aloud** on the same page:
 When switching off, the box plays a goodbye sound. If music is still playing at that moment, it is stopped first so that it does not briefly get louder before the sound comes.
 
 When the box switches itself off – with the [sleep timer](../spielzeit/schlaftimer.md), at the end of the album, after the idle time or when the battery is empty – it plays **no** goodbye sound by default, so that sleeping children do not wake up. The switch **No sound when switching off automatically** on the **Volume** page (card **Switch off**) is on for this; if you switch it off, the box plays the sound then too. Switching off by button or in the app still says goodbye.
+
+With a MuPiHAT the box warns with a sound while the battery is low and it is not charging – so far always every minute. Under **Warning sound when the battery is low** in the same card you choose **Every minute** (default), **Every 5 minutes**, **Only once** (again after the next charge) or **Off**. With an empty battery the box still switches itself off safely.

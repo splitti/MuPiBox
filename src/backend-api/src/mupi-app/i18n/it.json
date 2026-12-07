@@ -4787,5 +4787,10 @@
  "Am Display zuerst die PIN abfragen": "Chiedi prima il PIN sul display",
  "Das Display zeigt dann das Zahlenfeld für {}, und der Wechsel klappt erst mit der richtigen PIN. Ohne eingestellte PIN wechselt die Taste sofort.": "Il display mostra allora il tastierino di {}, e il cambio riesce solo con il PIN giusto. Senza un PIN impostato il pulsante cambia subito.",
  "Kein Ton beim automatischen Ausschalten": "Nessun suono allo spegnimento automatico",
- "Schaltet sich die Box selbst aus – mit dem Schlaftimer, am Ende des Albums, nach der Leerlaufzeit oder bei leerem Akku –, spielt sie keinen Abschiedston. Ein Ausschalten per Taste oder in der App sagt weiter „Tschüss“.": "Quando la box si spegne da sola – con il timer di spegnimento, alla fine dell’album, dopo il tempo di inattività o a batteria scarica – non riproduce il suono di saluto. Lo spegnimento con un tasto o nell’app saluta ancora."
+ "Schaltet sich die Box selbst aus – mit dem Schlaftimer, am Ende des Albums, nach der Leerlaufzeit oder bei leerem Akku –, spielt sie keinen Abschiedston. Ein Ausschalten per Taste oder in der App sagt weiter „Tschüss“.": "Quando la box si spegne da sola – con il timer di spegnimento, alla fine dell’album, dopo il tempo di inattività o a batteria scarica – non riproduce il suono di saluto. Lo spegnimento con un tasto o nell’app saluta ancora.",
+ "Warnton bei schwachem Akku": "Suono di avviso con batteria scarica",
+ "Jede Minute": "Ogni minuto",
+ "Alle 5 Minuten": "Ogni 5 minuti",
+ "Nur einmal": "Solo una volta",
+ "Solange der Akku schwach ist und die Box nicht lädt. „Nur einmal“ warnt nach dem nächsten Laden wieder. Bei leerem Akku schaltet sich die Box trotzdem sicher aus.": "Finché la batteria è scarica e il box non è in carica. «Solo una volta» avvisa di nuovo dopo la prossima ricarica. A batteria vuota il box si spegne comunque in modo sicuro."
 }

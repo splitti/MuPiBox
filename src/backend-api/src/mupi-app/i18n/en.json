@@ -4895,5 +4895,10 @@
  "Am Display zuerst die PIN abfragen": "Ask for the PIN at the display first",
  "Das Display zeigt dann das Zahlenfeld für {}, und der Wechsel klappt erst mit der richtigen PIN. Ohne eingestellte PIN wechselt die Taste sofort.": "The display then shows the number pad for {}, and the switch works only with the right PIN. Without a PIN set, the button switches at once.",
  "Kein Ton beim automatischen Ausschalten": "No sound when switching off automatically",
- "Schaltet sich die Box selbst aus – mit dem Schlaftimer, am Ende des Albums, nach der Leerlaufzeit oder bei leerem Akku –, spielt sie keinen Abschiedston. Ein Ausschalten per Taste oder in der App sagt weiter „Tschüss“.": "When the box switches itself off – with the sleep timer, at the end of the album, after the idle time or when the battery is empty – it plays no goodbye sound. Switching off by button or in the app still says goodbye."
+ "Schaltet sich die Box selbst aus – mit dem Schlaftimer, am Ende des Albums, nach der Leerlaufzeit oder bei leerem Akku –, spielt sie keinen Abschiedston. Ein Ausschalten per Taste oder in der App sagt weiter „Tschüss“.": "When the box switches itself off – with the sleep timer, at the end of the album, after the idle time or when the battery is empty – it plays no goodbye sound. Switching off by button or in the app still says goodbye.",
+ "Warnton bei schwachem Akku": "Warning sound when the battery is low",
+ "Jede Minute": "Every minute",
+ "Alle 5 Minuten": "Every 5 minutes",
+ "Nur einmal": "Only once",
+ "Solange der Akku schwach ist und die Box nicht lädt. „Nur einmal“ warnt nach dem nächsten Laden wieder. Bei leerem Akku schaltet sich die Box trotzdem sicher aus.": "While the battery is low and the box is not charging. “Only once” warns again after the next charge. With an empty battery the box still switches itself off safely."
 }

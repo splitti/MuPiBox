@@ -4787,5 +4787,10 @@
  "Am Display zuerst die PIN abfragen": "Spørg først efter PIN på displayet",
  "Das Display zeigt dann das Zahlenfeld für {}, und der Wechsel klappt erst mit der richtigen PIN. Ohne eingestellte PIN wechselt die Taste sofort.": "Displayet viser så tastaturet til {}, og skiftet lykkes først med den rigtige PIN. Uden en indstillet PIN skifter knappen med det samme.",
  "Kein Ton beim automatischen Ausschalten": "Ingen lyd ved automatisk slukning",
- "Schaltet sich die Box selbst aus – mit dem Schlaftimer, am Ende des Albums, nach der Leerlaufzeit oder bei leerem Akku –, spielt sie keinen Abschiedston. Ein Ausschalten per Taste oder in der App sagt weiter „Tschüss“.": "Slukker boksen sig selv – med sovetimeren, når albummet slutter, efter hviletiden eller når batteriet er tomt – afspiller den ingen farvel-lyd. Slukker du den med en knap eller i appen, siger den stadig farvel."
+ "Schaltet sich die Box selbst aus – mit dem Schlaftimer, am Ende des Albums, nach der Leerlaufzeit oder bei leerem Akku –, spielt sie keinen Abschiedston. Ein Ausschalten per Taste oder in der App sagt weiter „Tschüss“.": "Slukker boksen sig selv – med sovetimeren, når albummet slutter, efter hviletiden eller når batteriet er tomt – afspiller den ingen farvel-lyd. Slukker du den med en knap eller i appen, siger den stadig farvel.",
+ "Warnton bei schwachem Akku": "Advarselstone ved lavt batteri",
+ "Jede Minute": "Hvert minut",
+ "Alle 5 Minuten": "Hvert 5. minut",
+ "Nur einmal": "Kun én gang",
+ "Solange der Akku schwach ist und die Box nicht lädt. „Nur einmal“ warnt nach dem nächsten Laden wieder. Bei leerem Akku schaltet sich die Box trotzdem sicher aus.": "Så længe batteriet er lavt, og boksen ikke lader. „Kun én gang“ advarer igen efter næste opladning. Med tomt batteri slukker boksen stadig sikkert."
 }

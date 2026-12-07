@@ -4787,5 +4787,10 @@
  "Am Display zuerst die PIN abfragen": "Eerst om de PIN vragen op het display",
  "Das Display zeigt dann das Zahlenfeld für {}, und der Wechsel klappt erst mit der richtigen PIN. Ohne eingestellte PIN wechselt die Taste sofort.": "Het display toont dan het cijferpaneel voor {}, en het overschakelen lukt pas met de juiste PIN. Zonder ingestelde PIN schakelt de knop meteen over.",
  "Kein Ton beim automatischen Ausschalten": "Geen geluid bij automatisch uitschakelen",
- "Schaltet sich die Box selbst aus – mit dem Schlaftimer, am Ende des Albums, nach der Leerlaufzeit oder bei leerem Akku –, spielt sie keinen Abschiedston. Ein Ausschalten per Taste oder in der App sagt weiter „Tschüss“.": "Schakelt de box zichzelf uit – met de slaaptimer, aan het einde van het album, na de rusttijd of bij een lege accu – dan speelt hij geen afscheidsgeluid af. Uitschakelen met een knop of in de app zegt nog steeds gedag."
+ "Schaltet sich die Box selbst aus – mit dem Schlaftimer, am Ende des Albums, nach der Leerlaufzeit oder bei leerem Akku –, spielt sie keinen Abschiedston. Ein Ausschalten per Taste oder in der App sagt weiter „Tschüss“.": "Schakelt de box zichzelf uit – met de slaaptimer, aan het einde van het album, na de rusttijd of bij een lege accu – dan speelt hij geen afscheidsgeluid af. Uitschakelen met een knop of in de app zegt nog steeds gedag.",
+ "Warnton bei schwachem Akku": "Waarschuwingstoon bij bijna lege accu",
+ "Jede Minute": "Elke minuut",
+ "Alle 5 Minuten": "Elke 5 minuten",
+ "Nur einmal": "Maar één keer",
+ "Solange der Akku schwach ist und die Box nicht lädt. „Nur einmal“ warnt nach dem nächsten Laden wieder. Bei leerem Akku schaltet sich die Box trotzdem sicher aus.": "Zolang de accu bijna leeg is en de box niet laadt. „Maar één keer” waarschuwt na de volgende keer laden opnieuw. Bij een lege accu schakelt de box zich toch veilig uit."
 }
