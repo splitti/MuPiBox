@@ -1,8 +1,46 @@
 <h3>DEV 5.1.5 - changes compared to 5.1.4</h3>
+<b>Display</b>
+</ul>
+<ul id='ulnews' class='ulnews'>
+<li id='linews' class='linews'>Cover Flow: a new option "Coverflow Endlosschleife" under Aussehen › Ansicht (off by default - the usual row as before). On, the lists of the home page, of the albums and of "Fortsetzen" go round in a circle (after the last album comes the first again), the covers are bigger and tilted more, without a scroll bar.</li>
+<li id='linews' class='linews'>Cover Flow: the name is shown only under the cover in the middle; the "Standard" scroll bar of the row is a short bar in the middle; the media control of the player has the same mirror image below as the cover.</li>
+</ul>
 <b>Sound</b>
 </ul>
 <ul id='ulnews' class='ulnews'>
 <li id='linews' class='linews'>MuPiHAT: the warning sound while the battery is low can be chosen on the Volume page (card "Ausschalten"): every minute as before, every 5 minutes, only once (again after the next charge) or off. The box still switches itself off safely when the battery is empty.</li>
+</ul>
+<b>Extensions</b>
+</ul>
+<ul id='ulnews' class='ulnews'>
+<li id='linews' class='linews'>"Wetter" 1.11: every text of the weather page on the display - dial names, compass points, last and next 24 h, gusts, the status line, the decimal sign - is in the language of the box (17 languages).</li>
+<li id='linews' class='linews'>"Wetter" 1.12: a preview of a dial right beside the choices for frame, background, pointer shape and pointer colour - it follows every choice at once, while the dials on the display change only when you apply them (extension interface hostApi 20: ui item "preview").</li>
+<li id='linews' class='linews'>"Wetter" 1.13: SMHI (Sweden) as a third weather server next to Open-Meteo and MET Norway - the forecast model of the Nordic countries, new values every hour; the rain of the last 24 hours comes from Open-Meteo, as with MET Norway.</li>
+<li id='linews' class='linews'>"Wetter" 1.14: the DWD (Germany) as a fourth weather server, by Bright Sky - what the nearest station of the German weather service measured, new values every 10 minutes, with the rain of the last 24 hours from the same service. The settings page and the foot of the weather page name the station and how far away it is.</li>
+<li id='linews' class='linews'>"Wetter" 1.15: with SMHI as the weather server a tap on a dial opens the forecast of the next ten days - a table (weather symbol, temperature, precipitation with its chance, wind with gusts and direction, humidity, pressure) and charts of the temperature, the precipitation and the wind. The temperature dial opens the temperature chart, the rain dial the precipitation chart, the wind dials the wind chart.</li>
+<li id='linews' class='linews'>"Wetter" 1.16: with SMHI the forecast page has a fifth tab, "Radar": a map of OpenStreetMap with the rain radar of SMHI over it, a film of the last hour (a picture every five minutes), zoom buttons, a drag with the finger, and a red dot for your place. The box fetches the tiles and the radar pictures and keeps the tiles for a week.</li>
+<li id='linews' class='linews'>"Wetter" 1.17: the radar map runs up to the top edge of the page, and a slider over it - as on the page of SMHI - shows the day and time of the picture; the film covers the last three hours, a drag on the slider shows the other pictures, the button plays and stops.</li>
+<li id='linews' class='linews'>"Wetter" 1.18: the slider of the radar map goes on into the future - after the last three hours of radar it shows the rain expected for the next day and a half, a picture an hour ("Forecast" in the title, a blue line for "now"). It is the rain of the SMHI point forecast on a grid of 11 x 11 places around yours, not a radar forecast of SMHI; the box fetches it once an hour.</li>
+<li id='linews' class='linews'>"Wetter" 1.19: the radar map in the colours and with the legend of the weather map of SMHI - rain from blue over green and yellow to red, clouds of three heights in grey, marks for rain, sleet and snow, the larger cities with weather symbol and temperature; the button "i" opens the legend.</li>
+<li id='linews' class='linews'>"Wetter" 1.19.1: the forecast of the radar map covers all of Scandinavia (54-69 N) instead of a window around your place, so that the fronts of the north show on the map of a box in the south.</li>
+<li id='linews' class='linews'>"Wetter" 1.19.2: the cities with weather symbol and temperature are gone from the radar map again.</li>
+<li id='linews' class='linews'>"Wetter" 1.20: the table of the forecast as on the page of SMHI - a line for each day (symbol, lowest and highest temperature, wind with gusts, precipitation as a range, sunrise and sunset), in the middle of the page; a tap shows the hours of the day, "Open all" every day.</li>
+<li id='linews' class='linews'>"Wetter" 1.20.2: the rain forecast of the radar map asks SMHI again at most every 20 minutes (a map opened again and again while SMHI's next run was late asked for the whole grid each time), and gives up at once when SMHI does not answer instead of letting the map wait for many minutes.</li>
+<li id='linews' class='linews'>"Buttons &amp; GPIO Input" 1.7: a switch "Aktiv bei HIGH" for each button and twin button, for touch modules such as the TTP223 that drive the pin high when touched (without it the action started when the finger was lifted and a repeated one, louder, went on until the next touch).</li>
+<li id='linews' class='linews'>"Buttons &amp; GPIO Input" 1.8: a new action "Album abspielen mit Taster" - a button starts an album you gave a name in the library: "Button zuordnen" next to "NFC-Tag" (only while the extension is installed) names the album, the button chooses the name from a list in its settings. Names can be taken away again, and they go with their album when it is deleted in the app; a press that finds the album missing (a folder gone from the NAS, say) starts nothing and marks the name as gone.</li>
+<li id='linews' class='linews'>"Buttons &amp; GPIO Input" 1.8.4: a held button starts an album or switches off once, even with "Beim Halten wiederholen" (the album started anew four times a second); the help of "Aktiv bei HIGH" says that with buttons of both kinds a plain button to 3.3 V does not work, only modules that drive the pin both ways; a start of an album right after the extension was started again is no longer lost.</li>
+</ul>
+<b>Podcasts</b>
+</ul>
+<ul id='ulnews' class='ulnews'>
+<li id='linews' class='linews'>A podcast's newest episode could be missing from the lists of the display for hours: a feed that is due for a refresh (copy older than 15 minutes) is now waited for up to 3 s before the list is answered, instead of answering from the old copy.</li>
+</ul>
+<b>Hardware</b>
+</ul>
+<ul id='ulnews' class='ulnews'>
+<li id='linews' class='linews'>The DietPi-Dashboard (System › Experten) is no longer offered on a Raspberry Pi 5: its program is built for 4 KB memory pages and crashed at once on the Pi 5's kernel (16 KB), leaving a failed service behind. A box that had it switched on turns it off at the next start.</li>
+<li id='linews' class='linews'>A box set up outside the app (a MAX98357A in DietPi's configuration) no longer gets "hifiberry-dac" as its sound card at the first update: the default is DietPi's card.</li>
+<li id='linews' class='linews'>The health check says "Arbeitsspeicher verfügbar" for the RAM row - the figure is the memory still available, not the memory used.</li>
 </ul>
 <h3>DEV 5.1.4 - changes compared to 5.1.3</h3>
 <b>Sound</b>
@@ -21,22 +59,6 @@
 </ul>
 <ul id='ulnews' class='ulnews'>
 <li id='linews' class='linews'>"Wetter" 1.10: a settings page of its own; the look of the dials (frame, background, pointer, knob, colours) to choose and applied with one button, without the display loading again for every change; the rain dial shows the last and the next 24 hours; the times of the last and the next update in the time zone of the place - the box asks the weather server only when it has new values, the refresh interval is no setting any more.</li>
-<li id='linews' class='linews'>"Wetter" 1.11: every text of the weather page on the display - dial names, compass points, last and next 24 h, gusts, the status line, the decimal sign - is in the language of the box (17 languages).</li>
-<li id='linews' class='linews'>"Wetter" 1.12: a preview of a dial right beside the choices for frame, background, pointer shape and pointer colour - it follows every choice at once, while the dials on the display change only when you apply them (extension interface hostApi 20: ui item "preview").</li>
-<li id='linews' class='linews'>"Wetter" 1.13: SMHI (Sweden) as a third weather server next to Open-Meteo and MET Norway - the forecast model of the Nordic countries, new values every hour; the rain of the last 24 hours comes from Open-Meteo, as with MET Norway.</li>
-<li id='linews' class='linews'>"Wetter" 1.14: the DWD (Germany) as a fourth weather server, by Bright Sky - what the nearest station of the German weather service measured, new values every 10 minutes, with the rain of the last 24 hours from the same service. The settings page and the foot of the weather page name the station and how far away it is.</li>
-<li id='linews' class='linews'>"Wetter" 1.15: with SMHI as the weather server a tap on a dial opens the forecast of the next ten days - a table (weather symbol, temperature, precipitation with its chance, wind with gusts and direction, humidity, pressure) and charts of the temperature, the precipitation and the wind. The temperature dial opens the temperature chart, the rain dial the precipitation chart, the wind dials the wind chart.</li>
-<li id='linews' class='linews'>"Wetter" 1.16: with SMHI the forecast page has a fifth tab, "Radar": a map of OpenStreetMap with the rain radar of SMHI over it, a film of the last hour (a picture every five minutes), zoom buttons, a drag with the finger, and a red dot for your place. The box fetches the tiles and the radar pictures and keeps the tiles for a week.</li>
-<li id='linews' class='linews'>"Wetter" 1.17: the radar map runs up to the top edge of the page, and a slider over it - as on the page of SMHI - shows the day and time of the picture; the film covers the last three hours, a drag on the slider shows the other pictures, the button plays and stops.</li>
-<li id='linews' class='linews'>"Wetter" 1.18: the slider of the radar map goes on into the future - after the last three hours of radar it shows the rain expected for the next day and a half, a picture an hour ("Forecast" in the title, a blue line for "now"). It is the rain of the SMHI point forecast on a grid of 11 x 11 places around yours, not a radar forecast of SMHI; the box fetches it once an hour.</li>
-<li id='linews' class='linews'>"Wetter" 1.19: the radar map in the colours and with the legend of the weather map of SMHI - rain from blue over green and yellow to red, clouds of three heights in grey, marks for rain, sleet and snow, the larger cities with weather symbol and temperature; the button "i" opens the legend.</li>
-<li id='linews' class='linews'>"Wetter" 1.19.1: the forecast of the radar map covers all of Scandinavia (54-69 N) instead of a window around your place, so that the fronts of the north show on the map of a box in the south.</li>
-<li id='linews' class='linews'>"Wetter" 1.19.2: the cities with weather symbol and temperature are gone from the radar map again.</li>
-<li id='linews' class='linews'>"Wetter" 1.20: the table of the forecast as on the page of SMHI - a line for each day (symbol, lowest and highest temperature, wind with gusts, precipitation as a range, sunrise and sunset), in the middle of the page; a tap shows the hours of the day, "Open all" every day.</li>
-<li id='linews' class='linews'>"Wetter" 1.20.2: the rain forecast of the radar map asks SMHI again at most every 20 minutes (a map opened again and again while SMHI's next run was late asked for the whole grid each time), and gives up at once when SMHI does not answer instead of letting the map wait for many minutes.</li>
-<li id='linews' class='linews'>"Buttons &amp; GPIO Input" 1.8: a new action "Album abspielen mit Taster" - a button starts an album you gave a name in the library: "Button zuordnen" next to "NFC-Tag" (only while the extension is installed) names the album, the button chooses the name from a list in its settings. Names can be taken away again, and they go with their album when it is deleted in the app; a press that finds the album missing (a folder gone from the NAS, say) starts nothing and marks the name as gone.</li>
-<li id='linews' class='linews'>"Buttons &amp; GPIO Input" 1.8.4: a held button starts an album or switches off once, even with "Beim Halten wiederholen" (the album started anew four times a second); the help of "Aktiv bei HIGH" says that with buttons of both kinds a plain button to 3.3 V does not work, only modules that drive the pin both ways; a start of an album right after the extension was started again is no longer lost.</li>
-<li id='linews' class='linews'>"Buttons &amp; GPIO Input" 1.7: a switch "Aktiv bei HIGH" for each button and twin button, for touch modules such as the TTP223 that drive the pin high when touched (without it the action started when the finger was lifted and a repeated one, louder, went on until the next touch).</li>
 <li id='linews' class='linews'>For extensions (hostApi 19): a setting can be "quiet" - saving it does not load the display again.</li>
 <li id='linews' class='linews'>The catalog can keep an older version of an extension for boxes that do not know the hostApi of the new one ("fallback"): boxes before 5.1.3 still find "Wetter" (1.5.2).</li>
 </ul>
@@ -49,18 +71,6 @@
 </ul>
 <ul id='ulnews' class='ulnews'>
 <li id='linews' class='linews'>No goodbye sound when the box switches itself off: with the sleep timer, at the end of the album, after the idle time or when the battery is empty it now shuts down silently, so that sleeping children do not wake up. A switch-off by button or in the app still says goodbye. The switch "Kein Ton beim automatischen Ausschalten" is on the Volume page (card Ausschalten) and on by default.</li>
-</ul>
-<b>Podcasts</b>
-</ul>
-<ul id='ulnews' class='ulnews'>
-<li id='linews' class='linews'>A podcast's newest episode could be missing from the lists of the display for hours: a feed that is due for a refresh (copy older than 15 minutes) is now waited for up to 3 s before the list is answered, instead of answering from the old copy.</li>
-</ul>
-<b>Hardware</b>
-</ul>
-<ul id='ulnews' class='ulnews'>
-<li id='linews' class='linews'>The DietPi-Dashboard (System › Experten) is no longer offered on a Raspberry Pi 5: its program is built for 4 KB memory pages and crashed at once on the Pi 5's kernel (16 KB), leaving a failed service behind. A box that had it switched on turns it off at the next start.</li>
-<li id='linews' class='linews'>A box set up outside the app (a MAX98357A in DietPi's configuration) no longer gets "hifiberry-dac" as its sound card at the first update: the default is DietPi's card.</li>
-<li id='linews' class='linews'>The health check says "Arbeitsspeicher verfügbar" for the RAM row - the figure is the memory still available, not the memory used.</li>
 </ul>
 <h3>DEV 5.1.2 - changes compared to 5.1.1</h3>
 <b>Covers</b>
