@@ -40,6 +40,8 @@ const RADAR_FRAMES = 36 // the last three hours
 // depend on the place: the fronts of the north show on the map of a box in the south, and one answer serves every place.)
 const GRID = { cols: 15, rows: 21, dLat: 0.75, dLon: 1.5, west: 5, south: 54, hours: 36 }
 const GRID_PARALLEL = 6
+const GRID_KEEP_MS = 20 * 60 * 1000
+const GRID_GIVE_UP = 12
 const GRID_PARAMETERS = 'precipitation_amount_mean,precipitation_frozen_part,predominant_precipitation_type_at_surface,low_type_cloud_area_fraction,medium_type_cloud_area_fraction,high_type_cloud_area_fraction'
 // (the frozen part of the precipitation by the category of the model, when the model gives no part)
 const FROZEN_BY_TYPE = { 1: 0, 2: 0, 3: 0, 11: 0, 12: 0, 4: 50, 5: 100, 6: 60, 7: 50, 8: 100, 9: 100, 10: 0 }
@@ -637,31 +639,41 @@ exports.activate = (host) => {
     }
   })
 
-  // The forecast of the rain for the map (SMHI only): asked for from the box once an hour - about a hundred questions to SMHI, four at a time,
-  // so the first answer takes half a minute; the last one is kept when SMHI does not answer
+  // The forecast of the rain for the map (SMHI only): asked for from the box once an hour - one question to SMHI for each point of the grid
+  // (GRID: 15 x 21), six at a time, so the first answer takes a while; the last one is kept when SMHI does not answer. Never asked again
+  // sooner than GRID_KEEP_MS after the last time (SMHI's next run can come late: the map opened again and again meanwhile is not a full
+  // grid of questions each time), and given up after GRID_GIVE_UP questions without any answer (SMHI down: not each point waiting for its
+  // time-out)
   let gridCache = null // { key, at, created, data }
   let gridPending = null // { key, promise }
   async function precipGrid(lat, lon) {
     const key = GRID.west === undefined ? `${lat}:${lon}` : 'fixed'
     const now = Date.now()
-    if (gridCache?.key === key && (now < gridCache.created + HOUR_MS || now - gridCache.at < 2 * MIN_CACHE_MS)) return gridCache.data
+    if (gridCache?.key === key && (now < gridCache.created + HOUR_MS || now - gridCache.at < GRID_KEEP_MS)) return gridCache.data
     if (gridPending?.key === key) return gridPending.promise
     const { west, south } = originOf(GRID, lat, lon)
     const points = []
     for (let r = 0; r < GRID.rows; r++) for (let c = 0; c < GRID.cols; c++) points.push([south + r * GRID.dLat, west + c * GRID.dLon])
     let created = 0
+    let answered = 0
+    let failed = 0
     const promise = mapLimit(points, GRID_PARALLEL, async ([la, lo]) => {
+      if (answered === 0 && failed >= GRID_GIVE_UP) return null
       try {
         const body = await getJson(`https://opendata-download-metfcst.smhi.se/api/category/snow1g/version/1/geotype/point/lon/${lo.toFixed(4)}/lat/${la.toFixed(4)}/data.json?timeseries=${GRID.hours + 4}&parameters=${GRID_PARAMETERS}`)
         const made = Date.parse(body?.createdTime ?? '')
         if (Number.isFinite(made)) created = Math.max(created, made)
+        answered++
         return body
-      } catch {
-        // (outside of the area of the model, or no answer: no value there)
+      } catch (error) {
+        // (outside of the area of the model - SMHI says so with a 4xx -, or no answer: no value there; only the latter counts for giving up)
+        if (/^HTTP 4\d\d$/.test(String(error?.message))) answered++
+        else failed++
         return null
       }
     })
       .then((answers) => {
+        if (answered === 0) throw new Error('SMHI did not answer')
         const data = precipGridOf(answers, GRID, lat, lon)
         gridCache = { key, at: Date.now(), created: created || Date.now(), data }
         return data

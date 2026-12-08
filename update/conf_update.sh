@@ -59,7 +59,7 @@ update_config '.mupibox.googlettslanguages = [{"iso639-1": "ar", "Language": "Ar
 # bcm2835-i2s-HiFi HiFi-0"; the other names are the same in both.
 DEVICE=$(/usr/bin/jq -r '.mupibox.physicalDevice // empty' ${CONFIG})
 if [ -z "$DEVICE" ]; then
-	DIETPI_CARD=$(sed -n '/^[[:blank:]]*CONFIG_SOUNDCARD=/{s/^[^=]*=//p;q}' /boot/dietpi.txt 2>/dev/null | tr -d '')
+	DIETPI_CARD=$(sed -n '/^[[:blank:]]*CONFIG_SOUNDCARD=/{s/^[^=]*=//p;q}' /boot/dietpi.txt 2>/dev/null | tr -d '\r')
 	case "${DIETPI_CARD,,}" in
 		max98357a*) DEFAULT_CARD="MAX98357A bcm2835-i2s-HiFi HiFi-0" ;;
 		"" | none) DEFAULT_CARD="hifiberry-dac" ;;

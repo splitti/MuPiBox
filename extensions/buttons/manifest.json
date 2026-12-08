@@ -1,7 +1,7 @@
 {
   "id": "buttons",
   "name": "Buttons & GPIO Input",
-  "version": "1.8.3",
+  "version": "1.8.4",
   "description": "Physische Taster an den GPIO-Pins steuern die Box: Play/Pause, Titel, Lautstärke und mehr. Mit Tastern für kurzes und langes Drücken (Dual Action) und Doppeltastern mit sechs Funktionen. Die Einstellungen stehen unter Einstellungen › Buttons & GPIO Input.",
   "hostApi": 21,
   "resources": {},
@@ -1582,7 +1582,7 @@
         "key": "b1High",
         "label": "Aktiv bei HIGH (z. B. TTP223 Touch)",
         "dep": "b1Pin",
-        "help": "Für Taster, die den Pin beim Berühren oder Drücken auf HIGH (3,3 V) schalten, zum Beispiel das Touch-Modul TTP223. Ohne diesen Schalter zieht der Taster den Pin gegen GND und wirkt erst beim Loslassen."
+        "help": "Für Taster, die den Pin beim Berühren oder Drücken auf HIGH (3,3 V) schalten, zum Beispiel das Touch-Modul TTP223. Ohne diesen Schalter zieht der Taster den Pin gegen GND und wirkt erst beim Loslassen. Haben nur manche Taster diesen Schalter, bekommen alle Pins den Pull-up: dann gehen nur Module, die den Pin selbst auf HIGH und LOW schalten (wie der TTP223), kein einfacher Taster gegen 3,3 V."
       },
       {
         "type": "heading",
@@ -1862,7 +1862,7 @@
         "key": "b2High",
         "label": "Aktiv bei HIGH (z. B. TTP223 Touch)",
         "dep": "b2Pin",
-        "help": "Für Taster, die den Pin beim Berühren oder Drücken auf HIGH (3,3 V) schalten, zum Beispiel das Touch-Modul TTP223. Ohne diesen Schalter zieht der Taster den Pin gegen GND und wirkt erst beim Loslassen."
+        "help": "Für Taster, die den Pin beim Berühren oder Drücken auf HIGH (3,3 V) schalten, zum Beispiel das Touch-Modul TTP223. Ohne diesen Schalter zieht der Taster den Pin gegen GND und wirkt erst beim Loslassen. Haben nur manche Taster diesen Schalter, bekommen alle Pins den Pull-up: dann gehen nur Module, die den Pin selbst auf HIGH und LOW schalten (wie der TTP223), kein einfacher Taster gegen 3,3 V."
       },
       {
         "type": "heading",
@@ -2142,7 +2142,7 @@
         "key": "b3High",
         "label": "Aktiv bei HIGH (z. B. TTP223 Touch)",
         "dep": "b3Pin",
-        "help": "Für Taster, die den Pin beim Berühren oder Drücken auf HIGH (3,3 V) schalten, zum Beispiel das Touch-Modul TTP223. Ohne diesen Schalter zieht der Taster den Pin gegen GND und wirkt erst beim Loslassen."
+        "help": "Für Taster, die den Pin beim Berühren oder Drücken auf HIGH (3,3 V) schalten, zum Beispiel das Touch-Modul TTP223. Ohne diesen Schalter zieht der Taster den Pin gegen GND und wirkt erst beim Loslassen. Haben nur manche Taster diesen Schalter, bekommen alle Pins den Pull-up: dann gehen nur Module, die den Pin selbst auf HIGH und LOW schalten (wie der TTP223), kein einfacher Taster gegen 3,3 V."
       },
       {
         "type": "heading",
@@ -2422,7 +2422,7 @@
         "key": "b4High",
         "label": "Aktiv bei HIGH (z. B. TTP223 Touch)",
         "dep": "b4Pin",
-        "help": "Für Taster, die den Pin beim Berühren oder Drücken auf HIGH (3,3 V) schalten, zum Beispiel das Touch-Modul TTP223. Ohne diesen Schalter zieht der Taster den Pin gegen GND und wirkt erst beim Loslassen."
+        "help": "Für Taster, die den Pin beim Berühren oder Drücken auf HIGH (3,3 V) schalten, zum Beispiel das Touch-Modul TTP223. Ohne diesen Schalter zieht der Taster den Pin gegen GND und wirkt erst beim Loslassen. Haben nur manche Taster diesen Schalter, bekommen alle Pins den Pull-up: dann gehen nur Module, die den Pin selbst auf HIGH und LOW schalten (wie der TTP223), kein einfacher Taster gegen 3,3 V."
       },
       {
         "type": "heading",
@@ -2702,7 +2702,7 @@
         "key": "b5High",
         "label": "Aktiv bei HIGH (z. B. TTP223 Touch)",
         "dep": "b5Pin",
-        "help": "Für Taster, die den Pin beim Berühren oder Drücken auf HIGH (3,3 V) schalten, zum Beispiel das Touch-Modul TTP223. Ohne diesen Schalter zieht der Taster den Pin gegen GND und wirkt erst beim Loslassen."
+        "help": "Für Taster, die den Pin beim Berühren oder Drücken auf HIGH (3,3 V) schalten, zum Beispiel das Touch-Modul TTP223. Ohne diesen Schalter zieht der Taster den Pin gegen GND und wirkt erst beim Loslassen. Haben nur manche Taster diesen Schalter, bekommen alle Pins den Pull-up: dann gehen nur Module, die den Pin selbst auf HIGH und LOW schalten (wie der TTP223), kein einfacher Taster gegen 3,3 V."
       },
       {
         "type": "heading",
@@ -2982,7 +2982,7 @@
         "key": "b6High",
         "label": "Aktiv bei HIGH (z. B. TTP223 Touch)",
         "dep": "b6Pin",
-        "help": "Für Taster, die den Pin beim Berühren oder Drücken auf HIGH (3,3 V) schalten, zum Beispiel das Touch-Modul TTP223. Ohne diesen Schalter zieht der Taster den Pin gegen GND und wirkt erst beim Loslassen."
+        "help": "Für Taster, die den Pin beim Berühren oder Drücken auf HIGH (3,3 V) schalten, zum Beispiel das Touch-Modul TTP223. Ohne diesen Schalter zieht der Taster den Pin gegen GND und wirkt erst beim Loslassen. Haben nur manche Taster diesen Schalter, bekommen alle Pins den Pull-up: dann gehen nur Module, die den Pin selbst auf HIGH und LOW schalten (wie der TTP223), kein einfacher Taster gegen 3,3 V."
       },
       {
         "type": "heading",
@@ -3728,7 +3728,7 @@
         "key": "t1High",
         "label": "Aktiv bei HIGH (z. B. TTP223 Touch)",
         "dep": "t1PinA",
-        "help": "Für Taster, die den Pin beim Berühren oder Drücken auf HIGH (3,3 V) schalten, zum Beispiel das Touch-Modul TTP223. Ohne diesen Schalter zieht der Taster den Pin gegen GND und wirkt erst beim Loslassen. Gilt für beide Taster."
+        "help": "Für Taster, die den Pin beim Berühren oder Drücken auf HIGH (3,3 V) schalten, zum Beispiel das Touch-Modul TTP223. Ohne diesen Schalter zieht der Taster den Pin gegen GND und wirkt erst beim Loslassen. Haben nur manche Taster diesen Schalter, bekommen alle Pins den Pull-up: dann gehen nur Module, die den Pin selbst auf HIGH und LOW schalten (wie der TTP223), kein einfacher Taster gegen 3,3 V. Gilt für beide Taster."
       },
       {
         "type": "heading",
@@ -4473,7 +4473,7 @@
         "key": "t2High",
         "label": "Aktiv bei HIGH (z. B. TTP223 Touch)",
         "dep": "t2PinA",
-        "help": "Für Taster, die den Pin beim Berühren oder Drücken auf HIGH (3,3 V) schalten, zum Beispiel das Touch-Modul TTP223. Ohne diesen Schalter zieht der Taster den Pin gegen GND und wirkt erst beim Loslassen. Gilt für beide Taster."
+        "help": "Für Taster, die den Pin beim Berühren oder Drücken auf HIGH (3,3 V) schalten, zum Beispiel das Touch-Modul TTP223. Ohne diesen Schalter zieht der Taster den Pin gegen GND und wirkt erst beim Loslassen. Haben nur manche Taster diesen Schalter, bekommen alle Pins den Pull-up: dann gehen nur Module, die den Pin selbst auf HIGH und LOW schalten (wie der TTP223), kein einfacher Taster gegen 3,3 V. Gilt für beide Taster."
       }
     ]
   }

@@ -4824,5 +4824,8 @@
  "Jede Minute": "Κάθε λεπτό",
  "Alle 5 Minuten": "Κάθε 5 λεπτά",
  "Nur einmal": "Μόνο μία φορά",
- "Solange der Akku schwach ist und die Box nicht lädt. „Nur einmal“ warnt nach dem nächsten Laden wieder. Bei leerem Akku schaltet sich die Box trotzdem sicher aus.": "Όσο η μπαταρία είναι χαμηλή και το κουτί δεν φορτίζει. «Μόνο μία φορά» προειδοποιεί ξανά μετά την επόμενη φόρτιση. Με άδεια μπαταρία το κουτί σβήνει πάντως με ασφάλεια."
+ "Solange der Akku schwach ist und die Box nicht lädt. „Nur einmal“ warnt nach dem nächsten Laden wieder. Bei leerem Akku schaltet sich die Box trotzdem sicher aus.": "Όσο η μπαταρία είναι χαμηλή και το κουτί δεν φορτίζει. «Μόνο μία φορά» προειδοποιεί ξανά μετά την επόμενη φόρτιση. Με άδεια μπαταρία το κουτί σβήνει πάντως με ασφάλεια.",
+ "Coverflow Endlosschleife": "Cover Flow σε ατέρμονο κύκλο",
+ "Die Listen laufen im Kreis (nach dem letzten Album kommt wieder das erste), die Cover sind größer und stärker geneigt, ohne Scrollleiste.": "Οι λίστες γυρίζουν σε κύκλο (μετά το τελευταίο άλμπουμ έρχεται ξανά το πρώτο), τα εξώφυλλα είναι μεγαλύτερα και πιο γερμένα, χωρίς μπάρα κύλισης.",
+ "Aus: die gewohnte Cover-Flow-Reihe.": "Ανενεργό: η γνωστή σειρά Cover Flow."
 }

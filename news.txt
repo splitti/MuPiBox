@@ -33,7 +33,9 @@
 <li id='linews' class='linews'>"Wetter" 1.19.1: the forecast of the radar map covers all of Scandinavia (54-69 N) instead of a window around your place, so that the fronts of the north show on the map of a box in the south.</li>
 <li id='linews' class='linews'>"Wetter" 1.19.2: the cities with weather symbol and temperature are gone from the radar map again.</li>
 <li id='linews' class='linews'>"Wetter" 1.20: the table of the forecast as on the page of SMHI - a line for each day (symbol, lowest and highest temperature, wind with gusts, precipitation as a range, sunrise and sunset), in the middle of the page; a tap shows the hours of the day, "Open all" every day.</li>
+<li id='linews' class='linews'>"Wetter" 1.20.2: the rain forecast of the radar map asks SMHI again at most every 20 minutes (a map opened again and again while SMHI's next run was late asked for the whole grid each time), and gives up at once when SMHI does not answer instead of letting the map wait for many minutes.</li>
 <li id='linews' class='linews'>"Buttons &amp; GPIO Input" 1.8: a new action "Album abspielen mit Taster" - a button starts an album you gave a name in the library: "Button zuordnen" next to "NFC-Tag" (only while the extension is installed) names the album, the button chooses the name from a list in its settings. Names can be taken away again, and they go with their album when it is deleted in the app; a press that finds the album missing (a folder gone from the NAS, say) starts nothing and marks the name as gone.</li>
+<li id='linews' class='linews'>"Buttons &amp; GPIO Input" 1.8.4: a held button starts an album or switches off once, even with "Beim Halten wiederholen" (the album started anew four times a second); the help of "Aktiv bei HIGH" says that with buttons of both kinds a plain button to 3.3 V does not work, only modules that drive the pin both ways; a start of an album right after the extension was started again is no longer lost.</li>
 <li id='linews' class='linews'>"Buttons &amp; GPIO Input" 1.7: a switch "Aktiv bei HIGH" for each button and twin button, for touch modules such as the TTP223 that drive the pin high when touched (without it the action started when the finger was lifted and a repeated one, louder, went on until the next touch).</li>
 <li id='linews' class='linews'>For extensions (hostApi 19): a setting can be "quiet" - saving it does not load the display again.</li>
 <li id='linews' class='linews'>The catalog can keep an older version of an extension for boxes that do not know the hostApi of the new one ("fallback"): boxes before 5.1.3 still find "Wetter" (1.5.2).</li>
@@ -56,7 +58,7 @@
 <b>Hardware</b>
 </ul>
 <ul id='ulnews' class='ulnews'>
-<li id='linews' class='linews'>The DietPi-Dashboard (System › Experten) is no longer offered on a Raspberry Pi 5: its program is built for 4 KB memory pages and crashed at once on the Pi 5's kernel (16 KB), leaving a failed service behind. A box that had it switched on turns it off at the next start.
+<li id='linews' class='linews'>The DietPi-Dashboard (System › Experten) is no longer offered on a Raspberry Pi 5: its program is built for 4 KB memory pages and crashed at once on the Pi 5's kernel (16 KB), leaving a failed service behind. A box that had it switched on turns it off at the next start.</li>
 <li id='linews' class='linews'>A box set up outside the app (a MAX98357A in DietPi's configuration) no longer gets "hifiberry-dac" as its sound card at the first update: the default is DietPi's card.</li>
 <li id='linews' class='linews'>The health check says "Arbeitsspeicher verfügbar" for the RAM row - the figure is the memory still available, not the memory used.</li>
 </ul>

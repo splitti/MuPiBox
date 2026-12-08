@@ -1,7 +1,7 @@
 {
   "id": "weather",
   "name": "Wetter",
-  "version": "1.20.1",
+  "version": "1.20.2",
   "description": "Das Wetter eines Ortes als Messuhren auf dem Display: Temperatur, Luftfeuchte, Wind, Luftdruck und Regen; mit SMHI öffnet ein Tipp auf eine Uhr die Vorhersage als Tabelle und Diagramm, dazu die Radarkarte. Wetterserver und Ort wählst du in der Webapp.",
   "hostApi": 20,
   "resources": {},

@@ -4824,5 +4824,8 @@
  "Jede Minute": "Каждую минуту",
  "Alle 5 Minuten": "Каждые 5 минут",
  "Nur einmal": "Только один раз",
- "Solange der Akku schwach ist und die Box nicht lädt. „Nur einmal“ warnt nach dem nächsten Laden wieder. Bei leerem Akku schaltet sich die Box trotzdem sicher aus.": "Пока аккумулятор слабый и коробка не заряжается. «Только один раз» снова предупредит после следующей зарядки. При разряженном аккумуляторе коробка всё равно безопасно выключится."
+ "Solange der Akku schwach ist und die Box nicht lädt. „Nur einmal“ warnt nach dem nächsten Laden wieder. Bei leerem Akku schaltet sich die Box trotzdem sicher aus.": "Пока аккумулятор слабый и коробка не заряжается. «Только один раз» снова предупредит после следующей зарядки. При разряженном аккумуляторе коробка всё равно безопасно выключится.",
+ "Coverflow Endlosschleife": "Cover Flow по кругу",
+ "Die Listen laufen im Kreis (nach dem letzten Album kommt wieder das erste), die Cover sind größer und stärker geneigt, ohne Scrollleiste.": "Списки идут по кругу (после последнего альбома снова первый), обложки крупнее и сильнее наклонены, без полосы прокрутки.",
+ "Aus: die gewohnte Cover-Flow-Reihe.": "Выкл.: привычный ряд Cover Flow."
 }

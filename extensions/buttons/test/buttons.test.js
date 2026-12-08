@@ -987,3 +987,34 @@ test('forget route: the app tells what it deleted; only parents may', async () =
   assert.deepEqual((await call('post', '/forget', {})).body, { ok: true, removed: 0 })
   assert.deepEqual((await call('get', '/names')).body, { items: [] })
 })
+
+test('an album or switching off is done once while the button is held, even with repeat on', async () => {
+  const timers = clock()
+  const done = []
+  let fed = null
+  const inputs = readInputs({ b1Pin: 17, b1Short: 'toggle', b1Long: 'album', b1Hold: 1, b1Repeat: true, b2Pin: 22, b2Short: 'volUp', b2Hold: 1, b2Repeat: true })
+  const runtime = _test.createRuntime({
+    inputs,
+    timers,
+    log: quiet,
+    actions: { do: (name) => done.push(name) },
+    makeReader: ({ pins, onEdge }) => {
+      fed = { pins, onEdge }
+      return { start: async () => undefined, stop: async () => undefined, kill: () => undefined, state: () => ({ running: true, pins }) }
+    },
+  })
+  await runtime.start()
+  const hold = (pin, ms) => {
+    fed.onEdge(pin, true)
+    timers.advance(ms)
+    fed.onEdge(pin, false)
+    timers.advance(DEBOUNCE_MS)
+  }
+  hold(17, DEBOUNCE_MS + 1000 + 4 * REPEAT_MS)
+  assert.deepEqual(done, ['album'])
+  // (louder, held: still again and again)
+  done.length = 0
+  hold(22, DEBOUNCE_MS + 1000 + 2 * REPEAT_MS)
+  assert.ok(done.length >= 3 && done.every((a) => a === 'volUp'), done.join())
+  await runtime.stop()
+})

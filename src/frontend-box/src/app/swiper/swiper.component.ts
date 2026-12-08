@@ -847,6 +847,11 @@ export class SwiperComponent<T> {
   })
   private ringPos = 0
   private ringAnimation: number | undefined
+  // (a list left while the covers still glide: the animation ends with it)
+  private readonly ringStopOnDestroy = inject(DestroyRef).onDestroy(() => {
+    if (this.ringAnimation !== undefined) cancelAnimationFrame(this.ringAnimation)
+    this.ringAnimation = undefined
+  })
   private ringDrag: { x: number; pos: number; moved: boolean; samples: { x: number; t: number }[] } | undefined
   private ringIgnoreClick = false
   private static readonly RING_PIXELS_PER_COVER = 120
@@ -987,7 +992,12 @@ export class SwiperComponent<T> {
   protected ringUp(): void {
     const drag = this.ringDrag
     this.ringDrag = undefined
-    if (!drag?.moved) return
+    if (!drag) return
+    if (!drag.moved) {
+      // (a tap that stopped the gliding covers between two: the nearer one comes to the middle - a tap on a cover moves on from there)
+      if (this.ringPos !== Math.round(this.ringPos)) this.ringMove(Math.round(this.ringPos), 200)
+      return
+    }
     // (the click that follows the release is not a tap)
     this.ringIgnoreClick = true
     setTimeout(() => (this.ringIgnoreClick = false), 0)

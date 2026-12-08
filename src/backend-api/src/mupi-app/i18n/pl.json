@@ -4824,5 +4824,8 @@
  "Jede Minute": "Co minutę",
  "Alle 5 Minuten": "Co 5 minut",
  "Nur einmal": "Tylko raz",
- "Solange der Akku schwach ist und die Box nicht lädt. „Nur einmal“ warnt nach dem nächsten Laden wieder. Bei leerem Akku schaltet sich die Box trotzdem sicher aus.": "Dopóki bateria jest słaba, a pudełko się nie ładuje. „Tylko raz” ostrzega ponownie po następnym ładowaniu. Przy pustej baterii pudełko i tak bezpiecznie się wyłącza."
+ "Solange der Akku schwach ist und die Box nicht lädt. „Nur einmal“ warnt nach dem nächsten Laden wieder. Bei leerem Akku schaltet sich die Box trotzdem sicher aus.": "Dopóki bateria jest słaba, a pudełko się nie ładuje. „Tylko raz” ostrzega ponownie po następnym ładowaniu. Przy pustej baterii pudełko i tak bezpiecznie się wyłącza.",
+ "Coverflow Endlosschleife": "Cover Flow w nieskończonej pętli",
+ "Die Listen laufen im Kreis (nach dem letzten Album kommt wieder das erste), die Cover sind größer und stärker geneigt, ohne Scrollleiste.": "Listy kręcą się w kółko (po ostatnim albumie znowu jest pierwszy), okładki są większe i mocniej pochylone, bez paska przewijania.",
+ "Aus: die gewohnte Cover-Flow-Reihe.": "Wyłączone: zwykły rząd Cover Flow."
 }

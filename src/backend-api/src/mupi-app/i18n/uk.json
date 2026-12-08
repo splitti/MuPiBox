@@ -4824,5 +4824,8 @@
  "Jede Minute": "Щохвилини",
  "Alle 5 Minuten": "Кожні 5 хвилин",
  "Nur einmal": "Лише один раз",
- "Solange der Akku schwach ist und die Box nicht lädt. „Nur einmal“ warnt nach dem nächsten Laden wieder. Bei leerem Akku schaltet sich die Box trotzdem sicher aus.": "Поки акумулятор слабкий і коробка не заряджається. «Лише один раз» знову попередить після наступного заряджання. При розрядженому акумуляторі коробка все одно безпечно вимкнеться."
+ "Solange der Akku schwach ist und die Box nicht lädt. „Nur einmal“ warnt nach dem nächsten Laden wieder. Bei leerem Akku schaltet sich die Box trotzdem sicher aus.": "Поки акумулятор слабкий і коробка не заряджається. «Лише один раз» знову попередить після наступного заряджання. При розрядженому акумуляторі коробка все одно безпечно вимкнеться.",
+ "Coverflow Endlosschleife": "Cover Flow по колу",
+ "Die Listen laufen im Kreis (nach dem letzten Album kommt wieder das erste), die Cover sind größer und stärker geneigt, ohne Scrollleiste.": "Списки йдуть по колу (після останнього альбому знову перший), обкладинки більші й сильніше нахилені, без смуги прокручування.",
+ "Aus: die gewohnte Cover-Flow-Reihe.": "Вимк.: звичний ряд Cover Flow."
 }

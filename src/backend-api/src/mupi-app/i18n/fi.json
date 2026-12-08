@@ -4824,5 +4824,8 @@
  "Jede Minute": "Joka minuutti",
  "Alle 5 Minuten": "5 minuutin välein",
  "Nur einmal": "Vain kerran",
- "Solange der Akku schwach ist und die Box nicht lädt. „Nur einmal“ warnt nach dem nächsten Laden wieder. Bei leerem Akku schaltet sich die Box trotzdem sicher aus.": "Niin kauan kuin akku on vähissä eikä laatikko lataudu. ”Vain kerran” varoittaa uudelleen seuraavan latauksen jälkeen. Akun tyhjentyessä laatikko sammuu silti turvallisesti."
+ "Solange der Akku schwach ist und die Box nicht lädt. „Nur einmal“ warnt nach dem nächsten Laden wieder. Bei leerem Akku schaltet sich die Box trotzdem sicher aus.": "Niin kauan kuin akku on vähissä eikä laatikko lataudu. ”Vain kerran” varoittaa uudelleen seuraavan latauksen jälkeen. Akun tyhjentyessä laatikko sammuu silti turvallisesti.",
+ "Coverflow Endlosschleife": "Cover Flow loputtomana silmukkana",
+ "Die Listen laufen im Kreis (nach dem letzten Album kommt wieder das erste), die Cover sind größer und stärker geneigt, ohne Scrollleiste.": "Listat kiertävät ympyrää (viimeisen albumin jälkeen tulee taas ensimmäinen), kannet ovat isompia ja kallistetumpia, ilman vierityspalkkia.",
+ "Aus: die gewohnte Cover-Flow-Reihe.": "Pois: tuttu Cover Flow -rivi."
 }

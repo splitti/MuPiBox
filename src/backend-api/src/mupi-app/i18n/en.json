@@ -4933,5 +4933,7 @@
  "Alle 5 Minuten": "Every 5 minutes",
  "Nur einmal": "Only once",
  "Solange der Akku schwach ist und die Box nicht lädt. „Nur einmal“ warnt nach dem nächsten Laden wieder. Bei leerem Akku schaltet sich die Box trotzdem sicher aus.": "While the battery is low and the box is not charging. “Only once” warns again after the next charge. With an empty battery the box still switches itself off safely.",
- "Coverflow Endlosschleife": "Cover Flow endless loop"
+ "Coverflow Endlosschleife": "Cover Flow endless loop",
+ "Die Listen laufen im Kreis (nach dem letzten Album kommt wieder das erste), die Cover sind größer und stärker geneigt, ohne Scrollleiste.": "The lists go round in a circle (after the last album comes the first again), the covers are bigger and tilted more, without a scroll bar.",
+ "Aus: die gewohnte Cover-Flow-Reihe.": "Off: the usual Cover Flow row."
 }

@@ -4824,5 +4824,8 @@
  "Jede Minute": "Her dakika",
  "Alle 5 Minuten": "Her 5 dakikada bir",
  "Nur einmal": "Yalnızca bir kez",
- "Solange der Akku schwach ist und die Box nicht lädt. „Nur einmal“ warnt nach dem nächsten Laden wieder. Bei leerem Akku schaltet sich die Box trotzdem sicher aus.": "Pil zayıf olduğu ve kutu şarj olmadığı sürece. “Yalnızca bir kez” bir sonraki şarjdan sonra yeniden uyarır. Pil bittiğinde kutu yine de güvenle kapanır."
+ "Solange der Akku schwach ist und die Box nicht lädt. „Nur einmal“ warnt nach dem nächsten Laden wieder. Bei leerem Akku schaltet sich die Box trotzdem sicher aus.": "Pil zayıf olduğu ve kutu şarj olmadığı sürece. “Yalnızca bir kez” bir sonraki şarjdan sonra yeniden uyarır. Pil bittiğinde kutu yine de güvenle kapanır.",
+ "Coverflow Endlosschleife": "Sonsuz döngüde Cover Flow",
+ "Die Listen laufen im Kreis (nach dem letzten Album kommt wieder das erste), die Cover sind größer und stärker geneigt, ohne Scrollleiste.": "Listeler daire şeklinde döner (son albümden sonra yine ilki gelir), kapaklar daha büyük ve daha eğik, kaydırma çubuğu yok.",
+ "Aus: die gewohnte Cover-Flow-Reihe.": "Kapalı: alışılmış Cover Flow sırası."
 }

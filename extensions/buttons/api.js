@@ -31,10 +31,13 @@ function createRuntime({ inputs, actions, makeReader, timers, log = console, onE
   }
   // (what an action is given: the album's name for "Album abspielen", else the volume step)
   const argOf = (action, steps, albums, kind) => (action === 'album' ? albums[kind] : steps[kind])
+  // (an album or switching off is done once while the button is held, even with "Beim Halten wiederholen": the album started anew four
+  // times a second, each start looking for it on the NAS first, held up the other buttons)
+  const ONCE = new Set(['album', 'shutdown'])
   for (const b of inputs.buttons) {
     const machine = createButton({
       holdMs: b.holdMs,
-      repeat: b.repeat,
+      repeat: b.repeat && !ONCE.has(b.long !== 'none' ? b.long : b.short),
       hasLong: b.long !== 'none',
       timers,
       fire: (kind) => {
@@ -47,7 +50,7 @@ function createRuntime({ inputs, actions, makeReader, timers, log = console, onE
     debouncers.set(b.pin, createDebouncer({ timers, onChange: (pressed) => (pressed ? machine.press() : machine.release()) }))
   }
   for (const t of inputs.twins) {
-    const machine = createTwin({ holdMs: t.holdMs, repeat: t.repeat, timers, fire: (kind) => fire(t.name, kind, t.actions[kind], argOf(t.actions[kind], t.steps, t.albums, kind)) })
+    const machine = createTwin({ holdMs: t.holdMs, repeat: t.repeat && !ONCE.has(t.actions.long_a) && !ONCE.has(t.actions.long_b), timers, fire: (kind) => fire(t.name, kind, t.actions[kind], argOf(t.actions[kind], t.steps, t.albums, kind)) })
     machines.push(machine)
     for (const which of ['a', 'b']) {
       debouncers.set(t[which], createDebouncer({ timers, onChange: (pressed) => (pressed ? machine.press(which) : machine.release(which)) }))
@@ -103,7 +106,9 @@ exports.activate = (host) => {
   // A start the display has to make: { seq, media, at }. The display asks for it every second (GET /pending, once) and starts the medium
   // as a tap on a tile does; a box without the DSI display has no page that asks - the server starts it.
   let pending = null
-  let seq = 0
+  // (counted on from the moment of the start: a display that still holds the number of the last start, after the API part alone was
+  // started again, does not take the next one for it)
+  let seq = Date.now()
   const headless = () => host.config?.()?.mupibox?.headless === true
   const takePending = () => {
     const command = pending && Date.now() - pending.at < PENDING_MS ? pending : null

@@ -4824,5 +4824,8 @@
  "Jede Minute": "Každou minutu",
  "Alle 5 Minuten": "Každých 5 minut",
  "Nur einmal": "Jen jednou",
- "Solange der Akku schwach ist und die Box nicht lädt. „Nur einmal“ warnt nach dem nächsten Laden wieder. Bei leerem Akku schaltet sich die Box trotzdem sicher aus.": "Dokud je baterie slabá a box se nenabíjí. „Jen jednou“ upozorní znovu po příštím nabití. Při vybité baterii se box přesto bezpečně vypne."
+ "Solange der Akku schwach ist und die Box nicht lädt. „Nur einmal“ warnt nach dem nächsten Laden wieder. Bei leerem Akku schaltet sich die Box trotzdem sicher aus.": "Dokud je baterie slabá a box se nenabíjí. „Jen jednou“ upozorní znovu po příštím nabití. Při vybité baterii se box přesto bezpečně vypne.",
+ "Coverflow Endlosschleife": "Cover Flow v nekonečné smyčce",
+ "Die Listen laufen im Kreis (nach dem letzten Album kommt wieder das erste), die Cover sind größer und stärker geneigt, ohne Scrollleiste.": "Seznamy běží dokola (po posledním albu přijde zase první), obaly jsou větší a víc nakloněné, bez posuvníku.",
+ "Aus: die gewohnte Cover-Flow-Reihe.": "Vypnuto: obvyklá řada Cover Flow."
 }

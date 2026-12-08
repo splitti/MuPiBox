@@ -4824,5 +4824,8 @@
  "Jede Minute": "Ogni minuto",
  "Alle 5 Minuten": "Ogni 5 minuti",
  "Nur einmal": "Solo una volta",
- "Solange der Akku schwach ist und die Box nicht lädt. „Nur einmal“ warnt nach dem nächsten Laden wieder. Bei leerem Akku schaltet sich die Box trotzdem sicher aus.": "Finché la batteria è scarica e il box non è in carica. «Solo una volta» avvisa di nuovo dopo la prossima ricarica. A batteria vuota il box si spegne comunque in modo sicuro."
+ "Solange der Akku schwach ist und die Box nicht lädt. „Nur einmal“ warnt nach dem nächsten Laden wieder. Bei leerem Akku schaltet sich die Box trotzdem sicher aus.": "Finché la batteria è scarica e il box non è in carica. «Solo una volta» avvisa di nuovo dopo la prossima ricarica. A batteria vuota il box si spegne comunque in modo sicuro.",
+ "Coverflow Endlosschleife": "Cover Flow in ciclo continuo",
+ "Die Listen laufen im Kreis (nach dem letzten Album kommt wieder das erste), die Cover sind größer und stärker geneigt, ohne Scrollleiste.": "Gli elenchi girano in tondo (dopo l’ultimo album torna il primo), le copertine sono più grandi e più inclinate, senza barra di scorrimento.",
+ "Aus: die gewohnte Cover-Flow-Reihe.": "Disattivato: la solita fila Cover Flow."
 }

@@ -4824,5 +4824,8 @@
  "Jede Minute": "Varje minut",
  "Alle 5 Minuten": "Var 5:e minut",
  "Nur einmal": "Bara en gång",
- "Solange der Akku schwach ist und die Box nicht lädt. „Nur einmal“ warnt nach dem nächsten Laden wieder. Bei leerem Akku schaltet sich die Box trotzdem sicher aus.": "Så länge batteriet är svagt och boxen inte laddas. ”Bara en gång” varnar igen efter nästa laddning. Med tomt batteri stänger boxen ändå av sig säkert."
+ "Solange der Akku schwach ist und die Box nicht lädt. „Nur einmal“ warnt nach dem nächsten Laden wieder. Bei leerem Akku schaltet sich die Box trotzdem sicher aus.": "Så länge batteriet är svagt och boxen inte laddas. ”Bara en gång” varnar igen efter nästa laddning. Med tomt batteri stänger boxen ändå av sig säkert.",
+ "Coverflow Endlosschleife": "Cover Flow i oändlig slinga",
+ "Die Listen laufen im Kreis (nach dem letzten Album kommt wieder das erste), die Cover sind größer und stärker geneigt, ohne Scrollleiste.": "Listorna går runt (efter det sista albumet kommer det första igen), omslagen är större och mer lutade, utan rullningslist.",
+ "Aus: die gewohnte Cover-Flow-Reihe.": "Av: den vanliga Cover Flow-raden."
 }

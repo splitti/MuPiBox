@@ -6,7 +6,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 const { BUTTONS, TWINS, ACTIONS } = require('../inputs.js')
 
-const VERSION = '1.8.3'
+const VERSION = '1.8.4'
 
 const ACTION_LABELS = {
   none: 'Keine Aktion',
@@ -42,7 +42,7 @@ const BUTTON_DEFAULTS = [
 // (the volume steps to choose from, and the one that is chosen until the user says otherwise)
 const STEP = 5
 // (a touch module such as the TTP223 does not pull the pin to GND but drives it high while it is touched)
-const HIGH_HELP = 'Für Taster, die den Pin beim Berühren oder Drücken auf HIGH (3,3 V) schalten, zum Beispiel das Touch-Modul TTP223. Ohne diesen Schalter zieht der Taster den Pin gegen GND und wirkt erst beim Loslassen.'
+const HIGH_HELP = 'Für Taster, die den Pin beim Berühren oder Drücken auf HIGH (3,3 V) schalten, zum Beispiel das Touch-Modul TTP223. Ohne diesen Schalter zieht der Taster den Pin gegen GND und wirkt erst beim Loslassen. Haben nur manche Taster diesen Schalter, bekommen alle Pins den Pull-up: dann gehen nur Module, die den Pin selbst auf HIGH und LOW schalten (wie der TTP223), kein einfacher Taster gegen 3,3 V.'
 // ... and a twin: [short A, short B, short A+B, long A, long B, long A+B]
 const TWIN_DEFAULTS = [
   ['prev', 'next', 'toggle', 'volDown', 'volUp', 'output'],

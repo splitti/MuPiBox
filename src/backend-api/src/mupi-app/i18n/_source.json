@@ -4779,5 +4779,7 @@
  "Alle 5 Minuten",
  "Nur einmal",
  "Solange der Akku schwach ist und die Box nicht lädt. „Nur einmal“ warnt nach dem nächsten Laden wieder. Bei leerem Akku schaltet sich die Box trotzdem sicher aus.",
- "Coverflow Endlosschleife"
+ "Coverflow Endlosschleife",
+ "Die Listen laufen im Kreis (nach dem letzten Album kommt wieder das erste), die Cover sind größer und stärker geneigt, ohne Scrollleiste.",
+ "Aus: die gewohnte Cover-Flow-Reihe."
 ]
