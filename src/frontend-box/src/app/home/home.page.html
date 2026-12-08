@@ -61,6 +61,6 @@
   @if (category() === 'photos') {
     <mupi-photo-albums (opened)="photoAlbumOpened($event)" (toListening)="photosToListening()"></mupi-photo-albums>
   } @else {
-    <mupi-swiper [data]="swiperData()" [compact]="headerHidden()" roundImages="true" (elementClicked)="this.artistCoverClicked($event.data)"></mupi-swiper>
+    <mupi-swiper [data]="swiperData()" [compact]="headerHidden()" [loop]="true" roundImages="true" (elementClicked)="this.artistCoverClicked($event.data)"></mupi-swiper>
   }
 </ion-content>

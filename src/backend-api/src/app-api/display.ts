@@ -111,6 +111,8 @@ export function registerDisplayRoutes(router: Router, deps: DisplayDeps): void {
     const langs = Array.isArray(mb.googlettslanguages) ? (mb.googlettslanguages as Record<string, unknown>[]) : []
     res.json({
       coverflowShowNames: mb.coverflowShowNames === true,
+      // (the Cover Flow lists as an endless ring with larger covers; off: the plain row)
+      coverflowLoop: mb.coverflowLoop === true,
       hideScrollbar: mb.hideScrollbar === true,
       // (the scrollbar of the cover lists in every theme: the theme's own, or across the width and thicker)
       scrollbarStyle: mb.scrollbarStyle === 'full' ? 'full' : 'standard',
@@ -170,7 +172,7 @@ export function registerDisplayRoutes(router: Router, deps: DisplayDeps): void {
     const mb: Record<string, unknown> = {}
     const chromium: Record<string, unknown> = {}
     const bad = (what: string) => res.status(400).json({ error: `invalid ${what}` })
-    for (const key of ['coverflowShowNames', 'hideScrollbar', 'episodeResume', 'newEpisodes', 'episodeProgress', 'outputPicker', 'heardMarks']) {
+    for (const key of ['coverflowShowNames', 'coverflowLoop', 'hideScrollbar', 'episodeResume', 'newEpisodes', 'episodeProgress', 'outputPicker', 'heardMarks']) {
       if (body[key] === undefined) continue
       if (typeof body[key] !== 'boolean') return bad(key)
       mb[key] = body[key]
@@ -277,7 +279,7 @@ export function registerDisplayRoutes(router: Router, deps: DisplayDeps): void {
       // (as the admin interface: with dietpi's login environment, so chromium finds its display)
       detached('sudo /usr/local/bin/mupibox/setting_update.sh >/dev/null 2>&1; sudo -i -u dietpi bash -c "setsid nohup /usr/local/bin/mupibox/restart_kiosk.sh >/dev/null 2>&1 < /dev/null &"')
       result.restartKiosk = true
-    } else if (['coverflowShowNames', 'hideScrollbar', 'scrollbarStyle', 'hiddenCategories', 'startCategory', 'listviewTimer', 'settingsAccessTimer'].some((k) => k in mb)) {
+    } else if (['coverflowShowNames', 'coverflowLoop', 'hideScrollbar', 'scrollbarStyle', 'hiddenCategories', 'startCategory', 'listviewTimer', 'settingsAccessTimer'].some((k) => k in mb)) {
       result.reloaded = await reloadDisplayPage()
     }
     res.json(result)

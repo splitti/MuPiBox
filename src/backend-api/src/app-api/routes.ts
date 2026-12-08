@@ -106,6 +106,9 @@ import {
   exchangeCodeForTokens,
 } from './oauth'
 
+/** The warning sound of a MuPiHAT while its battery is low (mupibox.lowBatterySound, mupihat_automation.sh) */
+const LOW_BATTERY_SOUNDS = ['minute', '5min', 'once', 'off'] as const
+
 export interface ElternRouterDeps {
   getMupiboxConfig: () => MupiboxConfig | undefined
   updateMupiboxConfig: (mutate: (cfg: Record<string, unknown>) => void) => Promise<void>
@@ -1483,7 +1486,11 @@ export function createElternApiRouter(deps: ElternRouterDeps): Router {
       // quietShutdown: no goodbye sound when the box switches itself off - the sleep timer, the idle time, an empty battery
       // (mupibox.quietShutdown, on unless it is false; read by mupi_shutdown.sh)
       const quietShutdown = mb.quietShutdown !== false
-      bluetoothAudio().then((bluetooth) => res.json({ current, maxVolume, startupVolume, btMaxVolume, bluetooth, loudness, playerBack, quietShutdown }))
+      // lowBatterySound: minute | 5min | once | off - the warning sound of a MuPiHAT while its battery is low
+      // (mupibox.lowBatterySound, read by mupihat_automation.sh; every minute as always unless chosen); hat: the box has one
+      const lowBatterySound = LOW_BATTERY_SOUNDS.includes(mb.lowBatterySound as never) ? mb.lowBatterySound : 'minute'
+      const hat = ((cfg.mupihat as Record<string, unknown> | undefined) ?? {}).hat_active === true
+      bluetoothAudio().then((bluetooth) => res.json({ current, maxVolume, startupVolume, btMaxVolume, bluetooth, loudness, playerBack, quietShutdown, lowBatterySound, hat }))
     })
   })
 
@@ -1533,8 +1540,15 @@ export function createElternApiRouter(deps: ElternRouterDeps): Router {
    * accidentally-muted box that looks broken.
    */
   router.post('/audio/config', requireSession, requireCsrf, async (req, res) => {
-    const body = (req.body as { maxVolume?: unknown; startupVolume?: unknown; btMaxVolume?: unknown; loudness?: unknown; playerBack?: unknown; quietShutdown?: unknown } | undefined) ?? {}
-    const mutations: { maxVolume?: number; startupVolume?: number | null; btMaxVolume?: number | null; loudness?: 'off' | 'soft' | 'strong'; playerBack?: 'minimize' | 'stop'; quietShutdown?: boolean } = {}
+    const body = (req.body as { maxVolume?: unknown; startupVolume?: unknown; btMaxVolume?: unknown; loudness?: unknown; playerBack?: unknown; quietShutdown?: unknown; lowBatterySound?: unknown } | undefined) ?? {}
+    const mutations: { maxVolume?: number; startupVolume?: number | null; btMaxVolume?: number | null; loudness?: 'off' | 'soft' | 'strong'; playerBack?: 'minimize' | 'stop'; quietShutdown?: boolean; lowBatterySound?: string } = {}
+    if (body.lowBatterySound !== undefined) {
+      if (!LOW_BATTERY_SOUNDS.includes(body.lowBatterySound as never)) {
+        res.status(400).json({ error: `lowBatterySound must be one of ${LOW_BATTERY_SOUNDS.join(', ')}` })
+        return
+      }
+      mutations.lowBatterySound = body.lowBatterySound as string
+    }
     if (body.quietShutdown !== undefined) {
       if (typeof body.quietShutdown !== 'boolean') {
         res.status(400).json({ error: 'quietShutdown must be true or false' })
@@ -1597,6 +1611,7 @@ export function createElternApiRouter(deps: ElternRouterDeps): Router {
       if (mutations.loudness !== undefined) mb.loudness = mutations.loudness
       if (mutations.playerBack !== undefined) mb.playerBack = mutations.playerBack
       if (mutations.quietShutdown !== undefined) mb.quietShutdown = mutations.quietShutdown
+      if (mutations.lowBatterySound !== undefined) mb.lowBatterySound = mutations.lowBatterySound
       // The scripts that set the volume at start and shutdown (chromium-autostart.sh, mupi_shutdown.sh,
       // off_trigger.sh, shutdown_sound.sh) and the admin interface read startVolume: this app's startupVolume alone
       // had no effect. Both are written; without a fixed value both go, and the scripts leave the volume as it was.

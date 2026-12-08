@@ -1,6 +1,7 @@
 // The top bar of the start page is folded away (compact): the whole row is scaled up from its top left corner and moved
 // up (--swiper-k, --swiper-shift come from the component), laid out 1/k as wide so that it still fills the display.
-:host(.compact) {
+:host(.compact),
+:host(.cf-big) {
     display: block;
     width: calc(100% / var(--swiper-k, 1));
     transform-origin: 0 0;
@@ -29,6 +30,13 @@
 swiper-container.sb-full,
 swiper-container.coverflow.sb-full {
     @include full-scrollbar(10px);
+}
+
+// "Standard" in the Cover Flow: a short bar in the middle, as in the children's themes (200 x 8 px) - it was as wide as the row,
+// which looked like "Durchgehend" (that one is thicker and has a touch area around it)
+swiper-container.coverflow:not(.sb-full)::part(scrollbar) {
+    width: 200px;
+    left: calc(50% - 100px);
 }
 
 swiper-container {
@@ -120,13 +128,16 @@ swiper-container {
 }
 
 // --- Cover Flow theme ---------------------------------------------------------
-swiper-container.coverflow {
+// (.cf-ring: the same covers laid out by hand, without end - see layoutRing; one rule for both)
+swiper-container.coverflow,
+.cf-ring {
     --swiper-scrollbar-bg-color: rgba(255, 255, 255, 0.2);
     --swiper-scrollbar-drag-bg-color: rgba(255, 255, 255, 0.8);
     --swiper-scrollbar-size: 8px;
     --swiper-scrollbar-bottom: 8px;
 
-    swiper-slide {
+    swiper-slide,
+    .cf-slide {
         width: 300px;
         transform-style: preserve-3d;
         position: relative; // anchors .coverflow-name to the actual cover, not the reflected ion-grid
@@ -145,6 +156,13 @@ swiper-container.coverflow {
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
+        // only the cover in the middle shows its name (data-place is set by the layout: c = middle, l / r = sides)
+        display: none;
+    }
+
+    swiper-slide[data-place='c'] .coverflow-name,
+    .cf-slide[data-place='c'] .coverflow-name {
+        display: block;
     }
 
     // Mirror image below every cover (with its title), fading out - as in Cover Flow.
@@ -162,6 +180,11 @@ swiper-container.coverflow {
     // (the row ends at the bottom edge, so the mirror image runs down to it and the scrollbar stays on the display)
     :host(.compact) & ion-grid {
         margin-bottom: calc((100vh - var(--swiper-shift, 0px)) / var(--swiper-k, 1) - 320px);
+    }
+
+    // The same with the bar showing: the row starts below the 72 px bar
+    :host(.cf-big) & ion-grid {
+        margin-bottom: max(0px, calc((100vh - 72px - var(--swiper-shift, 0px)) / var(--swiper-k, 1) - 320px));
     }
 
     ion-grid,
@@ -243,9 +266,30 @@ swiper-container.coverflow {
     }
 
     // (the covers left of the middle show their left strip: the badge of a folder sits on that side)
-    swiper-slide[data-place='l'] .cf-badge {
+    swiper-slide[data-place='l'] .cf-badge,
+    .cf-slide[data-place='l'] .cf-badge {
         right: auto;
         left: -10px;
+    }
+}
+
+// The ring: every cover lies in the middle of the row (one grid cell for all, so the row is as high as a cover with its
+// mirror image) and is moved out from there by its transform. Hidden until layoutRing has put it in its place.
+.cf-ring {
+    display: grid;
+    justify-items: center;
+    position: relative;
+    // (the covers reach beyond the sides and, tilted and scaled, a few px beyond the bottom: cut off at the row like the
+    // swiper's own box did, otherwise the page behind gets a vertical scrollbar)
+    overflow: clip;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: grab;
+
+    .cf-slide {
+        grid-area: 1 / 1;
+        opacity: 0;
     }
 }
 

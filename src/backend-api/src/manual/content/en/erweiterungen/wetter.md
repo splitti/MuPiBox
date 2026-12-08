@@ -15,7 +15,7 @@ The settings are on a page of their own, **Weather**, under **Settings**, in fou
 
 | Setting | Effect |
 | --- | --- |
-| **Weather server** | **Open-Meteo** provides measured values of the last 24 hours and gusts. With **MET Norway (yr.no)** they are values of the weather model; the rain there is the forecast for the next 24 hours |
+| **Weather server** | **Open-Meteo** and the **DWD** provide measured values of the last 24 hours and gusts; the DWD (via Bright Sky) is valid for places in Germany and takes the nearest weather station. With **MET Norway (yr.no)** and **SMHI** (Sweden, valid for places in northern Europe) they are values of the weather model; the rain there is the forecast for the next 24 hours |
 | **Place** | search for the name and tap a result |
 | **Refresh** | not a setting, only a display: when the box last got new values and when the weather server will deliver the next ones |
 | **Temperature** | °C or °F |
@@ -27,7 +27,23 @@ The settings are on a page of their own, **Weather**, under **Settings**, in fou
 
 ## The rain dial
 
-The rain dial shows two values in two displays, like the wind direction: **last 24h** (what fell in the last 24 hours) and **next 24h** (what is forecast for the next 24 hours). The pointer shows the last 24 hours, and the scale is wide enough for the larger of the two. **MET Norway** has only the forecast; the box then takes the last 24 hours from **Open-Meteo**. If that cannot be reached, a dash stands there and the pointer shows the next 24 hours.
+The rain dial shows two values in two displays, like the wind direction: **last 24h** (what fell in the last 24 hours) and **next 24h** (what is forecast for the next 24 hours). The pointer shows the last 24 hours, and the scale is wide enough for the larger of the two. **MET Norway** and **SMHI** have only the forecast; the box then takes the last 24 hours from **Open-Meteo**. If that cannot be reached, a dash stands there and the pointer shows the next 24 hours.
+
+## The forecast (SMHI only)
+
+With **SMHI** as the weather server, a tap on a dial opens the **forecast of the next ten days**: a page with the tabs **Table**, **Temperature**, **Precipitation**, **Wind** and **Radar**. Which tab opens first depends on the dial: the temperature dial opens the temperature chart, the rain dial the precipitation chart, the two wind dials the wind chart, humidity and pressure the table. The **✕** at the top right goes back to the dials.
+
+- **Table:** as on the page of SMHI one line for each day, in the middle of the page: the weather symbol, the lowest and the highest temperature, the wind (gusts in brackets, a compass point and an arrow for where it blows to), the precipitation (a range in millimetres with the chance of rain) and the times of sunrise and sunset. A tap on a day shows its hours (symbol, temperature, precipitation, wind, humidity, pressure), **Open all** shows every day. The range of the precipitation is an estimate from the values of the model; it can differ from the number on the page of SMHI.
+- **Charts:** time runs to the right, a swipe sideways shows the later days. The temperature is a line with the highest and lowest value of each day, the precipitation is bars, the wind a line for the speed and a dashed one for the gusts, with arrows at the top for the direction.
+- **Radar:** a map of OpenStreetMap with the rain radar of SMHI over it and a red dot for your place. The map runs up to the top edge, the tabs float over it. The film shows the last three hours (a picture every 5 minutes) and then, with “Forecast” in the title and a blue line as “now”, the rain expected for the next day and a half (a picture an hour). This is not a radar forecast of SMHI but the rain of the SMHI point forecast on a grid of 15 × 21 places over all of Scandinavia (54–69° N, 5–26° E, about 85 km apart, the same for every place), drawn coarse and soft; the map can be moved to the north and south; the box fetches it once an hour, the first time it takes a few seconds to a minute. The map follows the weather map of SMHI: the rain runs from blue (0.2 mm an hour) over green and yellow to red and dark red (10 mm and more); in the forecast the clouds (high, medium, low) lie under it in shades of grey, dashes over the rain stand for rain, snowflakes for snow and both for sleet. The colours of the SMHI radar are put on the steps of this legend. The button **i** opens the legend. At the bottom, as on the page of SMHI, is a slider with the day and time of the picture: dragging it shows the other pictures (and stops the film), the button on the right starts and stops it. **+** and **−** zoom the map, a swipe moves it, ◎ goes back to the place. The box fetches the map and the radar pictures from the internet and keeps the tiles for a week; without the internet the map stays empty.
+- The first days are hourly, then in steps of 3, 6 and 12 hours (the precipitation is the amount per step).
+- The units are the chosen ones (°C or °F, mm or inch, km/h, m/s, mph or knots, hPa ...), the days are written in the language of the box.
+
+With the other weather servers a tap on a dial opens nothing. For a place outside the area of SMHI the page says that there is no forecast.
+
+## Language
+
+All texts of the weather view on the display (the names of the dials, the compass points, “last 24h” and “next 24h”, the line at the bottom) are in the language of the box, the one you set for the box. When the language changes, it applies the next time the weather view is opened.
 
 ## When there are new values
 
@@ -36,6 +52,8 @@ The weather servers give new values only at fixed intervals, so the refresh cann
 | Weather server | New values | Time shown |
 | --- | --- | --- |
 | **MET Norway (yr.no)** | about every 30 minutes. The values are hourly model values; the box counts them over to the current minute, so the pointers move between the full hours too | the time of the place, not that of the box |
+| **DWD (Germany)** | every 10 minutes. Measured values of the nearest station of the German weather service, via [Bright Sky](https://brightsky.dev); they arrive a few minutes late. Which station it is and how far away it lies is shown on the settings page and at the bottom of the weather page | the time of the place (Germany) |
+| **SMHI** | about every hour. Also hourly model values, counted over to the current minute | the time of the place, not that of the box |
 | **Open-Meteo** | every 15 minutes, after the full quarter of an hour | the time of the place |
 
 At the bottom of the weather view you see **Last update** and **Next**, and on the settings page in the card **Refresh**. The open view asks the box every minute; the dials are drawn again only when a value has changed.

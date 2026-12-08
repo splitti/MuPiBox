@@ -3355,6 +3355,7 @@ async function removeLibEntries(items, { subscriptionEnded = false } = {}) {
     const r = await api('/api/delete-many', { method: 'POST', body: { entries: part.map((it) => ({ index: libPlace(it), original: ids(it) })) } })
     if (!libWriteOk(r)) return done
     done += part.length
+    forgetButtons({ media: part.map(nfcMediaOfEntry) })
   }
   return done
 }
@@ -3886,7 +3887,7 @@ function openEntrySheet(item, back = null) {
      ${tidalArtist ? tidalRangeFields(item) : ''}
      ${jellyfinArtist ? jellyfinArtistFields(item) : ''}
      ${audibleSeries ? audibleSeriesFields(item) : ''}
-     ${wholeArtist || tidalArtist || jellyfinArtist || audibleSeries || item.isResume || !item.type ? '' : `<div class="btns">${nfcButtonHtml()}</div>`}
+     ${wholeArtist || tidalArtist || jellyfinArtist || audibleSeries || item.isResume || !item.type ? '' : `<div class="btns">${nfcButtonHtml()}${buttonAssignHtml()}</div>`}
      <div class="btns">${!isSync || syncRemovable(item) ? `<button class="btn danger" data-del>${isSync ? 'Entfernen' : 'Löschen'}</button>` : ''}<button class="btn" data-close>Abbrechen</button><button class="btn primary" data-ok>Speichern</button></div>`,
     (sheet, close) => {
       sheet.querySelector('[data-close]').onclick = back ? back.open : close
@@ -3897,6 +3898,7 @@ function openEntrySheet(item, back = null) {
       if (placer) sheet.querySelector('#e-cat').addEventListener('change', () => void placer.reload())
       if (wholeArtist) loadArtistAlbums(item, sheet.querySelector('#e-albums'))
       wireNfc(sheet, close, nfcMediaOfEntry(item), () => openEntrySheet(item, back))
+      wireButtonAssign(sheet, close, nfcMediaOfEntry(item), () => openEntrySheet(item, back))
       if (tidalArtist) wireTidalRange(item, sheet)
       if (jellyfinArtist) wireJellyfinArtist(item, sheet)
       if (audibleSeries) wireAudibleSeries(item, sheet)
@@ -4073,6 +4075,7 @@ function deleteLocal(path, name, what) {
     const d = await api(`${API}/local/delete`, { method: 'POST', body: { path } })
     if (!d.ok) return toast(errorText(d), 'info')
     toast('Gelöscht')
+    forgetButtons({ libraryPath: path })
     libReload()
   })
 }
@@ -4272,7 +4275,7 @@ function openNasAlbumSheet(album, parent) {
      ${parent ? '' : nasPlaceLine(album)}
      ${parent ? '' : tileLimitField()}
      <button class="btn primary block" data-play>${icon('phones', 18)}Abspielen</button>
-     <div class="btns"><button class="btn" data-cover>${icon('image', 18)}${album.cover ? 'Cover ändern' : 'Cover wählen'}</button>${nfcButtonHtml()}<button class="btn" data-admin>NAS-Verwaltung</button><button class="btn" data-close>${parent ? 'Zurück' : 'Schließen'}</button></div>`,
+     <div class="btns"><button class="btn" data-cover>${icon('image', 18)}${album.cover ? 'Cover ändern' : 'Cover wählen'}</button>${nfcButtonHtml()}${buttonAssignHtml()}<button class="btn" data-admin>NAS-Verwaltung</button><button class="btn" data-close>${parent ? 'Zurück' : 'Schließen'}</button></div>`,
     (sheet, close) => {
       for (const img of sheet.querySelectorAll('img')) img.addEventListener('error', () => img.remove(), { once: true })
       const back = () => (parent ? openNasSheet(parent) : close())
@@ -4290,6 +4293,7 @@ function openNasAlbumSheet(album, parent) {
       if (!parent) void mountTileLimit(sheet, [`nas:${album.nasPath}`], String(album.title ?? ''))
       wireHeard(sheet, [], () => openNasAlbumSheet(album, parent))
       wireNfc(sheet, close, album, () => openNasAlbumSheet(album, parent))
+      wireButtonAssign(sheet, close, album, () => openNasAlbumSheet(album, parent))
       sheet.querySelector('[data-place]')?.addEventListener('click', () => changeNasPlace(album, (f) => openNasAlbumSheet(f, null)))
     },
   )
@@ -4369,7 +4373,7 @@ function openLocalAlbumSheet(album, parent) {
      ${heardLine(`lib:${album.libraryPath}`)}
      <button class="btn primary block" data-cover>${icon('image', 18)}${album.cover ? 'Cover ändern' : 'Cover wählen'}</button>
      ${parent ? '' : tileLimitField()}
-     ${nfcButtonHtml() ? `<div class="btns">${nfcButtonHtml()}</div>` : ''}
+     ${nfcButtonHtml() || buttonAssignHtml() ? `<div class="btns">${nfcButtonHtml()}${buttonAssignHtml()}</div>` : ''}
      <div id="dl-album"></div><div class="section-label dl-head" id="dl-head" hidden><span>Titel</span><span></span></div><div class="rows" id="dl-tracks"></div>
      <div class="btns"><button class="btn danger" data-del>Album löschen</button><button class="btn" data-close>${parent ? 'Zurück' : 'Schließen'}</button></div>`,
     (sheet, close) => {
@@ -4381,6 +4385,7 @@ function openLocalAlbumSheet(album, parent) {
       if (!parent) void mountTileLimit(sheet, [`lib:${album.libraryPath}`], String(album.title ?? ''))
       wireHeard(sheet, [], () => openLocalAlbumSheet(album, parent))
       wireNfc(sheet, close, album, () => openLocalAlbumSheet(album, parent))
+      wireButtonAssign(sheet, close, album, () => openLocalAlbumSheet(album, parent))
       fillAlbumDownloads(sheet, album)
       sheet.querySelector('[data-del]').onclick = () => {
         close()
@@ -4402,6 +4407,135 @@ function nfcButtonHtml() {
   if (!ext) return ''
   // ("change tag" waits for the album: its button sits right under "NFC-Tag")
   return `<button type="button" class="btn" data-nfc>${icon(ext.icon || 'plug', 18)}NFC-Tag</button>${nfcChange ? `<button type="button" class="btn nfc-change-here" data-nfc-change>${icon('check', 18)}Weise den NFC-Tag diesem Album zu</button>` : ''}`
+}
+
+/* Buttons extension (hostApi 21): "Button zuordnen" on the sheet of an album, beside "NFC-Tag". The extension's API part keeps the names
+   (extensions/buttons/albums.js): the sheet gives this album a name; the settings of the extension offer the names for the action
+   "Album abspielen" of a button. */
+const BUTTONS_ROUTE = '/api/ext/buttons'
+const buttonsExt = () => extPages.list.find((e) => e.id === 'buttons') ?? null
+
+// the button, when the extension is on (the sheets put it among their buttons and wire it with wireButtonAssign)
+function buttonAssignHtml() {
+  const ext = buttonsExt()
+  if (!ext) return ''
+  return `<button type="button" class="btn" data-btnassign>${icon(ext.icon || 'plug', 18)}Button zuordnen</button>`
+}
+
+// Albums that are gone from the library lose their button names: the extension keeps no copy of the library, so it is told what went
+// (`body`: { media: [...] } for entries, { libraryPath } for a folder of the SD card). Without an answer nothing is lost - a press of
+// a button finds out that an album is missing, too.
+function forgetButtons(body) {
+  if (!buttonsExt()) return
+  void api(`${BUTTONS_ROUTE}/forget`, { method: 'POST', body, timeoutMs: 10000 })
+}
+
+// media: what the display starts (the same the NFC sheet gets); back: reopens the sheet this came from
+function wireButtonAssign(sheet, close, media, back) {
+  sheet.querySelector('[data-btnassign]')?.addEventListener('click', () => {
+    close()
+    openButtonAssignSheet(media, back)
+  })
+}
+
+// "Button zuordnen": the names this album has (each can be taken away) and a field to give it another
+function openButtonAssignSheet(media, back = null, typed = '') {
+  const title = String(media.title_override ?? media.title ?? media.artist ?? '')
+  const cover = nfcCover(media)
+  const post = (route, body) => api(`${BUTTONS_ROUTE}/${route}`, { method: 'POST', body, timeoutMs: 15000 })
+  const said = (r, fallback) => (typeof r.body?.message === 'string' ? tr(r.body.message.slice(0, 160)) : tr(fallback))
+  openSheet(
+    `<div class="nfc-head"><span class="album-cover" id="ba-pic">${cover ? `<img src="${esc(cover)}" alt="">` : icon('image', 40)}</span>
+       <div class="album-title"><h2 translate="no">${esc(title)}</h2><p class="help" style="margin:0">Diesem Album zugeordnete Buttons</p></div></div>
+     <ul class="ext-tags" id="ba-list" aria-live="polite"><li class="help">Lade …</li></ul>
+     <div class="field"><label for="ba-name">Name des Buttons</label><input class="input" id="ba-name" type="text" maxlength="40" autocomplete="off" value="${esc(typed)}" ${NO_PW_MANAGER}>
+       <small class="help">Mit diesem Namen wählst du das Album unter Einstellungen › Buttons &amp; GPIO Input bei „Album abspielen mit Taster“ aus.</small></div>
+     <div class="btns"><button type="button" class="btn primary" id="ba-add">${icon('plus', 18)}<span>Zuordnen</span></button><button type="button" class="btn" data-close>${back ? 'Zurück' : 'Schließen'}</button></div>`,
+    (sheet, close) => {
+      for (const img of sheet.querySelectorAll('#ba-pic img')) img.addEventListener('error', () => img.remove(), { once: true })
+      sheet.querySelector('[data-close]').onclick = back ? back : close
+      const list = sheet.querySelector('#ba-list')
+      const note = (text) => {
+        list.textContent = ''
+        const li = document.createElement('li')
+        li.className = 'help'
+        li.textContent = tr(text)
+        list.append(li)
+      }
+      const draw = async () => {
+        const r = await post('assignedfor', { media })
+        if (!list.isConnected) return
+        if (!r.ok || !Array.isArray(r.body?.items)) {
+          // (an extension before 1.8 has no such route)
+          return note(r.status === 404 ? 'Dafür braucht es die Buttons-Erweiterung ab Version 1.8 – bitte unter Erweiterungen aktualisieren.' : 'Die Liste konnte nicht geladen werden.')
+        }
+        if (r.body.items.length === 0) return note('Diesem Album ist noch kein Button zugeordnet.')
+        list.textContent = ''
+        for (const item of r.body.items.slice(0, 50)) {
+          const li = document.createElement('li')
+          li.className = 'ext-tag'
+          const main = document.createElement('div')
+          main.className = 'ext-tag-main'
+          const name = document.createElement('b')
+          name.translate = false
+          name.textContent = String(item.name ?? '')
+          main.append(name)
+          const buttons = document.createElement('div')
+          buttons.className = 'ext-tag-btns'
+          const del = document.createElement('button')
+          del.type = 'button'
+          del.className = 'btn sm danger'
+          del.textContent = tr('Entfernen')
+          del.onclick = async () => {
+            // (the question is a sheet of its own and takes the place of this one: whatever the answer, this one comes back)
+            const typedNow = nameField.value
+            if (await ask('Button entfernen', 'Der Button wird von diesem Album gelöst. Ein Taster, der ihn nutzt, startet danach nichts mehr.', 'Entfernen')) {
+              const gone = await post('unassign', { name: item.name })
+              toast(said(gone, gone.ok ? 'Button entfernt' : 'Hat nicht geklappt'), gone.ok ? 'ok' : 'info')
+            }
+            openButtonAssignSheet(media, back, typedNow)
+          }
+          buttons.append(del)
+          li.append(main, buttons)
+          list.append(li)
+        }
+      }
+      void draw()
+      const nameField = sheet.querySelector('#ba-name')
+      const add = sheet.querySelector('#ba-add')
+      const assign = async (replace) => {
+        const name = nameField.value.trim()
+        if (!name) {
+          toast(tr('Gib dem Button einen Namen.'), 'info')
+          nameField.focus()
+          return
+        }
+        add.disabled = true
+        const r = await post('assign', { name, media, cover: nfcCover(media), replace })
+        if (!r.ok && r.body?.error === 'exists' && !replace) {
+          // (the question takes the place of this sheet; it comes back after the answer, with the name still in the field if nothing was done)
+          if (await ask('Name schon vergeben', 'Dieser Name gehört schon zu einem anderen Album. Soll er stattdessen zu diesem Album gehören?', 'Ersetzen')) {
+            const again = await post('assign', { name, media, cover: nfcCover(media), replace: true })
+            toast(said(again, again.ok ? 'Button zugeordnet' : 'Hat nicht geklappt'), again.ok ? 'ok' : 'info')
+            return openButtonAssignSheet(media, back, again.ok ? '' : name)
+          }
+          return openButtonAssignSheet(media, back, name)
+        }
+        toast(said(r, r.ok ? 'Button zugeordnet' : 'Hat nicht geklappt'), r.ok ? 'ok' : 'info')
+        add.disabled = false
+        if (!r.ok) return
+        nameField.value = ''
+        void draw()
+      }
+      add.onclick = () => assign(false)
+      nameField.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Enter') {
+          ev.preventDefault()
+          void assign(false)
+        }
+      })
+    },
+  )
 }
 
 // "Tag ändern" on the page of tags: the app goes to the library and waits for the album the tag is to get - { id, title, from }, or null.
@@ -10077,7 +10211,16 @@ async function loadVolume() {
   state.values.set('playerBack', r.body.playerBack === 'stop' ? 'Beenden' : 'Minimieren')
   // no goodbye sound when the box switches itself off (sleep timer, idle time, empty battery): on unless it is false
   state.values.set('quietShutdown', r.body.quietShutdown !== false)
+  // the warning sound of a MuPiHAT while its battery is low: every minute (as always), every 5 minutes, once, never
+  state.values.set('lowBatterySound', (LOW_BATTERY_SOUNDS.find(([, v]) => v === r.body.lowBatterySound) ?? LOW_BATTERY_SOUNDS[0])[0])
 }
+
+const LOW_BATTERY_SOUNDS = [
+  ['Jede Minute', 'minute'],
+  ['Alle 5 Minuten', '5min'],
+  ['Nur einmal', 'once'],
+  ['Aus', 'off'],
+]
 
 /* Soundkarte, Drehregler */
 
@@ -12338,7 +12481,8 @@ function healthRow(c) {
     temperature: 'Temperatur',
     power: 'Stromversorgung',
     sdcard: 'SD-Karte',
-    memory: 'Arbeitsspeicher',
+    // (MemAvailable: what programs can still get, the cache that can be given up included - not MemFree)
+    memory: 'Arbeitsspeicher verfügbar',
     services: 'Dienste der Box',
     internet: 'Internet',
     nas: 'NAS',
@@ -12351,7 +12495,7 @@ function healthRow(c) {
     temperature: v,
     power: 'Keine Unterspannung',
     sdcard: 'Keine Fehler',
-    memory: `${v} frei`,
+    memory: v,
     services: 'Alle laufen',
     internet: 'Verbunden',
     nas: `Erreichbar (${v})`,
@@ -12962,9 +13106,14 @@ function expertsTop() {
     // (beside the host name: both short)
     // (the DietPi-Dashboard has a terminal with root rights: off by default, and switched on reached from here only -
     // a one-time ticket signs in, see backend-api app-api/dietpi-dashboard.ts)
-    `<section class="card"><h2>Weitere Werkzeuge</h2>
+    // (not offered where the dashboard cannot run: a Raspberry Pi 5 with its 16 KB memory pages - the server says so)
+    ...(adm.dash?.supported === false
+      ? []
+      : [
+          `<section class="card"><h2>Weitere Werkzeuge</h2>
       <div class="row"><span class="lbl"><b>DietPi-Dashboard erlauben</b><small>Systemverwaltung von DietPi mit einem Terminal mit Root-Rechten. Erreichbar nur über diese App, nicht direkt im Netz.</small></span><label class="switch"><input type="checkbox" id="ex-dash" ${adm.dash?.enabled ? 'checked' : ''} aria-label="DietPi-Dashboard erlauben"><span></span></label></div>
       <div class="navlist">${adm.dash?.enabled ? navRow('ext:dietpi', 'DietPi-Dashboard', adm.dash.active ? 'öffnet sich in einem neuen Fenster' : 'startet gerade …', 'ext') : ''}</div></section>`,
+        ]),
     `<section class="card wide"><h2>Konfiguration direkt bearbeiten</h2>
       <div class="note warn">${icon('info', 18)}<span>Fehler hier können die Box lahmlegen. Nur ändern, was du kennst – vorher ein Backup ziehen.</span></div>
       <div class="field"><label for="ex-file">Datei</label><select class="input" id="ex-file">${adm.json.keys.map((k) => `<option value="${k}"${k === adm.json.key ? ' selected' : ''}>${esc(JSON_LABEL[k] ?? k)}</option>`).join('')}</select></div>
@@ -12979,7 +13128,8 @@ function expertsTop() {
 }
 
 function mountExperts(root, page) {
-  $('#ex-dash', root).onchange = async (e) => {
+  const dashSwitch = $('#ex-dash', root)
+  if (dashSwitch) dashSwitch.onchange = async (e) => {
     const on = e.target.checked
     e.target.disabled = true
     const r = await api(`${API}/dietpi-dashboard`, { method: 'POST', body: { on } })
@@ -17811,21 +17961,40 @@ function extGroups(fields) {
   return groups
 }
 
+// A help text of an extension's field: plain text, in which `[name](https://address)` is a link that opens in a new tab (only https;
+// the name is not translated). The text round it is translated as usual: the observer takes each piece of text by itself.
+function extHelpHtml(text) {
+  const link = /\[([^\]\n]{1,60})\]\((https:\/\/[^\s()]{1,200})\)/g
+  let out = ''
+  let at = 0
+  for (const m of String(text).matchAll(link)) {
+    out += `${esc(text.slice(at, m.index))}<a href="${esc(m[2])}" target="_blank" rel="noopener noreferrer" translate="no">${esc(m[1])}</a>`
+    at = m.index + m[0].length
+  }
+  return out + esc(String(text).slice(at))
+}
+
 function extFormHtml(e, fields, cards = false) {
   const type = (it) => e.settingTypes?.[it.key]
   const groups = extGroups(fields)
   // (a second choice beside a field with choices - by how much, beside "louder": a list, shown while the field has one of the
   // values of `when`, see dep() in extFormMount)
-  const extra = (it) => {
-    const x = it.extra
-    if (!x) return ''
-    const now = e.settings?.[x.key]
-    return `<select class="input ext-extra" data-xsel="${esc(x.key)}" data-xof="${esc(it.key)}" data-xwhen="${esc(JSON.stringify(x.when.map(String)))}" aria-label="${esc(x.label ?? it.label)}" title="${esc(x.label ?? '')}">${x.choices.map((c) => `<option value="${esc(c.value)}"${c.value === now ? ' selected' : ''}>${esc(c.label)}</option>`).join('')}</select>`
-  }
+  // (hostApi 21: a list of them - by how much beside "louder", which album beside "Album abspielen" - and `from`: the choices are asked of a route
+  // of the extension, see extFormMount)
+  const extra = (it) =>
+    [it.extra ?? []]
+      .flat()
+      .map((x) => {
+        const now = e.settings?.[x.key]
+        const head = `<select class="input ext-extra" data-xsel="${esc(x.key)}" data-xof="${esc(it.key)}" data-xwhen="${esc(JSON.stringify(x.when.map(String)))}" aria-label="${esc(x.label ?? it.label)}" title="${esc(x.label ?? '')}"`
+        if (x.from) return `${head} data-xfrom="${esc(x.from)}" translate="no"><option value="">–</option>${now ? `<option value="${esc(now)}" selected>${esc(now)}</option>` : ''}</select>`
+        return `${head}>${x.choices.map((c) => `<option value="${esc(c.value)}"${c.value === now ? ' selected' : ''}>${esc(c.label)}</option>`).join('')}</select>`
+      })
+      .join('')
   const one = (it, index) => {
       const k = esc(it.key)
       // (tip: the help is a tooltip beside the label - an "i" that shows the text on hover, focus and tap - not a line under the field)
-      const help = it.help && !it.tip ? `<small class="help">${esc(it.help)}</small>` : ''
+      const help = it.help && !it.tip ? `<small class="help">${extHelpHtml(it.help)}</small>` : ''
       const tip = it.help && it.tip ? `<span class="ext-tip"><button type="button" class="ext-tip-btn" aria-label="${esc(it.help)}">i</button><span class="ext-tip-text" role="tooltip">${esc(it.help)}</span></span>` : ''
       if (it.type === 'heading') {
         // a line that starts a group of fields (button 1, button 2 ...): a name the user gives it (rename: the label stands there
@@ -17846,6 +18015,11 @@ function extFormHtml(e, fields, cards = false) {
         // a few lines the extension reports about itself (hostApi 6: is the device there, what did it see last): filled in and kept up
         // to date by extFormMount
         return `<div class="field ext-status" data-ext-dep=""><label>${esc(it.label)}</label><dl class="ext-status-rows" data-xstatus="${index}" aria-live="polite"></dl>${help}</div>`
+      }
+      if (it.type === 'preview') {
+        // a picture of the fields before it (hostApi 20): the extension's own page in a frame beside them. It closes the column of those
+        // fields (opened by the first of them, see `wrapOpen`); extFormMount tells it the settings.
+        return `</div><div class="ext-beside-preview"><iframe class="ext-preview" data-xpreview="${index}" src="/api/ext-files/${esc(e.id)}/${esc(it.file)}" title="${esc(tr(it.label))}" tabindex="-1" aria-hidden="true"></iframe></div></div>`
       }
       if (it.type === 'action') {
         // a button (hostApi 7): a tap asks a route of the extension's own API part (wired by extFormMount); nothing is saved
@@ -17936,15 +18110,17 @@ function extFormHtml(e, fields, cards = false) {
       const pairOpen = it.type === 'action' && fields[index + 1]?.type === 'action' && fields[index + 1].beside === true
       const pairClose = it.type === 'action' && it.beside === true && fields[index - 1]?.type === 'action'
       // (hostApi 13: a setting every user has for himself - marked beside its name while there is a choice of users)
+      // (hostApi 20: the fields a preview stands beside are one column of a row, the picture the other)
+      const wrapOpen = fields.some((f, i) => f.type === 'preview' && i - f.with === index) ? '<div class="ext-beside"><div class="ext-beside-fields">' : ''
       let field = one(it, index)
       if (userBar && it.key && e.perUser.includes(it.key)) field = field.replace(/<\/(label|b)>/, (end) => ` <small class="ext-peruser">${esc(tr('je Benutzer'))}</small>${end}`)
       const html = `${pairOpen ? '<div class="ext-actions">' : ''}${field.replace('<div ', `<div data-xgroup="${g ? g.index : ''}"${showIf} `)}${pairClose ? '</div>' : ''}`
       const lastOfSeries = g && g.last === index && groups.findLast((x) => x.series === g.series) === g && groups.some((x) => x.series === g.series && x.heading.optional)
       const add = lastOfSeries ? `<div class="ext-add" data-xaddrow="${g.series}"><button type="button" class="btn" data-xadd="${g.series}"><span aria-hidden="true">+</span> <span>${esc(g.heading.label)}</span></button></div>` : ''
-      return `${begin}${html}${cardMode && add ? closeCard() : ''}${add}`
+      return `${begin}${wrapOpen}${html}${cardMode && add ? closeCard() : ''}${add}`
     })
     .join('') + closeCard()
-  const hasText = fields.some((it) => type(it) !== 'boolean' && type(it) !== 'gpio' && !it.choices && it.type !== 'lookup' && it.type !== 'roster' && it.type !== 'heading' && it.type !== 'status' && it.type !== 'action' && it.type !== 'list')
+  const hasText = fields.some((it) => type(it) !== 'boolean' && type(it) !== 'gpio' && !it.choices && it.type !== 'lookup' && it.type !== 'roster' && it.type !== 'heading' && it.type !== 'status' && it.type !== 'action' && it.type !== 'list' && it.type !== 'preview')
   return { form, hasText }
 }
 
@@ -18044,6 +18220,23 @@ function extFormMount(sheet, e, fields, saved, redraw) {
     }
     if (!quiet) toast('Gespeichert')
     return r.body
+  }
+  // (hostApi 20: a preview frame gets the settings it names as they are on the page - `over`: a choice that is made but not saved yet -
+  // when it says it is there and at every change. Only the frame is drawn again; the display and the saved settings are not touched.)
+  const previews = [...sheet.querySelectorAll('iframe[data-xpreview]')].map((frame) => ({ frame, keys: fields[Number(frame.dataset.xpreview)].keys }))
+  const pushPreview = (over = {}) => {
+    for (const { frame, keys } of previews) {
+      const values = {}
+      for (const k of keys) values[k] = Object.hasOwn(over, k) ? over[k] : e.settings?.[k]
+      frame.contentWindow?.postMessage({ mupiPreview: values }, location.origin)
+    }
+  }
+  if (previews.length) {
+    const onReady = (ev) => {
+      if (!previews.some((p) => p.frame.isConnected)) return window.removeEventListener('message', onReady)
+      if (ev.origin === location.origin && ev.data?.mupiPreviewReady === true && previews.some((p) => p.frame.contentWindow === ev.source)) pushPreview()
+    }
+    window.addEventListener('message', onReady)
   }
   for (const input of sheet.querySelectorAll('input[type="checkbox"][data-xk]')) {
     input.onchange = async () => {
@@ -18145,11 +18338,51 @@ function extFormMount(sheet, e, fields, saved, redraw) {
     const key = select.dataset.xsel
     select.onchange = async () => {
       const value = type({ key }) === 'number' ? Number(select.value) : select.value
+      pushPreview({ [key]: value })
       const ok = await save({ [key]: value }, false)
       if (ok) e.settings[key] = value
-      else select.value = String(e.settings?.[key] ?? '')
+      else {
+        select.value = String(e.settings?.[key] ?? '')
+        pushPreview()
+      }
       dep()
     }
+  }
+  // (a second choice that takes its choices from a route of the extension, `from`: the albums the library gave a name. The route answers
+  // { items: [{ value, label }] }; it is asked again when the list is opened, so a name given meanwhile is there. A value that is not in the
+  // list any more - the name was taken away - stays, said so, and does nothing.)
+  // (all the lists of a page ask one route: one answer is shared, and a list that is opened asks again)
+  const fromAnswers = new Map()
+  const fromAsk = (route, fresh) => {
+    // (a click focuses and presses: one new question for both)
+    const known = fromAnswers.get(route)
+    if (!known || (fresh && Date.now() - known.at > 500)) fromAnswers.set(route, { at: Date.now(), answer: api(route, { timeoutMs: 8000 }) })
+    return fromAnswers.get(route).answer
+  }
+  for (const select of sheet.querySelectorAll('select[data-xfrom]')) {
+    const route = select.dataset.xfrom
+    const draw = async (fresh = false) => {
+      if (!select.isConnected) return
+      const r = await fromAsk(route, fresh)
+      if (!select.isConnected || !r.ok || !Array.isArray(r.body?.items)) return
+      const now = String(e.settings?.[select.dataset.xsel] ?? '')
+      const items = r.body.items.slice(0, 200).filter((c) => typeof c?.value === 'string' && c.value !== '')
+      select.textContent = ''
+      const add = (value, text) => {
+        const option = document.createElement('option')
+        option.value = value
+        option.textContent = text
+        select.append(option)
+      }
+      add('', tr(items.length > 0 ? 'Album wählen' : 'Noch kein Album zugeordnet'))
+      // (gone: a press of a button found the album of this name missing)
+      for (const c of items) add(c.value, `${String(c.label ?? c.value).slice(0, 120)}${c.gone === true ? ` (${tr('nicht mehr vorhanden')})` : ''}`)
+      if (now !== '' && !items.some((c) => c.value === now)) add(now, `${now} (${tr('nicht mehr vorhanden')})`)
+      select.value = now
+    }
+    select.addEventListener('focus', () => draw(true))
+    select.addEventListener('mousedown', () => draw(true))
+    draw()
   }
   // (a choice that follows what the box finds, `live`: its route says which choices are there now and what they are called - a USB
   // reader that is not plugged in is greyed out, one that is has the name of the device. The choice that is made stays.)
@@ -18752,8 +18985,9 @@ function extFormMount(sheet, e, fields, saved, redraw) {
     for (const b of group.querySelectorAll('button')) {
       b.onclick = async () => {
         const value = type({ key }) === 'number' ? Number(b.dataset.v) : b.dataset.v
+        pushPreview({ [key]: value })
         const ok = await save({ [key]: value }, false)
-        if (!ok) return
+        if (!ok) return pushPreview()
         e.settings[key] = value
         for (const o of group.querySelectorAll('button')) o.setAttribute('aria-pressed', String(o === b))
         dep()
@@ -19916,6 +20150,7 @@ const CONTROLLERS = {
       await Promise.all([loadTheme(), loadDisplayOptions()])
       state.values.set('stage', disp.theme.stage === true)
       state.values.set('names', disp.opts.coverflowShowNames)
+      state.values.set('loop', disp.opts.coverflowLoop === true)
       state.values.set('scrollbar', disp.opts.hideScrollbar ? 'Ausblenden' : disp.opts.scrollbarStyle === 'full' ? 'Durchgehend' : 'Standard')
       state.values.set('headerBand', disp.theme.headerBand !== false)
       state.values.set('playerPanel', disp.theme.playerPanel !== false)
@@ -19936,6 +20171,7 @@ const CONTROLLERS = {
           if (it.key === 'stage') return { ...it, help: `Große Cover in der Mitte, für die Kinder-Themes${isKidsTheme(disp.theme?.current) ? '' : ` – das aktive Theme (${cur}) nutzt sie nicht`}.` }
           // (the scroll bar is below the covers in every view - the stage's, the cover flow's and the three side by side)
           if (it.key === 'scrollbar') return { ...it, helpId: 'sb-help', help: SCROLLBAR_HELP[state.values.get('scrollbar')] ?? SCROLLBAR_HELP.Standard }
+          if (it.key === 'loop') return { ...it, help: `Die Listen laufen im Kreis (nach dem letzten Album kommt wieder das erste), die Cover sind größer und stärker geneigt, ohne Scrollleiste. Aus: die gewohnte Cover-Flow-Reihe. Nur beim Theme „coverflow“${disp.theme?.current === 'coverflow' ? '' : ` – aktiv ist gerade „${cur}“`}.` }
           if (it.key === 'names') return { ...it, help: disp.theme?.current === 'coverflow' ? 'Nur beim Theme „coverflow“.' : `Nur beim Theme „coverflow“ – aktiv ist gerade „${cur}“.` }
           if (it.key === 'headerBand') return { ...it, help: 'Aus: Die Kopfzeile liegt ohne farbiges Band auf dem Hintergrund des Themes.' }
           if (it.key === 'playerPanel') return { ...it, help: 'Aus: Die Knöpfe des Players stehen ohne Fläche auf dem Hintergrund, in den Farben der Kopfzeile.' }
@@ -19954,6 +20190,7 @@ const CONTROLLERS = {
         return toast(r.ok ? 'Gespeichert' : 'Nicht gespeichert', r.ok ? 'ok' : 'info')
       }
       if (key === 'names') return saveDisplayOptions({ coverflowShowNames: v })
+      if (key === 'loop') return saveDisplayOptions({ coverflowLoop: v })
       if (key === 'scrollbar') {
         const help = $('#sb-help')
         if (help) help.textContent = SCROLLBAR_HELP[v] ?? ''
@@ -20535,6 +20772,18 @@ const CONTROLLERS = {
             label: 'Kein Ton beim automatischen Ausschalten',
             help: 'Schaltet sich die Box selbst aus – mit dem Schlaftimer, am Ende des Albums, nach der Leerlaufzeit oder bei leerem Akku –, spielt sie keinen Abschiedston. Ein Ausschalten per Taste oder in der App sagt weiter „Tschüss“.',
           },
+          // (only a box with a MuPiHAT knows its battery)
+          ...(hw.audio?.hat
+            ? [
+                {
+                  type: 'select',
+                  key: 'lowBatterySound',
+                  label: 'Warnton bei schwachem Akku',
+                  options: LOW_BATTERY_SOUNDS.map(([l]) => l),
+                  help: 'Solange der Akku schwach ist und die Box nicht lädt. „Nur einmal“ warnt nach dem nächsten Laden wieder. Bei leerem Akku schaltet sich die Box trotzdem sicher aus.',
+                },
+              ]
+            : []),
         ],
       },
       // (the display's back button in the player - the kids' themes; its symbol shows which of the two it does)
@@ -20556,6 +20805,13 @@ const CONTROLLERS = {
       },
     ],
     async change(key, v, page) {
+      if (key === 'lowBatterySound') {
+        const value = LOW_BATTERY_SOUNDS.find(([l]) => l === v)?.[1]
+        if (!value) return
+        const r = await api(`${API}/audio/config`, { method: 'POST', body: { lowBatterySound: value } })
+        if (!r.ok) return toast('Nicht gespeichert', 'info')
+        return toast('Gespeichert')
+      }
       if (key === 'quietShutdown') {
         const r = await api(`${API}/audio/config`, { method: 'POST', body: { quietShutdown: !!v } })
         if (!r.ok) return toast('Nicht gespeichert', 'info')

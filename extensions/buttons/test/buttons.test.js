@@ -248,8 +248,8 @@ test('the settings give the inputs: only buttons with a pin and something to do'
   const inputs = readInputs({ b1Pin: 17, b1Short: 'volUp', b1ShortStep: 3, b1Long: 'none', b1Hold: 1, b1Repeat: false, b2Pin: 0, b2Short: 'next', b3Pin: 22, b3Short: 'none', b3Long: 'none', b4Pin: 23, b4Short: 'prev', b4Long: 'volDown', b4LongStep: 10, b4Hold: 1.5, b4Repeat: true })
   // (every action has its own volume step: 5 percent until one is chosen)
   assert.deepEqual(inputs.buttons, [
-    { name: 'button 1', pin: 17, short: 'volUp', long: 'none', steps: { short: 3, long: 5 }, holdMs: 1000, repeat: false },
-    { name: 'button 4', pin: 23, short: 'prev', long: 'volDown', steps: { short: 5, long: 10 }, holdMs: 1500, repeat: true },
+    { name: 'button 1', pin: 17, short: 'volUp', long: 'none', steps: { short: 3, long: 5 }, albums: { short: '', long: '' }, holdMs: 1000, repeat: false },
+    { name: 'button 4', pin: 23, short: 'prev', long: 'volDown', steps: { short: 5, long: 10 }, albums: { short: '', long: '' }, holdMs: 1500, repeat: true },
   ])
   const twin = readInputs({ t1PinA: 5, t1PinB: 6, t1LongA: 'volDown', t1LongAStep: 2, t1LongB: 'volUp', t1LongBStep: 99 }).twins[0]
   assert.deepEqual(twin.steps, { short_a: 5, short_b: 5, short_ab: 5, long_a: 2, long_b: 5, long_ab: 5 })
@@ -453,7 +453,7 @@ test('the two actions of the OLED display are routes of that extension: the addr
   await actions.do('address')
   await actions.do('screen')
   assert.deepEqual(calls, [`POST ${A}/api/ext/oled/address`, `POST ${A}/api/ext/oled/mode`])
-  assert.equal(source.ACTION_LABELS.address, 'IP-Adresse der Box als QR-Code anzeigen')
+  assert.equal(source.ACTION_LABELS.address, '(OLED) IP-Adresse als QR-Code anzeigen')
   assert.equal(source.ACTION_LABELS.screen, 'OLED-Anzeige wechseln (Voll / Mix / Kompakt)')
 })
 
@@ -577,11 +577,12 @@ test('manifest.json is what test/manifest-source.js writes, and every action has
   for (const [, spec] of pins) assert.equal(spec.default, 0, 'no pin until the user chooses one')
   // every setting the code reads is one the manifest has, with a field in the app
   // (a name and "it was added" belong to the heading of a button, not to a field of their own)
-  for (const key of Object.keys(manifest.settings)) assert.ok(manifest.ui.items.some((i) => i.key === key || i.rename === key || i.optional === key || i.extra?.key === key), key)
+  for (const key of Object.keys(manifest.settings)) assert.ok(manifest.ui.items.some((i) => i.key === key || i.rename === key || i.optional === key || [i.extra ?? []].flat().some((x) => x.key === key)), key)
   // every action has its volume step beside it, shown for "louder" and "quieter" only
   for (const item of manifest.ui.items.filter((i) => i.choices?.some((c) => c.value === 'volUp'))) {
-    assert.deepEqual(item.extra.when, ['volUp', 'volDown'], item.key)
-    assert.equal(manifest.settings[item.extra.key].default, 5, item.extra.key)
+    const step = item.extra.find((x) => x.when.includes('volUp'))
+    assert.deepEqual(step.when, ['volUp', 'volDown'], item.key)
+    assert.equal(manifest.settings[step.key].default, 5, step.key)
   }
   assert.equal(manifest.settings.volumeStep, undefined, 'no step for all of them any more')
   // every button and twin can be named; only button 1 is there from the start, the others are added
@@ -598,4 +599,422 @@ test('manifest.json is what test/manifest-source.js writes, and every action has
   assert.equal(inputs.buttons.length, BUTTONS)
   assert.equal(inputs.twins.length, TWINS)
   assert.deepEqual(inputs.problems, [])
+})
+
+// ---------- active high (a touch module such as the TTP223 drives its pin high while it is touched) ----------
+
+test('active high: the pins are named, for a button and for both pins of a twin', () => {
+  const s = { b1Pin: 12, b1Short: 'toggle', b1High: true, b3Pin: 22, b3Short: 'prev', t1PinA: 5, t1PinB: 6, t1ShortA: 'prev', t1High: true, t2PinA: 7, t2PinB: 8, t2ShortA: 'next' }
+  const inputs = readInputs(s)
+  assert.deepEqual(inputs.pins, [12, 22, 5, 6, 7, 8])
+  assert.deepEqual(inputs.high, [12, 5, 6])
+  // (not set: no pin is active high; a button that was left out holds no pin and says nothing)
+  assert.deepEqual(readInputs({ b1Pin: 12, b1Short: 'toggle' }).high, [])
+  assert.deepEqual(readInputs({ b1Pin: 12, b1Short: 'none', b1Long: 'none', b1High: true }).high, [])
+})
+
+test('active high: gpiomon asks for the pull-down when every pin is a touch module, else the pull-up', () => {
+  assert.deepEqual(gpiomonArgs(2, 'gpiochip0', [12], 'pull-down'), ['--chip', 'gpiochip0', '--bias', 'pull-down', '--edges', 'both', '--format', '%o %E', '12'])
+  assert.deepEqual(gpiomonArgs(1, 'gpiochip0', [12], 'pull-down'), ['--bias=pull-down', '--line-buffered', '--format=%o %e', 'gpiochip0', '12'])
+  const biasOf = (settings) => {
+    let bias
+    _test.createRuntime({ inputs: readInputs(settings), timers: clock(), log: quiet, actions: { do: () => undefined }, makeReader: (o) => ((bias = o.bias), { start: async () => undefined, stop: async () => undefined, kill: () => undefined, state: () => ({}) }) })
+    return bias
+  }
+  assert.equal(biasOf({ b1Pin: 12, b1Short: 'toggle', b1High: true }), 'pull-down')
+  assert.equal(biasOf({ b1Pin: 12, b1Short: 'toggle', b1High: true, b2Pin: 13, b2Short: 'next' }), 'pull-up')
+  assert.equal(biasOf({ b1Pin: 12, b1Short: 'toggle' }), 'pull-up')
+})
+
+test('active high: the touch is the press (rising edge) and lifting the finger ends it - so "louder" stops with the finger', async () => {
+  const timers = clock()
+  const done = []
+  let fed = null
+  const runtime = _test.createRuntime({
+    inputs: readInputs({ b1Pin: 12, b1Short: 'none', b1Long: 'volUp', b1Hold: 1, b1Repeat: true, b1LongStep: 2, b1High: true }),
+    timers,
+    log: quiet,
+    actions: { do: (name, step) => done.push(`${name} ${step}`) },
+    makeReader: ({ onEdge }) => {
+      fed = onEdge
+      return { start: async () => undefined, stop: async () => undefined, kill: () => undefined, state: () => ({}) }
+    },
+  })
+  await runtime.start()
+  // (the reader says "pressed" for a falling edge: a touch is a rising one - false)
+  fed(12, false)
+  timers.advance(DEBOUNCE_MS + 1000 + REPEAT_MS)
+  assert.deepEqual(done, ['volUp 2', 'volUp 2'], 'held: louder, and again')
+  // (the finger goes: a falling edge)
+  fed(12, true)
+  timers.advance(DEBOUNCE_MS)
+  const after = done.length
+  timers.advance(3000)
+  assert.equal(done.length, after, 'nothing more after the finger is gone')
+  await runtime.stop()
+})
+
+test('active high: the switch is in the manifest for every button and twin, and needs the pin of its group', () => {
+  const m = JSON.parse(fs.readFileSync(source.file, 'utf8'))
+  for (const [key, dep] of [...Array.from({ length: BUTTONS }, (_, i) => [`b${i + 1}High`, `b${i + 1}Pin`]), ...Array.from({ length: TWINS }, (_, i) => [`t${i + 1}High`, `t${i + 1}PinA`])]) {
+    assert.deepEqual(m.settings[key], { type: 'boolean', default: false, quiet: true }, key)
+    const item = m.ui.items.find((i) => i.key === key)
+    assert.equal(item?.dep, dep, key)
+    assert.match(item.label, /HIGH/)
+  }
+})
+
+// ---------- "Album abspielen": the albums the library gave a name ----------
+
+const albums = require('../albums.js')
+const album = (extra = {}) => ({ type: 'library', category: 'audiobook', artist: 'Bibi', title: 'Folge 1', libraryPath: 'audiobook/Bibi/Folge 1', cover: '/api/cover/x', ...extra })
+
+test('albums: a name is given to an album, can be given to another one, and is taken away again', () => {
+  const data = albums.emptyData()
+  assert.deepEqual(albums.assign(data, { name: '  Rot  ', media: album(), cover: '/api/cover/x' }), { ok: true, previous: '' })
+  assert.equal(albums.find(data, 'rot').name, 'Rot', 'upper and lower case do not tell names apart')
+  assert.equal(albums.find(data, 'Rot').title, 'Folge 1 – Bibi')
+  // the same album again: nothing changes, no question
+  assert.deepEqual(albums.assign(data, { name: 'rot', media: album() }), { ok: true, previous: '' })
+  // another album: only when it is said to be wanted
+  const other = album({ title: 'Folge 2', libraryPath: 'audiobook/Bibi/Folge 2' })
+  assert.deepEqual(albums.assign(data, { name: 'Rot', media: other }), { ok: false, error: 'exists', previous: 'Folge 1 – Bibi' })
+  assert.deepEqual(albums.assign(data, { name: 'Rot', media: other, replace: true }), { ok: true, previous: 'Folge 1 – Bibi' })
+  assert.equal(albums.find(data, 'Rot').media.libraryPath, 'audiobook/Bibi/Folge 2')
+  assert.deepEqual(albums.forMedium(data, other).map((x) => x.name), ['Rot'])
+  assert.deepEqual(albums.forMedium(data, album()), [])
+  assert.deepEqual(albums.choices(data), [{ value: 'Rot', label: 'Rot – Folge 2 – Bibi' }])
+  assert.equal(albums.remove(data, 'ROT'), true)
+  assert.equal(albums.remove(data, 'Rot'), false)
+  assert.deepEqual(albums.choices(data), [])
+})
+
+test('albums: no name, no medium that can be started, an artist or a folder, too many names', () => {
+  const data = albums.emptyData()
+  assert.equal(albums.assign(data, { name: ' \n\t ', media: album() }).error, 'bad_name')
+  assert.equal(albums.assign(data, { name: 'A', media: { type: 'library' } }).error, 'not_startable')
+  assert.equal(albums.assign(data, { name: 'A', media: { type: 'spotify', artistid: 'x' } }).error, 'not_startable', 'a whole artist of Spotify opens a list')
+  assert.equal(albums.assign(data, { name: 'A', media: album({ browse: 'entries' }) }).error, 'not_startable', 'a collection is no album')
+  assert.equal(albums.assign(data, { name: 'A', media: { type: 'unknown', id: 'x' } }).error, 'not_startable')
+  assert.equal(albums.cleanName('x'.repeat(80)).length, albums.MAX_NAME)
+  assert.equal(albums.cleanName('a\u0000b\u007fc'), 'a b c')
+  for (let n = 0; n < 100; n++) assert.equal(albums.assign(data, { name: `B${n}`, media: album({ libraryPath: `a/b/${n}`, title: `T${n}` }) }).ok, true)
+  assert.equal(albums.assign(data, { name: 'one more', media: album() }).error, 'full')
+  // (a name that is there can still be changed when the store is full)
+  assert.equal(albums.assign(data, { name: 'B1', media: album(), replace: true }).ok, true)
+})
+
+test('albums: a damaged file gives an empty store, a foreign entry is left out, the cover is a safe address', () => {
+  for (const bad of [null, 'x', 5, [], {}, { items: null }, { items: 'x' }]) assert.deepEqual(albums.readData(bad), albums.emptyData())
+  const data = albums.readData({ items: { a: { name: 'Gut', media: album(), cover: 'javascript:alert(1)' }, b: { name: 'Schlecht', media: { type: 'library' } }, c: { name: '', media: album() } } })
+  assert.deepEqual(Object.values(data.items).map((x) => [x.name, x.cover]), [['Gut', '']])
+  assert.equal(albums.sanitizeImage('http://box.local/cover/a.jpg'), '/cover/a.jpg')
+  assert.equal(albums.sanitizeImage('/api/cover?x=1'), '/api/cover?x=1')
+})
+
+test('albums: the address the player is asked, as the display builds it', () => {
+  assert.equal(albums.playerPathOf(album()), 'musicsearch/library/album/audiobook:Bibi:Folge%201')
+  assert.equal(albums.playerPathOf({ type: 'library', category: 'music', artist: 'A B', title: 'C' }), 'musicsearch/library/album/music:A%20B:C')
+  assert.equal(albums.playerPathOf({ type: 'nas', nasPath: 'a/b' }), 'musicsearch/nas/a%2Fb')
+  assert.equal(albums.playerPathOf({ type: 'spotify', id: 'abc' }), 'spotify/now/spotify:album:abc:0:0')
+  assert.equal(albums.playerPathOf({ type: 'spotify', playlistid: 'p1' }), 'spotify/now/spotify:playlist:p1:0:0')
+  assert.equal(albums.playerPathOf({ type: 'tidal' }), null)
+})
+
+test('album action: the settings name the album for a button and for a twin', () => {
+  assert.ok(ACTIONS.includes('album'))
+  const inputs = readInputs({ b1Pin: 17, b1Short: 'album', b1ShortAlbum: ' Rot ', b1Long: 'album', b1LongAlbum: 'Gelb', t1PinA: 5, t1PinB: 6, t1ShortAB: 'album', t1ShortABAlbum: 'Blau', t1LongA: 'album', t1LongAAlbum: 'Grün' })
+  assert.deepEqual(inputs.buttons[0].albums, { short: 'Rot', long: 'Gelb' })
+  assert.equal(inputs.twins[0].albums.short_ab, 'Blau')
+  assert.equal(inputs.twins[0].albums.long_a, 'Grün')
+  assert.equal(inputs.twins[0].albums.short_a, '')
+})
+
+test('album action: a press hands the name of the album over - the volume steps stay for the volume', async () => {
+  const timers = clock()
+  const done = []
+  let fed = null
+  const runtime = _test.createRuntime({
+    inputs: readInputs({ b1Pin: 12, b1Short: 'album', b1ShortAlbum: 'Rot', b1ShortStep: 7, b2Pin: 13, b2Short: 'volDown', b2ShortStep: 3 }),
+    timers,
+    log: quiet,
+    actions: { do: (name, arg) => done.push(`${name} ${arg}`) },
+    makeReader: ({ onEdge }) => {
+      fed = onEdge
+      return { start: async () => undefined, stop: async () => undefined, kill: () => undefined, state: () => ({}) }
+    },
+  })
+  await runtime.start()
+  fed(12, true)
+  timers.advance(DEBOUNCE_MS + 10)
+  fed(12, false)
+  timers.advance(DEBOUNCE_MS + 10)
+  fed(13, true)
+  timers.advance(DEBOUNCE_MS + 10)
+  fed(13, false)
+  timers.advance(DEBOUNCE_MS + 10)
+  assert.deepEqual(done, ['album Rot', 'volDown 3'])
+  await runtime.stop()
+})
+
+test('album action: the action asks for the album it is given, and nothing else', async () => {
+  const started = []
+  const actions = createActions({ playerUrl: 'http://p', apiUrl: 'http://a', log: quiet, fetchFn: async () => ({ ok: true, json: async () => ({}) }), startAlbum: async (name) => void started.push(name) })
+  assert.equal(await actions.do('album', 'Rot'), true)
+  assert.deepEqual(started, ['Rot'])
+  // (without the extension's own start - a test, an old caller - it does nothing and does not fail)
+  assert.equal(await createActions({ playerUrl: 'http://p', apiUrl: 'http://a', log: quiet, fetchFn: async () => ({ ok: true }) }).do('album', 'Rot'), true)
+})
+
+test('album action: the manifest has the album list beside every action, the display part, and quiet settings', () => {
+  const m = JSON.parse(fs.readFileSync(source.file, 'utf8'))
+  assert.equal(m.display, 'display.js')
+  assert.ok(m.hostApi >= 21)
+  for (const [key, spec] of Object.entries(m.settings)) assert.equal(spec.quiet, true, key)
+  const actionItems = m.ui.items.filter((i) => i.choices?.some((c) => c.value === 'album'))
+  assert.equal(actionItems.length, BUTTONS * 2 + TWINS * 6)
+  for (const item of actionItems) {
+    const list = item.extra.find((x) => x.when.includes('album'))
+    assert.deepEqual(list.when, ['album'], item.key)
+    assert.equal(list.from, '/api/ext/buttons/names', item.key)
+    assert.deepEqual(m.settings[list.key], { type: 'string', default: '', quiet: true }, list.key)
+    assert.equal(list.choices, undefined, 'the choices come from the route')
+  }
+  assert.equal(source.ACTION_LABELS.album, 'Album abspielen mit Taster')
+})
+
+// ---------- the routes of the albums, with a host of the test's own ----------
+
+const os = require('node:os')
+const path = require('node:path')
+const api = require('../api.js')
+
+/** A host that only keeps the routes: call(method, route, body) runs one like the box does and answers { status, body }. */
+function fakeHost(extra = {}) {
+  const routes = new Map()
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'buttons-'))
+  const host = {
+    dataDir: dir,
+    playerUrl: 'http://player',
+    apiUrl: 'http://api',
+    log: quiet,
+    settings: async () => ({}),
+    route: (method, route, handler, options) => routes.set(`${method} ${route}`, { handler, options }),
+    ...extra,
+  }
+  const call = async (method, route, body = {}) => {
+    const entry = routes.get(`${method} ${route}`)
+    assert.ok(entry, `no route ${method} ${route}`)
+    let result = { status: 200, body: null }
+    const res = { status: (code) => ((result.status = code), res), json: (value) => ((result.body = value), res) }
+    await entry.handler({ body }, res)
+    return result
+  }
+  return { host, call, routes, dir }
+}
+
+test('album routes: a name is given, listed for the album and for the settings, and taken away; only parents may', async () => {
+  const { host, call, routes, dir } = fakeHost()
+  api.activate(host)
+  for (const [key, { options }] of routes) if (key !== 'get /pending') assert.equal(options?.session, true, `${key} needs the login of the parents`)
+  assert.equal(routes.get('get /pending').options, undefined, 'the display asks for the start without a login')
+  assert.deepEqual((await call('get', '/names')).body, { items: [] })
+  assert.equal((await call('post', '/assign', { name: '', media: album() })).status, 400)
+  assert.equal((await call('post', '/assign', { name: 'Rot', media: { type: 'library' } })).status, 400)
+  assert.deepEqual((await call('post', '/assign', { name: 'Rot', media: album(), cover: '/api/cover/x' })).body, { ok: true, previous: '' })
+  const other = album({ title: 'Folge 2', libraryPath: 'audiobook/Bibi/Folge 2' })
+  const clash = await call('post', '/assign', { name: 'rot', media: other })
+  assert.equal(clash.status, 409)
+  assert.equal(clash.body.error, 'exists')
+  assert.equal((await call('post', '/assign', { name: 'rot', media: other, replace: true })).body.previous, 'Folge 1 – Bibi')
+  // (the name stays as it was typed last)
+  assert.deepEqual((await call('get', '/names')).body.items.map((i) => i.value), ['rot'])
+  assert.deepEqual((await call('post', '/assignedfor', { media: other })).body.items, [{ name: 'rot' }])
+  assert.deepEqual((await call('post', '/assignedfor', { media: album() })).body.items, [])
+  assert.deepEqual((await call('post', '/assignedfor', { media: 'x' })).body.items, [])
+  // (kept in a file of the extension: a new start of the server still has it)
+  const again = fakeHost({ dataDir: dir })
+  api.activate(again.host)
+  assert.deepEqual((await again.call('get', '/names')).body.items.map((i) => i.value), ['rot'])
+  assert.equal((await call('post', '/unassign', { name: 'ROT' })).status, 200)
+  assert.equal((await call('post', '/unassign', { name: 'Rot' })).status, 404)
+  assert.deepEqual((await call('get', '/names')).body, { items: [] })
+})
+
+test('album start: the display gets the album once, and only while it is fresh; an unknown name starts nothing', async () => {
+  const { host, call } = fakeHost()
+  const { startAlbum } = api.activate(host)
+  await call('post', '/assign', { name: 'Rot', media: album() })
+  assert.deepEqual((await call('get', '/pending')).body, {})
+  await startAlbum('Nicht da')
+  assert.deepEqual((await call('get', '/pending')).body, {}, 'a name that is gone starts nothing')
+  await startAlbum('rot')
+  const first = (await call('get', '/pending')).body
+  assert.equal(first.media.libraryPath, 'audiobook/Bibi/Folge 1')
+  assert.equal(typeof first.seq, 'number')
+  assert.deepEqual((await call('get', '/pending')).body, {}, 'once')
+  // (a second press is a start of its own)
+  await startAlbum('Rot')
+  assert.ok((await call('get', '/pending')).body.seq > first.seq)
+  // (the display was away: a start older than twenty seconds is not wanted any more)
+  const realNow = Date.now
+  await startAlbum('Rot')
+  Date.now = () => realNow() + 21000
+  try {
+    assert.deepEqual((await call('get', '/pending')).body, {})
+  } finally {
+    Date.now = realNow
+  }
+})
+
+test('album start: a box without the DSI display starts the album itself, through the player', async () => {
+  const asked = []
+  const realFetch = global.fetch
+  global.fetch = async (url) => (asked.push(String(url)), { ok: true })
+  try {
+    const { host, call } = fakeHost({ config: () => ({ mupibox: { headless: true } }) })
+    const { startAlbum } = api.activate(host)
+    await call('post', '/assign', { name: 'Rot', media: album() })
+    await startAlbum('Rot')
+    assert.deepEqual(asked, ['http://player/current/musicsearch/library/album/audiobook:Bibi:Folge%201?src=buttons'])
+    assert.deepEqual((await call('get', '/pending')).body, {}, 'nothing is left for a display')
+  } finally {
+    global.fetch = realFetch
+  }
+})
+
+// ---------- albums that are gone from the library ----------
+
+test('forget: the names go with their albums - one album, an entry by its id, a folder and everything below it', () => {
+  const data = albums.emptyData()
+  const a = album()
+  const b = album({ title: 'Folge 2', libraryPath: 'audiobook/Bibi/Folge 2' })
+  const c = album({ title: 'Anderes', libraryPath: 'audiobook/Bibi Blocksberg/Folge 1' })
+  const feed = { type: 'rss', category: 'other', artist: 'Podcast', id: 'https://feed.test/a' }
+  const nas = { type: 'nas', nasPath: '/music/A/B', title: 'B' }
+  const nas2 = { type: 'nas', nasPath: '/music/A/B2', title: 'B2' }
+  for (const [name, media] of [['a', a], ['b', b], ['c', c], ['feed', feed], ['nas', nas], ['nas2', nas2]]) assert.equal(albums.assign(data, { name, media }).ok, true)
+  // (nothing named: nothing goes; a path that is only the start of a name does not match it)
+  assert.deepEqual(albums.forget(data, {}), [])
+  assert.deepEqual(albums.forget(data, { libraryPath: '' , nasPath: '' }), [])
+  assert.deepEqual(albums.forget(data, { libraryPath: 'audiobook/Bibi' }).sort(), ['a', 'b'], 'the folder and what is below it, not "Bibi Blocksberg"')
+  assert.deepEqual(albums.forget(data, { media: [{ ...feed, title: 'renamed' }, { type: 'library' }] }), ['feed'], 'the same entry, whatever it is called now')
+  assert.deepEqual(albums.forget(data, { nasPath: '/music/A/B/' }), ['nas'])
+  assert.deepEqual(albums.choices(data).map((x) => x.value), ['c', 'nas2'])
+  assert.deepEqual(albums.forget(data, { media: 'x' }), [])
+})
+
+test('gone: a name is marked when a press found its album missing, and is clean again when the album is there or the name is given anew', () => {
+  const data = albums.emptyData()
+  albums.assign(data, { name: 'Rot', media: album() })
+  assert.equal(albums.setGone(data, 'rot', false), false, 'nothing to change')
+  assert.equal(albums.setGone(data, 'rot', true), true)
+  assert.equal(albums.setGone(data, 'rot', true), false)
+  assert.deepEqual(albums.choices(data), [{ value: 'Rot', label: 'Rot – Folge 1 – Bibi', gone: true }])
+  // (it is kept in the file)
+  assert.equal(albums.readData(JSON.parse(JSON.stringify(data))).items.rot.gone, true)
+  assert.equal(albums.setGone(data, 'Rot', false), true)
+  assert.equal(albums.choices(data)[0].gone, undefined)
+  assert.equal(albums.setGone(data, 'nobody', true), false)
+  albums.setGone(data, 'Rot', true)
+  albums.assign(data, { name: 'Rot', media: album() })
+  assert.equal(albums.choices(data)[0].gone, undefined, 'given anew')
+})
+
+test('album start: an album that is gone is not started - from the SD card, from the NAS, an entry of the library; what cannot be told is tried', async () => {
+  const media = fs.mkdtempSync(path.join(os.tmpdir(), 'media-'))
+  fs.mkdirSync(path.join(media, 'audiobook/Bibi/Folge 1'), { recursive: true })
+  const asked = []
+  let nasList = [{ nasPath: '/music/A/B' }]
+  let dataList = [{ type: 'rss', id: 'https://feed.test/a' }]
+  const realFetch = global.fetch
+  global.fetch = async (url) => {
+    asked.push(String(url))
+    if (String(url).includes('/api/nas/children')) return nasList === null ? { ok: false } : { ok: true, json: async () => nasList }
+    if (String(url).includes('/api/data')) return dataList === null ? { ok: false } : { ok: true, json: async () => dataList }
+    return { ok: true }
+  }
+  try {
+    const { host, call } = fakeHost({ paths: { media } })
+    const { startAlbum } = api.activate(host)
+    const names = {
+      sd: album(),
+      sdGone: album({ title: 'Weg', libraryPath: 'audiobook/Bibi/Weg' }),
+      nas: { type: 'nas', nasPath: '/music/A/B', title: 'B' },
+      feed: { type: 'rss', category: 'other', artist: 'P', id: 'https://feed.test/a' },
+      spotify: { type: 'spotify', id: 'abc', title: 'S' },
+    }
+    for (const [name, m] of Object.entries(names)) assert.equal((await call('post', '/assign', { name, media: m })).status, 200)
+    const started = async (name) => {
+      await startAlbum(name)
+      return Boolean((await call('get', '/pending')).body.media)
+    }
+    const goneOf = async (name) => (await call('get', '/names')).body.items.find((i) => i.value === name).gone === true
+    assert.equal(await started('sd'), true)
+    assert.equal(await started('sdGone'), false, 'a folder that is not on the card')
+    assert.equal(await goneOf('sdGone'), true, 'and the list says so')
+    assert.equal(await goneOf('sd'), false)
+    assert.equal(await started('nas'), true)
+    nasList = []
+    assert.equal(await started('nas'), false, 'a NAS folder that its parent does not list any more')
+    assert.equal(await goneOf('nas'), true)
+    nasList = null
+    assert.equal(await started('nas'), true, 'the NAS is away: it is tried, and the mark is gone again')
+    assert.equal(await goneOf('nas'), false)
+    assert.equal(await started('feed'), true)
+    dataList = []
+    assert.equal(await started('feed'), false, 'an entry that is not in the library any more')
+    dataList = null
+    assert.equal(await started('feed'), true)
+    asked.length = 0
+    assert.equal(await started('spotify'), true, 'a service that is asked online is not looked at')
+    assert.deepEqual(asked, [])
+    // (the file of the library is read the way the box serves it: the NAS parent of "/music/A/B" is "/music/A")
+    assert.ok(!asked.some((u) => u.includes('nas/children')))
+  } finally {
+    global.fetch = realFetch
+  }
+})
+
+test('forget route: the app tells what it deleted; only parents may', async () => {
+  const { host, call, routes } = fakeHost()
+  api.activate(host)
+  assert.equal(routes.get('post /forget').options?.session, true)
+  await call('post', '/assign', { name: 'a', media: album() })
+  await call('post', '/assign', { name: 'b', media: album({ title: 'B', libraryPath: 'audiobook/Bibi/B' }) })
+  assert.deepEqual((await call('post', '/forget', { libraryPath: 'audiobook/Bibi/B' })).body, { ok: true, removed: 1 })
+  assert.deepEqual((await call('post', '/forget', { media: [album()] })).body, { ok: true, removed: 1 })
+  assert.deepEqual((await call('post', '/forget', {})).body, { ok: true, removed: 0 })
+  assert.deepEqual((await call('get', '/names')).body, { items: [] })
+})
+
+test('an album or switching off is done once while the button is held, even with repeat on', async () => {
+  const timers = clock()
+  const done = []
+  let fed = null
+  const inputs = readInputs({ b1Pin: 17, b1Short: 'toggle', b1Long: 'album', b1Hold: 1, b1Repeat: true, b2Pin: 22, b2Short: 'volUp', b2Hold: 1, b2Repeat: true })
+  const runtime = _test.createRuntime({
+    inputs,
+    timers,
+    log: quiet,
+    actions: { do: (name) => done.push(name) },
+    makeReader: ({ pins, onEdge }) => {
+      fed = { pins, onEdge }
+      return { start: async () => undefined, stop: async () => undefined, kill: () => undefined, state: () => ({ running: true, pins }) }
+    },
+  })
+  await runtime.start()
+  const hold = (pin, ms) => {
+    fed.onEdge(pin, true)
+    timers.advance(ms)
+    fed.onEdge(pin, false)
+    timers.advance(DEBOUNCE_MS)
+  }
+  hold(17, DEBOUNCE_MS + 1000 + 4 * REPEAT_MS)
+  assert.deepEqual(done, ['album'])
+  // (louder, held: still again and again)
+  done.length = 0
+  hold(22, DEBOUNCE_MS + 1000 + 2 * REPEAT_MS)
+  assert.ok(done.length >= 3 && done.every((a) => a === 'volUp'), done.join())
+  await runtime.stop()
 })

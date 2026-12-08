@@ -1897,6 +1897,12 @@
        "default": true
       },
       {
+       "type": "toggle",
+       "label": "Coverflow Endlosschleife",
+       "key": "loop",
+       "default": false
+      },
+      {
        "type": "seg",
        "label": "Scrollleiste unter den Covern",
        "key": "scrollbar",

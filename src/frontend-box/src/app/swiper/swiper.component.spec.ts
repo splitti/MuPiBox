@@ -74,10 +74,10 @@ describe('SwiperComponent.stageSides', () => {
 })
 
 describe('SwiperComponent.coverflowFewStep', () => {
-  // (a cover as the component draws it: tilted by 65 degrees, 100 px back, in perspective of 1000 about the middle of the screen)
+  // (a cover as the component draws it: tilted by 71.5 degrees, 100 px back, in perspective of 1000 about the middle of the screen)
   const inner = (cover: number, strip: number) => {
-    const lift = (cover / 2) * Math.sin((65 * Math.PI) / 180)
-    const reach = (cover / 2) * Math.cos((65 * Math.PI) / 180)
+    const lift = (cover / 2) * Math.sin((71.5 * Math.PI) / 180)
+    const reach = (cover / 2) * Math.cos((71.5 * Math.PI) / 180)
     const outer = (cover / 2 + strip) // the outer edge stands here
     const centre = outer / (1000 / (1000 + 100 - lift)) - reach
     return ((centre - reach) * 1000) / (1000 + 100 + lift)

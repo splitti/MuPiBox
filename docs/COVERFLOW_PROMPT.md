@@ -4,7 +4,7 @@ A prompt for an AI coding assistant that rebuilds the Cover Flow theme of this f
 MuPiBox project (Angular 20 + Ionic 8 + Swiper 12). Paste the block below into the assistant. For
 smaller models, hand over sections 1-7 one after the other; always include the rules of section 0.
 
-The numbers (65 degrees, 193 px, 300 px, `space-between` -272, 130 px of finger travel per cover,
+The numbers (71.5 degrees, 193 px, 300 px, `space-between` -272, 130 px of finger travel per cover,
 750 ms) are the values this fork ended up with. Change them to taste. Adjust file names and versions
 in section 0 if your project differs.
 
@@ -36,7 +36,7 @@ is). Instead style every slide from `slide.progress` on `swiperprogress`, `swipe
 and whenever slides change (also once more after ~400 ms because the scrollbar appears late):
 - centered cover: flat, 300x300 px, top edge 20 px below the toolbar, no card frame, no titles, rectangular
 - neighbours: same tilt for all: `perspective(1000px) translateX(-side*193*a px) translateZ(-100*a px)
-  rotateY(side*65*a deg)` with `a = min(|progress|, 1)`, `side = sign(progress)`
+  rotateY(side*71.5*a deg)` with `a = min(|progress|, 1)`, `side = sign(progress)`
 - z-index by distance to the center so nearer covers are on top
 - slides with |progress| > 7: `visibility:hidden; transform:none` (skip restyling)
 - Tapping a tilted side cover slides it to the center; only the centered cover opens. Tilted, overlapping
@@ -45,7 +45,7 @@ and whenever slides change (also once more after ~400 ms because the scrollbar a
 
 ## 2. Lists with 4 to 9 covers (no swiper scrolling)
 - Layout: the first cover starts at the left screen edge and the last ends at the right screen edge
-  (no side margin); the selected cover is flat and 300 px wide, all others tilted 65° towards it.
+  (no side margin); the selected cover is flat and 300 px wide, all others tilted 71.5° towards it.
 - Do not calculate the tilted widths, MEASURE them: for every possible selection set the transform, read
   `getBoundingClientRect()` of the `ion-card`, correct the translateX for 3 rounds, and cache the result
   (`fewLayouts[selected][index] = {shift, rotate, z}`, key = count + swiper width). Compensate for the swiper's

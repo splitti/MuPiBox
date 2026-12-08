@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Weather dial</title>
+<!-- The picture beside the choices of the dials in the app (manifest: ui item "preview"): one temperature dial, drawn with the
+     designs the page tells it: the app sends { mupiPreview: { frameDesign, ... } } when it has loaded (we ask with mupiPreviewReady)
+     and at every change, also before the choice is saved. Nothing is stored here and the display is not touched: its dials change
+     only with "Änderungen übernehmen". -->
+<style>
+  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<script src="steelseries.js"></script>
+<script type="module">
+  // (the same designs, scale and colours as the display: from its own module)
+  import { designsOf, temperatureScale, temperatureSections } from './display.js'
+
+  const ss = window.steelseries
+  const VALUE = 21.4
+  let canvas = null
+  let wanted = {}
+
+  function draw() {
+    const size = Math.max(100, Math.floor(Math.min(innerWidth, innerHeight)))
+    const next = document.createElement('canvas')
+    // (the library sizes the canvas itself; the old dial goes when the new one stands)
+    const designs = designsOf(ss, wanted)
+    const { min, max } = temperatureScale(VALUE)
+    const gauge = new ss.Radial(next, {
+      size,
+      frameDesign: designs.frameDesign,
+      backgroundColor: designs.backgroundColor,
+      lcdColor: ss.LcdColor.STANDARD,
+      foregroundType: ss.ForegroundType.TYPE1,
+      knobType: designs.knobType,
+      knobStyle: designs.knobStyle,
+      ledVisible: false,
+      pointerType: designs.pointerType,
+      pointerColor: designs.pointerColor,
+      gaugeType: ss.GaugeType.TYPE4,
+      minValue: min,
+      maxValue: max,
+      titleString: '',
+      unitString: '°C',
+      lcdDecimals: 1,
+      lcdVisible: true,
+      section: temperatureSections(min, max),
+      thresholdVisible: false,
+      minMeasuredValueVisible: false,
+      maxMeasuredValueVisible: false,
+      trendVisible: false,
+    })
+    gauge.setValue(VALUE)
+    if (canvas) canvas.replaceWith(next)
+    else document.body.append(next)
+    canvas = next
+  }
+
+  addEventListener('message', (event) => {
+    // (only the app that holds this frame)
+    if (event.origin !== location.origin || event.source !== parent || !event.data || typeof event.data.mupiPreview !== 'object' || event.data.mupiPreview === null) return
+    wanted = event.data.mupiPreview
+    draw()
+  })
+  addEventListener('resize', () => canvas && draw())
+  parent.postMessage({ mupiPreviewReady: true }, location.origin)
+</script>
+</body>
+</html>

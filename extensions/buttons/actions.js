@@ -36,7 +36,7 @@ function isPlaying(meta) {
   return false
 }
 
-function createActions({ playerUrl, apiUrl, log = console, fetchFn = fetch }) {
+function createActions({ playerUrl, apiUrl, log = console, fetchFn = fetch, startAlbum = async () => undefined }) {
   // (the step of "louder" and "quieter" comes with the action: 1 to 10 percent, 5 when nothing sensible is said)
   const percent = (step) => Math.min(10, Math.max(1, Math.round(Number(step) || 5)))
   const player = async (command) => {
@@ -60,6 +60,8 @@ function createActions({ playerUrl, apiUrl, log = console, fetchFn = fetch }) {
     shuffle: async () => player((await meta())?.shuffle === true ? 'shuffleoff' : 'shuffleon'),
     repeat: async () => player(`repeat${nextRepeat(await meta())}`),
     stop: () => player('stop'),
+    // (the album the library gave this name: api.js hands it to the display, or - on a box without one - starts it itself)
+    album: (name) => startAlbum(name),
     shutdown: () => player('shutoff'),
     // (the QR code with the address of the box on the OLED display for ten seconds: a route of that extension, which only the box itself may call;
     // without the extension there is nothing to show)
@@ -85,13 +87,13 @@ function createActions({ playerUrl, apiUrl, log = console, fetchFn = fetch }) {
   let waiting = 0
   let chain = Promise.resolve()
   return {
-    /** Does the action (a name of ACTIONS; `step`: the percent of a volume action); resolves when it is done, never rejects. */
-    do(name, step) {
+    /** Does the action (a name of ACTIONS; `arg`: the percent of a volume action, the name of an album); resolves when it is done, never rejects. */
+    do(name, arg) {
       if (!Object.hasOwn(run, name) || name === 'none') return Promise.resolve(false)
       if (waiting >= MAX_WAITING) return Promise.resolve(false)
       waiting++
       chain = chain
-        .then(() => run[name](step))
+        .then(() => run[name](arg))
         .catch((error) => log.warn(`[buttons] ${name} failed: ${error?.message ?? error}`))
         .then(() => {
           waiting--

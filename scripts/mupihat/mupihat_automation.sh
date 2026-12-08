@@ -26,6 +26,28 @@ if [ "$(jq -r '.BatteryConnected' ${JSON_FILE} 2>/dev/null)" != "1" ]; then
 	echo "Battery connected"
 fi
 
+# The warning sound while the battery is low (mupibox.lowBatterySound, read at each round - a change in the app counts at
+# once): every minute (minute, the default and what the box always did), every 5 minutes (5min), once (once: again only
+# after the box was charging in between) or never (off)
+low_sound_mode() {
+	jq -r '.mupibox.lowBatterySound // "minute"' ${CONFIG} 2>/dev/null || echo minute
+}
+SOUND_AT=0
+SOUND_ONCE=0
+low_sound() {
+	local now mode
+	now=$(date +%s)
+	mode=$(low_sound_mode)
+	case "${mode}" in
+		off) return ;;
+		once) [ "${SOUND_ONCE}" -eq 1 ] && return ;;
+		5min) [ $((now - SOUND_AT)) -lt 290 ] && return ;;
+	esac
+	SOUND_AT=${now}
+	SOUND_ONCE=1
+	play_sound
+}
+
 # the parents hear of a low battery once (Telegram), again only after the box was charging in between
 LOW_SENT=0
 INVALID_ROUNDS=0
@@ -46,11 +68,12 @@ while true; do
 		VBUS=$(jq -r '.Vbus' ${JSON_FILE})
             if [ "$VBUS" -gt 1000 ]; then
 			LOW_SENT=0
+			SOUND_ONCE=0
 		fi
             if [ "$VBUS" -le 1000 ]; then
 			STATE=$(jq -r '.Bat_Stat' ${JSON_FILE})
 			if [ "${STATE}" = "LOW" ]; then
-				play_sound
+				low_sound
 				echo "Battery state low"
 				if [ "${LOW_SENT}" -eq 0 ] && [ "$(jq -r .telegram.active ${CONFIG})" = true ]; then
 					LOW_SENT=1

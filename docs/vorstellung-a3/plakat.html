@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><title>MuPiBox – Vorstellung (4 Seiten A3)</title><style>
+@page { size: 297mm 420mm; margin: 0 }
+* { box-sizing: border-box; margin: 0; padding: 0 }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact }
+body { font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif; color: #1f2a33; background: #888; font-size: 16pt; line-height: 1.34 }
+.page { width: 297mm; height: 420mm; background: #fff8ec; position: relative; overflow: hidden; page-break-after: always; display: flex; flex-direction: column; margin: 0 auto }
+.page:last-child { page-break-after: auto }
+.icon { display: inline-block; width: 1em; height: 1em; flex: none }
+.icon svg { width: 100%; height: 100%; display: block }
+h1, h2, h3 { line-height: 1.1; font-weight: 800; letter-spacing: -.01em }
+.band { background: #0f5c63; color: #fff; padding: 9mm 16mm 7mm; position: relative }
+.band .kicker { font-size: 15pt; letter-spacing: .12em; text-transform: uppercase; color: #ffd23f; font-weight: 700 }
+.band h1 { font-size: 48pt; margin-top: 1mm }
+.band p { font-size: 18pt; margin-top: 2mm; max-width: 240mm; opacity: .95 }
+.body { flex: 1; padding: 8mm 16mm 6mm; display: flex; flex-direction: column; gap: 5mm; min-height: 0; justify-content: space-between }
+footer { flex: none; display: flex; justify-content: space-between; padding: 5mm 16mm; background: #1f2a33; color: #cfd8dc; font-size: 12.5pt }
+.row { display: flex; gap: 9mm }
+.grow { flex: 1; min-width: 0 }
+.card { background: #fff; border-radius: 7mm; padding: 5.5mm 7mm; box-shadow: 0 1.2mm 0 rgba(0,0,0,.08) }
+.card h2 { font-size: 24pt; display: flex; align-items: center; gap: 4mm; margin-bottom: 2.5mm }
+.card h2 .icon { font-size: 30pt }
+.card h3 { font-size: 19pt; margin-bottom: 2mm }
+.lead { font-size: 18.5pt; line-height: 1.3 }
+.tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5mm }
+.tile { background: #fff; border-radius: 6mm; padding: 4mm 3mm; text-align: center; box-shadow: 0 1.2mm 0 rgba(0,0,0,.08) }
+.tile .icon { font-size: 42pt; margin-bottom: 1.5mm }
+.tile strong { display: block; font-size: 16pt; line-height: 1.15; margin-bottom: 1.5mm }
+.tile span.t { font-size: 13pt; line-height: 1.3; display: block; opacity: .85 }
+.steps { display: flex; gap: 4mm; align-items: stretch }
+.step { flex: 1; background: #fff; border-radius: 6mm; padding: 4mm 3mm; text-align: center; box-shadow: 0 1.2mm 0 rgba(0,0,0,.08) }
+.step .icon { font-size: 36pt; margin-bottom: 1mm }
+.step .n { width: 13mm; height: 13mm; border-radius: 50%; background: #f28c28; color: #fff; font-weight: 800; font-size: 22pt; display: inline-flex; align-items: center; justify-content: center; margin-bottom: 2mm }
+.step strong { display: block; font-size: 15.5pt; line-height: 1.15; margin-bottom: 1mm }
+.step span.t { font-size: 13pt; line-height: 1.25; display: block }
+.arrow { width: 11mm; flex: none; align-self: center }
+.list { list-style: none }
+.list li { padding-left: 8mm; position: relative; margin-bottom: 1.6mm }
+.list li::before { content: ''; position: absolute; left: 0; top: 2mm; width: 4.4mm; height: 4.4mm; border-radius: 50%; background: #f28c28 }
+.list.tick li::before { background: #2f9e5b }
+.pill { display: inline-block; background: #ffd23f; color: #1f2a33; font-weight: 800; border-radius: 50mm; padding: 1mm 5mm; font-size: 14pt }
+.ph { border: 1.2mm dashed #8a97a3; border-radius: 6mm; background: repeating-linear-gradient(45deg, #faf5ea, #faf5ea 4mm, #f3ecdc 4mm, #f3ecdc 8mm); display: flex; align-items: center; justify-content: center; text-align: center; color: #6b7783; font-size: 14pt; padding: 4mm }
+.small { font-size: 14pt; line-height: 1.3 }
+.note { background: #ffd23f; border-radius: 6mm; padding: 4.5mm 7mm; font-size: 15.5pt; line-height: 1.3 }
+.note strong { font-weight: 800 }
+.qr { display: flex; align-items: center; gap: 5mm }
+.qr-code { width: 29mm; height: 29mm; background: #fff; padding: 2.2mm; border-radius: 3mm; flex: none; border: .5mm solid #d7d0c0 }
+.qr-code svg { width: 100%; height: 100%; display: block }
+.qr-text strong { display: block; font-size: 17pt }
+.qr-text span { font-size: 12.5pt; word-break: break-all; display: block; line-height: 1.25; opacity: .85 }
+table { border-collapse: collapse; width: 100% }
+th, td { padding: 2.2mm 4mm; text-align: left; vertical-align: middle }
+th { font-size: 14pt }
+td { font-size: 14pt; border-top: .4mm solid #e3dccb }
+td.c, th.c { text-align: center }
+.dot { display: inline-block; width: 6.5mm; height: 6.5mm; border-radius: 50%; vertical-align: middle }
+.dot.must { background: #2f9e5b }
+.dot.opt { background: #fff; border: 1.1mm solid #f28c28 }
+.dot.none { background: transparent; color: #aaa; text-align: center; line-height: 6mm; font-weight: 700 }
+.legend { display: flex; gap: 8mm; font-size: 14pt; margin-bottom: 3mm; align-items: center }
+.bigart { width: 100% }
+.bigart svg { width: 100%; display: block }
+.cols2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9mm }
+.parts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4mm 5mm }
+.part { display: flex; gap: 3.5mm; align-items: flex-start }
+.part .icon { font-size: 30pt; margin-top: .5mm }
+.part strong { display: block; font-size: 15pt; line-height: 1.15 }
+.part span.t { font-size: 13pt; line-height: 1.28; display: block; opacity: .85 }
+.variant { border-radius: 8mm; padding: 6mm 7mm; color: #fff; flex: 1; display: flex; flex-direction: column; gap: 4mm }
+.variant h2 { font-size: 26pt; white-space: nowrap }
+.variant .sub { font-size: 16pt; opacity: .95 }
+.variant.a { background: #3a7bd5 }
+.variant.b { background: #0f5c63 }
+.variant .art { background: rgba(255,255,255,.14); border-radius: 6mm; padding: 1mm 16mm }
+.variant ul.list li::before { background: #ffd23f }
+.variant .tag { align-self: flex-start }
+</style></head>
+<body>
+
+<section class="page">
+  <div class="band">
+    <div class="kicker">Selbst gebaut · offen für alle · für Kinder</div>
+    <h1>Die MuPiBox</h1>
+    <p>Der selbstgebaute Musik- und Hörspielplayer für Kinder. Cover antippen oder Figur auflegen, und schon läuft das Lieblings-Hörspiel.</p>
+  </div>
+  <div class="body">
+    <div class="row" style="align-items:center">
+      <div style="flex:.9"><div class="bigart"><svg viewBox="0 0 396 290" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <rect x="14" y="20" width="372" height="262" rx="26" fill="#b9803d"/>
+  <rect x="10" y="12" width="372" height="262" rx="26" fill="#e3b06b"/>
+  <rect x="36" y="32" width="320" height="196" rx="12" fill="#1f2a33"/>
+  <rect x="44" y="40" width="304" height="180" rx="8" fill="#1b3442"/>
+  <rect x="58" y="54" width="82" height="82" rx="8" fill="#f28c28"/><circle cx="99" cy="95" r="22" fill="#ffd23f"/>
+  <rect x="155" y="54" width="82" height="82" rx="8" fill="#2f9e5b"/><path d="M170 124l25-50 25 50z" fill="#d9f2e2"/>
+  <rect x="252" y="54" width="82" height="82" rx="8" fill="#e86f9b"/><circle cx="293" cy="86" r="10" fill="#fff"/><rect x="273" y="104" width="40" height="16" rx="8" fill="#fff"/>
+  <rect x="58" y="148" width="82" height="62" rx="8" fill="#3a7bd5"/><path d="M70 196c10-24 28-24 40-8 8 10 18 8 24-4" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <rect x="155" y="148" width="82" height="62" rx="8" fill="#e0524d"/><circle cx="196" cy="179" r="16" fill="#ffe0dc"/>
+  <rect x="252" y="148" width="82" height="62" rx="8" fill="#8e5bd5"/><path d="M266 196l26-36 26 36z" fill="#e8dcff"/>
+  <g fill="#7a5426"><circle cx="70" cy="254" r="3.2"/><circle cx="80" cy="254" r="3.2"/><circle cx="90" cy="254" r="3.2"/><circle cx="100" cy="254" r="3.2"/><circle cx="110" cy="254" r="3.2"/><circle cx="120" cy="254" r="3.2"/><circle cx="270" cy="254" r="3.2"/><circle cx="280" cy="254" r="3.2"/><circle cx="290" cy="254" r="3.2"/><circle cx="300" cy="254" r="3.2"/><circle cx="310" cy="254" r="3.2"/><circle cx="320" cy="254" r="3.2"/></g>
+  <g transform="translate(224 112)">
+    <circle cx="14" cy="14" r="26" fill="#fff" opacity=".35"/><circle cx="14" cy="14" r="16" fill="#fff" opacity=".35"/>
+    <path d="M6 10c0-6 10-6 10 0v28l8-4c8-3 12 4 6 8l-14 14c-6 4-14 4-18-2L-4 40c-2-4 0-8 4-6l6 4z" fill="#f6c9a0" stroke="#7a5426" stroke-width="2.5" stroke-linejoin="round"/>
+  </g>
+</svg></div></div>
+      <div style="flex:1.1">
+        <h2 style="font-size:27pt;margin-bottom:3mm">Was ist das?</h2>
+        <p class="lead">Die MuPiBox ist ein kleiner Computer (ein <strong>Raspberry Pi</strong>, so groß wie eine Kreditkarte) in einem Gehäuse, mit Lautsprecher. Du baust sie selbst, gern gemeinsam mit dem Kind oder mit Hilfe.</p>
+        <p class="lead" style="margin-top:3mm">Die Software dazu ist <strong>kostenlos</strong> und <strong>offen für alle</strong> (Open Source), gepflegt von einer Gemeinschaft aus Bastlerinnen und Bastlern.</p>
+      </div>
+    </div>
+
+    <div>
+      <h2 style="font-size:25pt;margin-bottom:3mm">Was kann sie abspielen?</h2>
+      <div class="tiles">
+        <div class="tile"><span class="icon "><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M26 12l26-6v34" stroke="#1f2a33" stroke-width="4" fill="none" stroke-linejoin="round"/><path d="M26 12v36" stroke="#1f2a33" stroke-width="4"/><ellipse cx="20" cy="48" rx="9" ry="7" fill="#f28c28"/><ellipse cx="46" cy="40" rx="9" ry="7" fill="#f28c28"/></svg></span><strong>Eigene Hörspiele und Musik</strong><span class="t">Dateien, die du auf die Speicherkarte der Box legst</span></div>
+        <div class="tile"><span class="icon "><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M18 46a12 12 0 0 1-1-24 16 16 0 0 1 30-3 11 11 0 0 1 1 27z" fill="#2f9e5b"/><path d="M27 26v16l14-8z" fill="#fff"/></svg></span><strong>Spotify</strong><span class="t">Alben, Playlists, Hörbücher, mit deinem eigenen Konto</span></div>
+        <div class="tile"><span class="icon "><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="6" y="20" width="52" height="34" rx="6" fill="#3a7bd5"/><circle cx="22" cy="37" r="9" fill="#fff"/><circle cx="22" cy="37" r="4" fill="#1f2a33"/><rect x="36" y="28" width="16" height="4" rx="2" fill="#fff"/><rect x="36" y="36" width="16" height="4" rx="2" fill="#fff" opacity=".7"/><rect x="36" y="44" width="10" height="4" rx="2" fill="#fff" opacity=".7"/><path d="M14 20L44 6" stroke="#1f2a33" stroke-width="3" stroke-linecap="round"/></svg></span><strong>Radio und Podcasts</strong><span class="t">Radiosender und Podcasts aus dem Internet</span></div>
+        <div class="tile"><span class="icon "><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="12" y="8" width="40" height="48" rx="5" fill="#1f2a33"/><rect x="17" y="14" width="30" height="8" rx="2" fill="#8a97a3"/><rect x="17" y="26" width="30" height="8" rx="2" fill="#8a97a3"/><rect x="17" y="38" width="30" height="8" rx="2" fill="#8a97a3"/><circle cx="42" cy="18" r="1.8" fill="#7CFC00"/><circle cx="42" cy="30" r="1.8" fill="#7CFC00"/><circle cx="42" cy="42" r="1.8" fill="#f28c28"/></svg></span><strong>Heimnetz-Speicher</strong><span class="t">Medien, die zu Hause auf einem Netzwerkspeicher liegen</span></div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="card grow">
+        <h2><span class="icon "><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M32 56C10 40 6 26 12 18c6-8 16-6 20 2 4-8 14-10 20-2 6 8 2 22-20 38z" fill="#e0524d"/></svg></span> Für das Kind</h2>
+        <ul class="list">
+          <li>Cover antippen oder Figur auflegen – <strong>es spielt</strong>.</li>
+          <li>Das Kind sieht nur seine Hörspiele und Lieder, mit großen Bildern.</li>
+          <li>Das Kind kann <strong>nichts verstellen</strong>: Die Einstellungen sind den Eltern vorbehalten.</li>
+        </ul>
+      </div>
+      <div class="card grow">
+        <h2><span class="icon "><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M32 6l22 8v16c0 14-9 24-22 28C19 54 10 44 10 30V14z" fill="#0f5c63"/><path d="M22 32l8 8 14-16" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span> Für die Eltern</h2>
+        <ul class="list tick">
+          <li><strong>Höchstlautstärke</strong> einstellen (Hörschutz).</li>
+          <li><strong>Hörzeit</strong> pro Tag und <strong>Ruhezeiten</strong>, zum Beispiel nachts.</li>
+          <li>Einrichten per <strong>Handy oder Computer</strong>, im Browser, im eigenen WLAN.</li>
+          <li>Die Box schaltet sich nach einer einstellbaren Zeit ohne Musik <strong>von selbst aus</strong>.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="note"><strong>Wichtig zu wissen:</strong> Die MuPiBox bringt keine Hörspiele und keine Musik mit. Die Inhalte bringst du selbst mit: eigene Dateien oder ein eigenes Spotify-Konto.</div>
+  </div>
+  <footer><span>MuPiBox – der selbstgebaute Musik- und Hörspielplayer</span><span>mupibox.de</span><span>Seite 1 von 4</span></footer>
+</section>
+
+<section class="page">
+  <div class="band">
+    <div class="kicker">Zwei Wege zur eigenen Box</div>
+    <h1>Bildschirm oder Figuren?</h1>
+    <p>Die MuPiBox gibt es in zwei Bauweisen. Beide spielen dieselben Inhalte, nur die Bedienung ist anders.</p>
+  </div>
+  <div class="body">
+    <div class="row" style="align-items:stretch">
+      <div class="variant a">
+        <h2>Die Bildschirm-Box</h2>
+        <div class="sub">Das Kind tippt auf das Cover.</div>
+        <div class="art"><svg viewBox="0 0 396 290" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <rect x="14" y="20" width="372" height="262" rx="26" fill="#b9803d"/>
+  <rect x="10" y="12" width="372" height="262" rx="26" fill="#e3b06b"/>
+  <rect x="36" y="32" width="320" height="196" rx="12" fill="#1f2a33"/>
+  <rect x="44" y="40" width="304" height="180" rx="8" fill="#1b3442"/>
+  <rect x="58" y="54" width="82" height="82" rx="8" fill="#f28c28"/><circle cx="99" cy="95" r="22" fill="#ffd23f"/>
+  <rect x="155" y="54" width="82" height="82" rx="8" fill="#2f9e5b"/><path d="M170 124l25-50 25 50z" fill="#d9f2e2"/>
+  <rect x="252" y="54" width="82" height="82" rx="8" fill="#e86f9b"/><circle cx="293" cy="86" r="10" fill="#fff"/><rect x="273" y="104" width="40" height="16" rx="8" fill="#fff"/>
+  <rect x="58" y="148" width="82" height="62" rx="8" fill="#3a7bd5"/><path d="M70 196c10-24 28-24 40-8 8 10 18 8 24-4" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <rect x="155" y="148" width="82" height="62" rx="8" fill="#e0524d"/><circle cx="196" cy="179" r="16" fill="#ffe0dc"/>
+  <rect x="252" y="148" width="82" height="62" rx="8" fill="#8e5bd5"/><path d="M266 196l26-36 26 36z" fill="#e8dcff"/>
+  <g fill="#7a5426"><circle cx="70" cy="254" r="3.2"/><circle cx="80" cy="254" r="3.2"/><circle cx="90" cy="254" r="3.2"/><circle cx="100" cy="254" r="3.2"/><circle cx="110" cy="254" r="3.2"/><circle cx="120" cy="254" r="3.2"/><circle cx="270" cy="254" r="3.2"/><circle cx="280" cy="254" r="3.2"/><circle cx="290" cy="254" r="3.2"/><circle cx="300" cy="254" r="3.2"/><circle cx="310" cy="254" r="3.2"/><circle cx="320" cy="254" r="3.2"/></g>
+  <g transform="translate(224 112)">
+    <circle cx="14" cy="14" r="26" fill="#fff" opacity=".35"/><circle cx="14" cy="14" r="16" fill="#fff" opacity=".35"/>
+    <path d="M6 10c0-6 10-6 10 0v28l8-4c8-3 12 4 6 8l-14 14c-6 4-14 4-18-2L-4 40c-2-4 0-8 4-6l6 4z" fill="#f6c9a0" stroke="#7a5426" stroke-width="2.5" stroke-linejoin="round"/>
+  </g>
+</svg></div>
+        <ul class="list">
+          <li>Ein <strong>7-Zoll-Touch-Bildschirm</strong> zeigt Cover und Knöpfe.</li>
+          <li>Du siehst auf einen Blick, <strong>was es alles gibt</strong>.</li>
+          <li>Gut für Kinder, die schon Bilder und Cover erkennen.</li>
+        </ul>
+      </div>
+      <div class="variant b">
+        <h2>Die Figuren-Box (NFC)</h2>
+        <div class="sub">Das Kind legt eine Figur auf.</div>
+        <div class="art"><svg viewBox="0 0 396 290" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <rect x="14" y="116" width="372" height="170" rx="24" fill="#0a4045"/>
+  <rect x="10" y="108" width="372" height="170" rx="24" fill="#0f5c63"/>
+  <ellipse cx="196" cy="108" rx="96" ry="16" fill="#0a4045"/>
+  <ellipse cx="196" cy="104" rx="96" ry="16" fill="#1c7c85"/>
+  <ellipse cx="196" cy="104" rx="70" ry="10" fill="none" stroke="#ffd23f" stroke-width="3" stroke-dasharray="6 6"/>
+  <!-- the figure -->
+  <g transform="translate(196 26)">
+    <ellipse cx="0" cy="74" rx="34" ry="8" fill="#000" opacity=".18"/>
+    <ellipse cx="0" cy="56" rx="28" ry="26" fill="#f28c28"/>
+    <circle cx="0" cy="22" r="22" fill="#f28c28"/>
+    <circle cx="-18" cy="6" r="9" fill="#f28c28"/><circle cx="18" cy="6" r="9" fill="#f28c28"/>
+    <circle cx="-18" cy="6" r="4.5" fill="#f9c58a"/><circle cx="18" cy="6" r="4.5" fill="#f9c58a"/>
+    <ellipse cx="0" cy="30" rx="10" ry="8" fill="#f9c58a"/><circle cx="-8" cy="20" r="3" fill="#1f2a33"/><circle cx="8" cy="20" r="3" fill="#1f2a33"/><ellipse cx="0" cy="27" rx="3.5" ry="2.6" fill="#1f2a33"/>
+    <ellipse cx="0" cy="58" rx="14" ry="16" fill="#f9c58a"/>
+  </g>
+  <g fill="none" stroke="#ffd23f" stroke-width="4" stroke-linecap="round" opacity=".9"><path d="M262 66a30 30 0 0 1 16 20"/><path d="M276 54a46 46 0 0 1 24 32" opacity=".6"/><path d="M130 66a30 30 0 0 0-16 20"/><path d="M116 54a46 46 0 0 0-24 32" opacity=".6"/></g>
+  <!-- the little display -->
+  <rect x="124" y="140" width="148" height="62" rx="8" fill="#1f2a33"/>
+  <rect x="130" y="146" width="136" height="50" rx="4" fill="#06090c"/>
+  <text x="138" y="165" font-size="14" font-weight="700" fill="#7fd6ff" font-family="Arial">Käpt'n Blaubär</text>
+  <rect x="138" y="173" width="104" height="5" rx="2" fill="#7fd6ff" opacity=".7"/><rect x="138" y="173" width="58" height="5" rx="2" fill="#7fd6ff"/>
+  <text x="138" y="191" font-size="10" fill="#7fd6ff" font-family="Arial">Lied 3/12 · Lautstärke 8</text>
+  <!-- two knobs -->
+  <g><circle cx="70" cy="172" r="30" fill="#0a4045"/><circle cx="70" cy="168" r="28" fill="#8a97a3"/><circle cx="70" cy="168" r="21" fill="#1f2a33"/><rect x="67.5" y="150" width="5" height="13" rx="2.5" fill="#ffd23f"/></g>
+  <g><circle cx="326" cy="172" r="30" fill="#0a4045"/><circle cx="326" cy="168" r="28" fill="#8a97a3"/><circle cx="326" cy="168" r="21" fill="#1f2a33"/><rect x="323.5" y="150" width="5" height="13" rx="2.5" fill="#ffd23f" transform="rotate(40 326 168)"/></g>
+  <!-- three buttons -->
+  <g><circle cx="150" cy="236" r="15" fill="#0a4045"/><circle cx="150" cy="233" r="13" fill="#e0524d"/></g><g><circle cx="198" cy="236" r="15" fill="#0a4045"/><circle cx="198" cy="233" r="13" fill="#ffd23f"/></g><g><circle cx="246" cy="236" r="15" fill="#0a4045"/><circle cx="246" cy="233" r="13" fill="#2f9e5b"/></g>
+  <g fill="#fff" opacity=".9"><path d="M146 228v10l9-5z"/><path d="M193 228h4v10h-4zM200 228h4v10h-4z"/><path d="M251 228v10l-9-5z"/></g>
+  <g fill="#0a4045"><circle cx="40" cy="262" r="3"/><circle cx="52" cy="262" r="3"/><circle cx="64" cy="262" r="3"/><circle cx="76" cy="262" r="3"/><circle cx="88" cy="262" r="3"/><circle cx="300" cy="262" r="3"/><circle cx="312" cy="262" r="3"/><circle cx="324" cy="262" r="3"/><circle cx="336" cy="262" r="3"/><circle cx="348" cy="262" r="3"/></g>
+</svg></div>
+        <ul class="list">
+          <li>Figur, Karte oder Sticker mit <strong>NFC-Chip</strong> auflegen – das Hörspiel startet.</li>
+          <li><strong>Kein Bildschirm nötig:</strong> Ein kleines <strong>OLED-Display</strong> zeigt, was läuft.</li>
+          <li><strong>Zwei Drehregler</strong> und <strong>drei Taster</strong> für Lautstärke, Titel und Album.</li>
+          <li>Gut für kleine Kinder, die noch nicht lesen können.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span class="icon "><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><circle cx="32" cy="32" r="22" fill="#e86f9b"/><circle cx="32" cy="32" r="14" fill="none" stroke="#fff" stroke-width="3" opacity=".9"/><circle cx="32" cy="32" r="7" fill="none" stroke="#fff" stroke-width="3" opacity=".9"/><circle cx="32" cy="32" r="2" fill="#fff"/></svg></span> So bringst du eine Figur zum Spielen</h2>
+      <div class="steps">
+        <div class="step"><div class="n">1</div><strong>Hörspiel wählen</strong><span class="t">Auf dem Handy in der MuPiBox-App</span></div>
+        <div class="arrow"><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M6 32h40M34 18l16 14-16 14" stroke="#f28c28" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="step"><div class="n">2</div><strong>Figur auflegen</strong><span class="t">Die Box merkt sich die Figur</span></div>
+        <div class="arrow"><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M6 32h40M34 18l16 14-16 14" stroke="#f28c28" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="step"><div class="n">3</div><strong>Fertig</strong><span class="t">Ab jetzt startet die Figur dieses Hörspiel</span></div>
+      </div>
+      <p class="small" style="margin-top:3mm">Wie sich die Box beim <strong>Abnehmen</strong> der Figur verhält (zum Beispiel pausieren), stellst du in der App ein.</p>
+    </div>
+
+    <div class="card">
+      <table>
+        <tr><th></th><th>Bildschirm-Box</th><th>Figuren-Box (NFC)</th></tr>
+        <tr><td><strong>Bedient mit</strong></td><td>Tippen auf dem Bildschirm</td><td>Figuren auflegen, Drehregler, Taster</td></tr>
+        <tr><td><strong>Zeigt an</strong></td><td>Cover und Titel auf dem großen Bildschirm</td><td>Titel und Lautstärke auf dem kleinen OLED</td></tr>
+        <tr><td><strong>Bauaufwand</strong></td><td>Geringer: Bildschirm anschließen</td><td>Höher: Leser, Anzeige, Regler und Taster verkabeln</td></tr>
+      </table>
+    </div>
+  </div>
+  <footer><span>MuPiBox – der selbstgebaute Musik- und Hörspielplayer</span><span>mupibox.de</span><span>Seite 2 von 4</span></footer>
+</section>
+
+<section class="page">
+  <div class="band">
+    <div class="kicker">Die Einkaufsseite</div>
+    <h1>Was brauche ich?</h1>
+    <p>Ein paar Teile braucht jede MuPiBox. Alles andere ist freiwillig, und du entscheidest, wie viel du bauen möchtest.</p>
+  </div>
+  <div class="body">
+    <div>
+      <h2 style="font-size:27pt;margin-bottom:4mm">Das braucht jede MuPiBox</h2>
+      <div class="parts" style="grid-template-columns:repeat(5,1fr);gap:4mm">
+        <div class="tile"><span class="icon "><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="6" y="14" width="52" height="36" rx="4" fill="#2f9e5b"/><rect x="12" y="20" width="14" height="14" rx="2" fill="#cfd8dc"/><rect x="30" y="22" width="10" height="10" rx="1" fill="#263238"/><rect x="44" y="18" width="10" height="9" rx="1" fill="#b0bec5"/><rect x="44" y="30" width="10" height="9" rx="1" fill="#b0bec5"/><rect x="12" y="43" width="1.8" height="3.4" fill="#ffd23f"/><rect x="15" y="43" width="1.8" height="3.4" fill="#ffd23f"/><rect x="18" y="43" width="1.8" height="3.4" fill="#ffd23f"/><rect x="21" y="43" width="1.8" height="3.4" fill="#ffd23f"/><rect x="24" y="43" width="1.8" height="3.4" fill="#ffd23f"/><rect x="27" y="43" width="1.8" height="3.4" fill="#ffd23f"/><rect x="30" y="43" width="1.8" height="3.4" fill="#ffd23f"/><rect x="33" y="43" width="1.8" height="3.4" fill="#ffd23f"/><rect x="36" y="43" width="1.8" height="3.4" fill="#ffd23f"/><rect x="39" y="43" width="1.8" height="3.4" fill="#ffd23f"/><rect x="42" y="43" width="1.8" height="3.4" fill="#ffd23f"/><rect x="45" y="43" width="1.8" height="3.4" fill="#ffd23f"/><rect x="48" y="43" width="1.8" height="3.4" fill="#ffd23f"/><rect x="51" y="43" width="1.8" height="3.4" fill="#ffd23f"/></svg></span><strong>Raspberry Pi</strong><span class="t">der „Kopf“: ein Mini-Computer</span></div>
+        <div class="tile"><span class="icon "><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M18 6h22l8 8v40a4 4 0 0 1-4 4H18a4 4 0 0 1-4-4V10a4 4 0 0 1 4-4z" fill="#3a7bd5"/><rect x="20" y="9" width="3" height="9" fill="#ffd23f"/><rect x="26" y="9" width="3" height="9" fill="#ffd23f"/><rect x="32" y="9" width="3" height="9" fill="#ffd23f"/><rect x="20" y="30" width="24" height="18" rx="2" fill="#fff"/><text x="32" y="43" text-anchor="middle" font-size="9" font-weight="700" fill="#3a7bd5" font-family="Arial">SD</text></svg></span><strong>Speicherkarte</strong><span class="t">das „Gedächtnis“ für System und eigene Hörspiele</span></div>
+        <div class="tile"><span class="icon "><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="20" y="22" width="24" height="22" rx="5" fill="#1f2a33"/><rect x="25" y="10" width="4" height="13" fill="#8a97a3"/><rect x="35" y="10" width="4" height="13" fill="#8a97a3"/><path d="M32 44v6c0 6 8 6 8 12" stroke="#1f2a33" stroke-width="4" fill="none" stroke-linecap="round"/></svg></span><strong>Strom</strong><span class="t">ein Netzteil, oder ein Akku</span></div>
+        <div class="tile"><span class="icon "><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="12" y="6" width="40" height="52" rx="7" fill="#1f2a33"/><circle cx="32" cy="22" r="6" fill="#8a97a3"/><circle cx="32" cy="42" r="11" fill="#8a97a3"/><circle cx="32" cy="42" r="5" fill="#1f2a33"/></svg></span><strong>Ton</strong><span class="t">Lautsprecher mit Verstärker (oder Bluetooth)</span></div>
+        <div class="tile"><span class="icon "><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M6 24a36 36 0 0 1 52 0" stroke="#0f5c63" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M14 33a24 24 0 0 1 36 0" stroke="#0f5c63" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M22 42a12 12 0 0 1 20 0" stroke="#0f5c63" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="32" cy="52" r="4" fill="#0f5c63"/></svg></span><strong>WLAN</strong><span class="t">zu Hause, plus ein Handy zum Einrichten</span></div>
+      </div>
+    </div>
+
+    <div class="row" style="align-items:stretch">
+      <div class="card grow" style="border-top:3mm solid #3a7bd5">
+        <h2>Dazu: Bildschirm-Box</h2>
+        <div class="parts" style="grid-template-columns:1fr">
+          <div class="part"><span class="icon "><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="4" y="10" width="56" height="40" rx="5" fill="#1f2a33"/><rect x="8" y="14" width="48" height="32" rx="2" fill="#1d3b4a"/><rect x="12" y="18" width="12" height="12" rx="1" fill="#f28c28"/><rect x="26" y="18" width="12" height="12" rx="1" fill="#ffd23f"/><rect x="40" y="18" width="12" height="12" rx="1" fill="#e86f9b"/><rect x="12" y="33" width="12" height="9" rx="1" fill="#3a7bd5"/><rect x="26" y="33" width="12" height="9" rx="1" fill="#2f9e5b"/><rect x="26" y="54" width="12" height="3" fill="#8a97a3"/></svg></span><div><strong>7-Zoll-Touch-Bildschirm</strong><span class="t">zeigt die Cover (übliche Auflösung: 800 × 480 Bildpunkte)</span></div></div>
+          <div class="part"><span class="icon "><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><circle cx="32" cy="32" r="24" fill="#8a97a3"/><circle cx="32" cy="32" r="18" fill="#1f2a33"/><rect x="30" y="16" width="4" height="12" rx="2" fill="#ffd23f"/><path d="M8 32a24 24 0 0 1 4-13" stroke="#fff" stroke-width="2" fill="none" opacity=".5"/></svg></span><div><strong>Drehregler und Taster</strong><span class="t">freiwillig: für Lautstärke und Titelwahl, zusätzlich zum Bildschirm</span></div></div>
+        </div>
+      </div>
+      <div class="card grow" style="border-top:3mm solid #0f5c63">
+        <h2>Dazu: Figuren-Box</h2>
+        <div class="parts" style="grid-template-columns:1fr 1fr">
+          <div class="part"><span class="icon "><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="6" y="30" width="38" height="26" rx="3" fill="#0f5c63"/><rect x="11" y="35" width="14" height="16" rx="1" fill="#cfd8dc"/><path d="M38 24a14 14 0 0 1 20-6" stroke="#f28c28" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M34 16a22 22 0 0 1 28-6" stroke="#f28c28" stroke-width="4" fill="none" stroke-linecap="round" opacity=".6"/><circle cx="36" cy="26" r="3" fill="#f28c28"/></svg></span><div><strong>NFC-Leser</strong><span class="t">PN5180, liest die Figuren</span></div></div>
+          <div class="part"><span class="icon "><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><circle cx="32" cy="32" r="22" fill="#e86f9b"/><circle cx="32" cy="32" r="14" fill="none" stroke="#fff" stroke-width="3" opacity=".9"/><circle cx="32" cy="32" r="7" fill="none" stroke="#fff" stroke-width="3" opacity=".9"/><circle cx="32" cy="32" r="2" fill="#fff"/></svg></span><div><strong>NFC-Chips</strong><span class="t">Figuren, Karten oder Sticker</span></div></div>
+          <div class="part"><span class="icon "><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="6" y="16" width="52" height="32" rx="3" fill="#1f2a33"/><rect x="9" y="19" width="46" height="26" rx="1" fill="#0b0b0b"/><text x="13" y="29" font-size="7" font-weight="700" fill="#7fd6ff" font-family="Arial">Lied 3/12</text><rect x="13" y="33" width="30" height="3" fill="#7fd6ff"/><rect x="13" y="39" width="18" height="3" fill="#7fd6ff"/></svg></span><div><strong>OLED-Display</strong><span class="t">zeigt, was läuft</span></div></div>
+          <div class="part"><span class="icon "><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><circle cx="32" cy="32" r="24" fill="#8a97a3"/><circle cx="32" cy="32" r="18" fill="#1f2a33"/><rect x="30" y="16" width="4" height="12" rx="2" fill="#ffd23f"/><path d="M8 32a24 24 0 0 1 4-13" stroke="#fff" stroke-width="2" fill="none" opacity=".5"/></svg></span><div><strong>2 Drehregler</strong><span class="t">Lautstärke und Album</span></div></div>
+          <div class="part"><span class="icon "><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><circle cx="32" cy="32" r="22" fill="#1f2a33"/><circle cx="32" cy="30" r="16" fill="#e0524d"/><ellipse cx="27" cy="23" rx="6" ry="3" fill="#fff" opacity=".35"/></svg></span><div><strong>3 Taster</strong><span class="t">zum Beispiel Pause, vor, zurück</span></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span class="icon "><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M8 32L32 10l24 22" stroke="#0f5c63" stroke-width="5" fill="none" stroke-linejoin="round" stroke-linecap="round"/><rect x="14" y="30" width="36" height="26" fill="#d9eeee" stroke="#0f5c63" stroke-width="4" stroke-linejoin="round"/><rect x="27" y="40" width="10" height="16" fill="#0f5c63"/></svg></span> So hängt alles zusammen</h2>
+      <div class="steps">
+        <div class="step"><span class="icon "><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="18" y="4" width="28" height="56" rx="6" fill="#1f2a33"/><rect x="21" y="11" width="22" height="38" rx="2" fill="#bfe3e3"/><rect x="24" y="15" width="16" height="4" rx="2" fill="#0f5c63"/><rect x="24" y="22" width="16" height="4" rx="2" fill="#f28c28"/><rect x="24" y="29" width="10" height="4" rx="2" fill="#0f5c63"/><circle cx="32" cy="55" r="2" fill="#8a97a3"/></svg></span><strong>Handy</strong><span class="t">Eltern richten alles im WLAN ein</span></div>
+        <div class="arrow"><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M6 32h40M34 18l16 14-16 14" stroke="#f28c28" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="step"><span class="icon "><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><circle cx="32" cy="32" r="22" fill="#e86f9b"/><circle cx="32" cy="32" r="14" fill="none" stroke="#fff" stroke-width="3" opacity=".9"/><circle cx="32" cy="32" r="7" fill="none" stroke="#fff" stroke-width="3" opacity=".9"/><circle cx="32" cy="32" r="2" fill="#fff"/></svg></span><strong>Bedienung</strong><span class="t">Bildschirm antippen oder Figur auflegen</span></div>
+        <div class="arrow"><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M6 32h40M34 18l16 14-16 14" stroke="#f28c28" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="step"><span class="icon "><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="6" y="14" width="52" height="36" rx="4" fill="#2f9e5b"/><rect x="12" y="20" width="14" height="14" rx="2" fill="#cfd8dc"/><rect x="30" y="22" width="10" height="10" rx="1" fill="#263238"/><rect x="44" y="18" width="10" height="9" rx="1" fill="#b0bec5"/><rect x="44" y="30" width="10" height="9" rx="1" fill="#b0bec5"/><rect x="12" y="43" width="1.8" height="3.4" fill="#ffd23f"/><rect x="15" y="43" width="1.8" height="3.4" fill="#ffd23f"/><rect x="18" y="43" width="1.8" height="3.4" fill="#ffd23f"/><rect x="21" y="43" width="1.8" height="3.4" fill="#ffd23f"/><rect x="24" y="43" width="1.8" height="3.4" fill="#ffd23f"/><rect x="27" y="43" width="1.8" height="3.4" fill="#ffd23f"/><rect x="30" y="43" width="1.8" height="3.4" fill="#ffd23f"/><rect x="33" y="43" width="1.8" height="3.4" fill="#ffd23f"/><rect x="36" y="43" width="1.8" height="3.4" fill="#ffd23f"/><rect x="39" y="43" width="1.8" height="3.4" fill="#ffd23f"/><rect x="42" y="43" width="1.8" height="3.4" fill="#ffd23f"/><rect x="45" y="43" width="1.8" height="3.4" fill="#ffd23f"/><rect x="48" y="43" width="1.8" height="3.4" fill="#ffd23f"/><rect x="51" y="43" width="1.8" height="3.4" fill="#ffd23f"/></svg></span><strong>Raspberry Pi</strong><span class="t">findet das Hörspiel und spielt es ab</span></div>
+        <div class="arrow"><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M6 32h40M34 18l16 14-16 14" stroke="#f28c28" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="step"><span class="icon "><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="12" y="6" width="40" height="52" rx="7" fill="#1f2a33"/><circle cx="32" cy="22" r="6" fill="#8a97a3"/><circle cx="32" cy="42" r="11" fill="#8a97a3"/><circle cx="32" cy="42" r="5" fill="#1f2a33"/></svg></span><strong>Lautsprecher</strong><span class="t">oder ein Bluetooth-Lautsprecher</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span class="icon "><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="#2f9e5b"/><path d="M19 33l9 9 17-19" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span> Freiwillig: Das kann man dazubauen</h2>
+      <div class="parts">
+        <div class="part"><span class="icon "><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="6" y="18" width="46" height="28" rx="5" fill="#2f9e5b"/><rect x="52" y="26" width="6" height="12" rx="2" fill="#2f9e5b"/><path d="M30 22l-8 12h8l-3 10 10-14h-8z" fill="#fff"/></svg></span><div><strong>Akku (MuPiHAT)</strong><span class="t">ohne Steckdose, mit Ladestand</span></div></div>
+        <div class="part"><span class="icon "><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="20" y="22" width="24" height="22" rx="5" fill="#1f2a33"/><rect x="25" y="10" width="4" height="13" fill="#8a97a3"/><rect x="35" y="10" width="4" height="13" fill="#8a97a3"/><path d="M32 44v6c0 6 8 6 8 12" stroke="#1f2a33" stroke-width="4" fill="none" stroke-linecap="round"/></svg></span><div><strong>Ein/Aus-Schalter</strong><span class="t">sauberes An- und Ausschalten</span></div></div>
+        <div class="part"><span class="icon "><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="#f3ede2" stroke="#8a97a3" stroke-width="3"/><g fill="#0f5c63"><path d="M32 32c-2-12 4-18 10-18 2 8-2 15-10 18z"/><path d="M32 32c12-2 18 4 18 10-8 2-15-2-18-10z"/><path d="M32 32c2 12-4 18-10 18-2-8 2-15 10-18z"/><path d="M32 32c-12 2-18-4-18-10 8-2 15 2 18 10z"/></g><circle cx="32" cy="32" r="4" fill="#1f2a33"/></svg></span><div><strong>Lüfter</strong><span class="t">kühlt, wenn es nötig wird</span></div></div>
+        <div class="part"><span class="icon "><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="#3a7bd5"/><path d="M24 22l16 12-8 7V23l8 7-16 12" stroke="#fff" stroke-width="3.4" fill="none" stroke-linejoin="round" stroke-linecap="round"/></svg></span><div><strong>Bluetooth</strong><span class="t">Kopfhörer, Lautsprecher</span></div></div>
+        <div class="part"><span class="icon "><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="4" y="26" width="56" height="12" rx="6" fill="#1f2a33"/><circle cx="12" cy="32" r="3.2" fill="#e0524d"/><circle cx="20" cy="32" r="3.2" fill="#f28c28"/><circle cx="28" cy="32" r="3.2" fill="#ffd23f"/><circle cx="36" cy="32" r="3.2" fill="#2f9e5b"/><circle cx="44" cy="32" r="3.2" fill="#3a7bd5"/><circle cx="52" cy="32" r="3.2" fill="#8e5bd5"/></svg></span><div><strong>Leuchtstreifen</strong><span class="t">Lichteffekte zur Musik</span></div></div>
+        <div class="part"><span class="icon "><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="#cfd8dc"/><circle cx="32" cy="32" r="26" fill="none" stroke="#8a97a3" stroke-width="2"/><circle cx="32" cy="32" r="10" fill="#fff8ec"/><circle cx="32" cy="32" r="3" fill="#8a97a3"/><path d="M14 22a22 22 0 0 1 16-12" stroke="#fff" stroke-width="3" fill="none" opacity=".8"/></svg></span><div><strong>CD-Laufwerk</strong><span class="t">Audio-CDs per USB abspielen</span></div></div>
+      </div>
+    </div>
+
+    <div class="note">
+      <div class="row" style="align-items:center;gap:6mm">
+        <div style="font-size:38pt"><span class="icon "><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="#3a7bd5"/><path d="M24 22l16 12-8 7V23l8 7-16 12" stroke="#fff" stroke-width="3.4" fill="none" stroke-linejoin="round" stroke-linecap="round"/></svg></span></div>
+        <div><strong>Du hast schon einen Bluetooth-Lautsprecher?</strong> Dann brauchst du <strong>keinen eigenen Lautsprecher und keinen Verstärker</strong>. Er wird einmal mit der Box gekoppelt, wie bei einem Handy. Es bleiben Raspberry Pi, Speicherkarte, Netzteil und der Bildschirm oder die NFC-Teile.</div>
+      </div>
+    </div>
+
+  </div>
+  <footer><span>MuPiBox – der selbstgebaute Musik- und Hörspielplayer</span><span>mupibox.de</span><span>Seite 3 von 4</span></footer>
+</section>
+
+<section class="page">
+  <div class="band">
+    <div class="kicker">Mitmachen</div>
+    <h1>So fängst du an</h1>
+    <p>Du musst kein Technik-Profi sein. Mit Geduld und ein wenig Hilfe gelingt der Bau, und es gibt eine freundliche Gemeinschaft.</p>
+  </div>
+  <div class="body">
+    <div class="steps">
+      <div class="step"><div class="n">1</div><strong>Bauweise wählen</strong><span class="t">Bildschirm oder Figuren</span></div>
+      <div class="arrow"><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M6 32h40M34 18l16 14-16 14" stroke="#f28c28" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div class="step"><div class="n">2</div><strong>Teile besorgen</strong><span class="t">Einkaufsliste auf mupibox.de</span></div>
+      <div class="arrow"><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M6 32h40M34 18l16 14-16 14" stroke="#f28c28" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div class="step"><div class="n">3</div><strong>Gehäuse bauen</strong><span class="t">selbst bauen oder mit dem 3D-Drucker</span></div>
+      <div class="arrow"><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M6 32h40M34 18l16 14-16 14" stroke="#f28c28" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div class="step"><div class="n">4</div><strong>Software aufspielen</strong><span class="t">Anleitung auf mupibox.de</span></div>
+      <div class="arrow"><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M6 32h40M34 18l16 14-16 14" stroke="#f28c28" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div class="step"><div class="n">5</div><strong>Einrichten</strong><span class="t">am Handy: Inhalte, Zeiten, Figuren</span></div>
+    </div>
+
+    <div class="card">
+      <h2><span class="icon "><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M8 32L32 10l24 22" stroke="#0f5c63" stroke-width="5" fill="none" stroke-linejoin="round" stroke-linecap="round"/><rect x="14" y="30" width="36" height="26" fill="#d9eeee" stroke="#0f5c63" stroke-width="4" stroke-linejoin="round"/><rect x="27" y="40" width="10" height="16" fill="#0f5c63"/></svg></span> Das Gehäuse: Ideen und fertige Modelle</h2>
+      <div class="row" style="align-items:stretch">
+        <div class="grow">
+          <h3>Ideen von anderen Bastlern</h3>
+          <p>Im <strong>Showroom</strong> von mupibox.de zeigen Bastlerinnen und Bastler ihre eigenen Boxen: aus Holz, aus Kunststoff, bunt oder schlicht. Schau dir an, was dir gefällt.</p>
+          <div style="margin-top:4mm"><div class="qr"><div class="qr-code"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 29 29" shape-rendering="crispEdges"><path fill="#ffffff" d="M0 0h29v29H0z"/><path stroke="#1f2a33" d="M0 0.5h7m3 0h1m1 0h4m3 0h2m1 0h7M0 1.5h1m5 0h1m3 0h2m1 0h5m2 0h1m1 0h1m5 0h1M0 2.5h1m1 0h3m1 0h1m1 0h1m1 0h1m2 0h1m1 0h1m3 0h2m1 0h1m1 0h3m1 0h1M0 3.5h1m1 0h3m1 0h1m1 0h1m1 0h2m2 0h2m1 0h1m1 0h1m2 0h1m1 0h3m1 0h1M0 4.5h1m1 0h3m1 0h1m1 0h2m5 0h2m2 0h2m1 0h1m1 0h3m1 0h1M0 5.5h1m5 0h1m1 0h3m6 0h2m3 0h1m5 0h1M0 6.5h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7M8 7.5h2m1 0h1m2 0h1m1 0h1m1 0h1M0 8.5h1m1 0h5m2 0h4m3 0h2m1 0h1m2 0h5M1 9.5h4m3 0h1m4 0h3m1 0h8m3 0h1M0 10.5h1m1 0h1m3 0h2m1 0h1m2 0h6m2 0h2m1 0h2M0 11.5h1m2 0h3m2 0h2m1 0h1m1 0h1m1 0h1m3 0h1m1 0h2m2 0h1m1 0h1M0 12.5h1m4 0h2m4 0h2m1 0h2m1 0h1m2 0h1m4 0h2M0 13.5h1m1 0h4m2 0h3m4 0h10m3 0h1M0 14.5h3m1 0h1m1 0h4m1 0h1m5 0h1m2 0h1m1 0h1m1 0h3M1 15.5h2m1 0h2m2 0h1m1 0h3m1 0h1m1 0h1m2 0h2m1 0h1m1 0h1m2 0h1M0 16.5h8m4 0h1m3 0h2m1 0h1m3 0h1m1 0h2M0 17.5h5m2 0h5m1 0h3m1 0h3m2 0h3m1 0h1m1 0h1M0 18.5h1m2 0h1m2 0h5m1 0h5m3 0h5m1 0h1M0 19.5h1m3 0h1m6 0h3m1 0h1m4 0h2m1 0h2m2 0h1M0 20.5h1m1 0h2m1 0h2m4 0h1m2 0h2m1 0h2m1 0h5m1 0h3M8 21.5h1m1 0h1m1 0h1m2 0h4m1 0h1m3 0h5M0 22.5h7m2 0h1m1 0h2m4 0h1m1 0h2m1 0h1m1 0h3M0 23.5h1m5 0h1m1 0h1m2 0h1m2 0h1m1 0h1m2 0h2m3 0h1m2 0h1M0 24.5h1m1 0h3m1 0h1m1 0h3m5 0h1m1 0h1m1 0h5m1 0h1m1 0h1M0 25.5h1m1 0h3m1 0h1m1 0h3m1 0h4m1 0h2m2 0h1m1 0h1m1 0h2M0 26.5h1m1 0h3m1 0h1m1 0h2m2 0h6m1 0h1m1 0h7M0 27.5h1m5 0h1m2 0h1m1 0h1m1 0h3m1 0h2m1 0h1m1 0h4m1 0h1M0 28.5h7m1 0h4m3 0h1m3 0h1m1 0h3m2 0h1"/></svg>
+</div><div class="qr-text"><strong>Showroom ansehen</strong><span>mupibox.de/showroom</span></div></div></div>
+        </div>
+        <div class="grow">
+          <h3><span class="icon "><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="10" y="38" width="44" height="18" rx="3" fill="#1f2a33"/><rect x="14" y="20" width="36" height="22" fill="#fff8ec" stroke="#1f2a33" stroke-width="3"/><rect x="20" y="8" width="24" height="12" fill="#f28c28"/><rect x="18" y="46" width="28" height="4" rx="2" fill="#8a97a3"/></svg></span> Zum Selberdrucken (3D-Drucker)</h3>
+          <p>Es gibt <strong>fertige Modelle</strong>, die du mit einem 3D-Drucker ausdrucken kannst. Kein Drucker zu Hause? Frag nach: Viele Bibliotheken, Schulen, Werkstätten und Repair-Cafés haben einen.</p>
+          <div style="margin-top:4mm"><div class="qr"><div class="qr-code"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 37 37" shape-rendering="crispEdges"><path fill="#ffffff" d="M0 0h37v37H0z"/><path stroke="#1f2a33" d="M0 0.5h7m2 0h1m4 0h1m3 0h1m1 0h1m2 0h1m6 0h7M0 1.5h1m5 0h1m2 0h3m3 0h2m2 0h1m2 0h1m3 0h3m1 0h1m5 0h1M0 2.5h1m1 0h3m1 0h1m1 0h2m1 0h2m2 0h2m1 0h6m3 0h1m2 0h1m1 0h3m1 0h1M0 3.5h1m1 0h3m1 0h1m1 0h1m1 0h1m3 0h1m1 0h4m2 0h1m1 0h5m1 0h1m1 0h3m1 0h1M0 4.5h1m1 0h3m1 0h1m1 0h3m3 0h3m2 0h3m1 0h3m2 0h1m1 0h1m1 0h3m1 0h1M0 5.5h1m5 0h1m1 0h3m2 0h1m1 0h2m1 0h1m1 0h1m5 0h3m1 0h1m5 0h1M0 6.5h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7M8 7.5h4m2 0h1m6 0h1m4 0h3M0 8.5h1m1 0h5m2 0h1m2 0h2m1 0h1m2 0h3m1 0h2m1 0h3m2 0h5M2 9.5h4m1 0h1m2 0h2m1 0h1m1 0h3m3 0h1m1 0h2m3 0h1m2 0h1m1 0h1m1 0h1M2 10.5h5m2 0h3m2 0h1m5 0h2m3 0h1m1 0h2m1 0h1m1 0h1m2 0h2M1 11.5h1m1 0h1m3 0h3m2 0h1m1 0h1m1 0h1m4 0h2m1 0h1m1 0h1m2 0h2m2 0h1m2 0h1M0 12.5h2m2 0h3m2 0h2m1 0h1m4 0h1m4 0h1m1 0h4m1 0h2m1 0h1m1 0h3M1 13.5h1m2 0h1m3 0h1m3 0h1m3 0h8m4 0h2m1 0h1M0 14.5h1m1 0h1m1 0h4m1 0h4m1 0h2m1 0h1m2 0h1m4 0h4m1 0h4m1 0h2M0 15.5h1m1 0h4m2 0h2m3 0h3m1 0h7m5 0h4m2 0h2M0 16.5h1m3 0h5m3 0h1m2 0h2m6 0h1m1 0h2m1 0h1m1 0h3m1 0h2M1 17.5h4m2 0h1m4 0h4m2 0h1m1 0h6m3 0h1m3 0h1m1 0h1M0 18.5h2m1 0h5m3 0h3m1 0h3m1 0h1m1 0h1m2 0h1m2 0h2m1 0h1m2 0h4M1 19.5h1m1 0h3m1 0h1m2 0h1m2 0h1m1 0h1m2 0h4m6 0h1m1 0h2m1 0h1m2 0h1M0 20.5h1m1 0h1m2 0h2m2 0h1m3 0h1m1 0h6m1 0h1m1 0h4m1 0h2m1 0h1m1 0h1M0 21.5h1m1 0h2m4 0h1m1 0h1m1 0h1m1 0h1m4 0h5m2 0h1m1 0h2m3 0h1M2 22.5h2m2 0h2m3 0h5m2 0h1m8 0h2m2 0h3m2 0h1M0 23.5h1m1 0h1m5 0h1m2 0h1m1 0h1m2 0h1m3 0h5m1 0h1m3 0h3m3 0h1M0 24.5h1m2 0h1m1 0h3m4 0h1m2 0h1m2 0h1m1 0h1m1 0h1m1 0h5m1 0h3m1 0h3M0 25.5h1m2 0h2m3 0h1m1 0h1m1 0h5m4 0h1m1 0h1m9 0h1M0 26.5h1m3 0h1m1 0h1m1 0h3m9 0h2m2 0h1m1 0h3m1 0h2m3 0h2M0 27.5h1m2 0h3m1 0h2m4 0h2m1 0h1m4 0h1m1 0h2m1 0h2m2 0h4m1 0h1M0 28.5h1m1 0h2m2 0h1m1 0h1m2 0h2m4 0h2m5 0h3m1 0h5m1 0h3M8 29.5h1m1 0h1m2 0h1m2 0h2m1 0h5m2 0h1m1 0h1m3 0h2m1 0h1M0 30.5h7m3 0h3m2 0h3m2 0h1m3 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1M0 31.5h1m5 0h1m1 0h1m1 0h1m1 0h1m1 0h2m1 0h3m1 0h1m1 0h1m2 0h1m1 0h1m3 0h2m1 0h1M0 32.5h1m1 0h3m1 0h1m1 0h2m1 0h1m1 0h4m4 0h1m1 0h1m1 0h8m1 0h1m1 0h1M0 33.5h1m1 0h3m1 0h1m1 0h3m1 0h1m1 0h2m2 0h1m1 0h1m2 0h2m2 0h2m1 0h1m1 0h1m3 0h1M0 34.5h1m1 0h3m1 0h1m1 0h6m1 0h2m1 0h2m2 0h1m5 0h1m6 0h2M0 35.5h1m5 0h1m3 0h3m1 0h2m2 0h5m1 0h1m3 0h2m2 0h2m2 0h1M0 36.5h7m1 0h4m1 0h8m3 0h2m1 0h1m1 0h2m1 0h5"/></svg>
+</div><div class="qr-text"><strong>Modelle bei SketchUp</strong><span>app.sketchup.com</span></div></div></div>
+        </div>
+      </div>
+      <div class="row" style="gap:6mm;margin-top:5mm">
+        <div class="ph grow" style="height:26mm">Platz für Foto:<br>eigene Box im Gehäuse</div>
+        <div class="ph grow" style="height:26mm">Platz für Foto:<br>Box von innen</div>
+        <div class="ph grow" style="height:26mm">Platz für Foto:<br>Box mit Kind beim Hören</div>
+      </div>
+    </div>
+
+    <div class="row" style="align-items:stretch">
+      <div class="card grow">
+        <h2><span class="icon "><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><circle cx="22" cy="20" r="9" fill="#f28c28"/><path d="M6 52c0-12 7-18 16-18s16 6 16 18z" fill="#f28c28"/><circle cx="44" cy="24" r="8" fill="#0f5c63"/><path d="M30 54c0-10 6-16 14-16s14 6 14 16z" fill="#0f5c63"/></svg></span> Wo gibt es Hilfe?</h2>
+        <ul class="list">
+          <li>Auf <strong>mupibox.de</strong> gibt es Anleitungen und die Einkaufsliste.</li>
+          <li>Die Software ist offen und liegt auf <strong>GitHub</strong>.</li>
+          <li>Bau die Box <strong>gemeinsam</strong> mit jemandem, der schon einmal gebastelt hat.</li>
+        </ul>
+        <div style="margin-top:3mm"><div class="qr"><div class="qr-code"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 25 25" shape-rendering="crispEdges"><path fill="#ffffff" d="M0 0h25v25H0z"/><path stroke="#1f2a33" d="M0 0.5h7m9 0h1m1 0h7M0 1.5h1m5 0h1m3 0h3m1 0h2m2 0h1m5 0h1M0 2.5h1m1 0h3m1 0h1m1 0h3m1 0h1m1 0h3m1 0h1m1 0h3m1 0h1M0 3.5h1m1 0h3m1 0h1m1 0h3m4 0h1m2 0h1m1 0h3m1 0h1M0 4.5h1m1 0h3m1 0h1m1 0h2m1 0h1m1 0h1m2 0h1m1 0h1m1 0h3m1 0h1M0 5.5h1m5 0h1m1 0h1m4 0h3m2 0h1m5 0h1M0 6.5h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7M8 7.5h2m1 0h3m2 0h1M0 8.5h1m1 0h5m2 0h1m1 0h1m2 0h1m3 0h5M1 9.5h4m3 0h1m1 0h3m4 0h1m1 0h1m3 0h1M0 10.5h1m2 0h1m1 0h2m3 0h1m1 0h1m2 0h1m1 0h3m1 0h1m1 0h2M0 11.5h3m1 0h1m3 0h2m1 0h1m2 0h2m1 0h4m3 0h1M1 12.5h3m1 0h2m1 0h1m7 0h3m1 0h1m1 0h3M0 13.5h3m1 0h1m3 0h3m1 0h3m1 0h2m1 0h1m1 0h1m1 0h1M0 14.5h1m1 0h7m1 0h1m2 0h4m1 0h4m1 0h2M0 15.5h1m1 0h3m5 0h1m1 0h2m2 0h1m1 0h3m3 0h1M0 16.5h1m1 0h2m1 0h2m5 0h1m1 0h1m1 0h5m1 0h1M8 17.5h1m1 0h1m4 0h2m3 0h2M0 18.5h7m3 0h3m3 0h1m1 0h1m1 0h1m1 0h3M0 19.5h1m5 0h1m1 0h2m1 0h1m2 0h1m1 0h1m3 0h2M0 20.5h1m1 0h3m1 0h1m1 0h2m1 0h1m3 0h6m1 0h1m1 0h1M0 21.5h1m1 0h3m1 0h1m1 0h3m1 0h7m1 0h5M0 22.5h1m1 0h3m1 0h1m1 0h2m3 0h3m5 0h2m1 0h1M0 23.5h1m5 0h1m2 0h2m1 0h2m1 0h2m2 0h3m2 0h1M0 24.5h7m1 0h1m1 0h1m1 0h1m1 0h1m2 0h8"/></svg>
+</div><div class="qr-text"><strong>Projektseite</strong><span>mupibox.de</span></div></div></div>
+      </div>
+      <div class="card grow">
+        <h2><span class="icon "><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="#fff8ec" stroke="#f28c28" stroke-width="5"/><path d="M32 16v17l11 7" stroke="#1f2a33" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span> Gut zu wissen</h2>
+        <ul class="list tick">
+          <li>Die <strong>Software ist kostenlos</strong>. Du bezahlst nur die Teile.</li>
+          <li>Hörspiele und Musik bringst du <strong>selbst mit</strong>.</li>
+          <li>Plane dir <strong>Zeit und Ruhe</strong> für den Bau ein.</li>
+                  </ul>
+        <div style="margin-top:3mm"><div class="qr"><div class="qr-code"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 29 29" shape-rendering="crispEdges"><path fill="#ffffff" d="M0 0h29v29H0z"/><path stroke="#1f2a33" d="M0 0.5h7m2 0h2m1 0h4m1 0h4m1 0h7M0 1.5h1m5 0h1m3 0h2m1 0h4m1 0h1m3 0h1m5 0h1M0 2.5h1m1 0h3m1 0h1m1 0h1m2 0h3m1 0h1m4 0h1m1 0h1m1 0h3m1 0h1M0 3.5h1m1 0h3m1 0h1m1 0h1m1 0h2m2 0h2m1 0h1m1 0h1m2 0h1m1 0h3m1 0h1M0 4.5h1m1 0h3m1 0h1m1 0h3m4 0h2m2 0h2m1 0h1m1 0h3m1 0h1M0 5.5h1m5 0h1m1 0h2m12 0h1m5 0h1M0 6.5h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7M8 7.5h4m2 0h1m1 0h1m1 0h1M0 8.5h1m1 0h5m3 0h2m5 0h1m2 0h1m1 0h5M0 9.5h3m1 0h2m1 0h1m1 0h2m1 0h4m3 0h2m1 0h3m3 0h1M1 10.5h4m1 0h1m1 0h8m4 0h1m3 0h1M3 11.5h2m2 0h7m1 0h1m2 0h2m5 0h1m1 0h1M0 12.5h2m1 0h1m2 0h2m4 0h1m1 0h1m1 0h2m2 0h1m4 0h2M0 13.5h3m1 0h1m2 0h1m4 0h1m3 0h9m3 0h1M0 14.5h2m1 0h1m1 0h6m1 0h1m2 0h2m1 0h1m1 0h2m2 0h3M0 15.5h1m1 0h2m3 0h6m1 0h1m1 0h1m2 0h6m2 0h1M0 16.5h1m1 0h3m1 0h2m4 0h1m4 0h3m1 0h1m1 0h1m1 0h2M0 17.5h6m1 0h2m1 0h5m1 0h4m1 0h4m1 0h1m1 0h1M0 18.5h1m1 0h1m1 0h4m1 0h1m1 0h1m1 0h3m1 0h1m2 0h1m1 0h3m1 0h1M0 19.5h1m2 0h1m5 0h3m1 0h1m6 0h3m4 0h1M0 20.5h1m2 0h1m1 0h2m1 0h1m5 0h2m3 0h6m1 0h3M8 21.5h1m1 0h1m1 0h1m2 0h4m1 0h1m3 0h5M0 22.5h7m4 0h1m3 0h2m2 0h2m1 0h1m1 0h3M0 23.5h1m5 0h1m1 0h2m1 0h1m2 0h2m3 0h2m3 0h1m2 0h2M0 24.5h1m1 0h3m1 0h1m1 0h1m1 0h1m6 0h1m2 0h5m1 0h2M0 25.5h1m1 0h3m1 0h1m1 0h1m3 0h3m1 0h1m2 0h2m4 0h4M0 26.5h1m1 0h3m1 0h1m1 0h1m1 0h2m3 0h1m3 0h9M0 27.5h1m5 0h1m5 0h2m1 0h1m4 0h2m1 0h1m1 0h1m1 0h1M0 28.5h7m1 0h4m3 0h2m2 0h1m2 0h3m1 0h1"/></svg>
+</div><div class="qr-text"><strong>Software auf GitHub</strong><span>github.com/splitti/MuPiBox</span></div></div></div>
+      </div>
+    </div>
+
+    <div class="note" style="display:flex;justify-content:space-between;align-items:center;gap:6mm">
+      <div><strong>Fragen zur MuPiBox?</strong> Sprich uns hier vor Ort an oder schreib uns:</div>
+      <div style="flex:1;border-bottom:.6mm solid #1f2a33;height:9mm;max-width:130mm"></div>
+    </div>
+  </div>
+  <footer><span>MuPiBox – der selbstgebaute Musik- und Hörspielplayer</span><span>mupibox.de</span><span>Seite 4 von 4</span></footer>
+</section>
+<script>
+// ?p=2 shows only page 2 (for checking one page as a picture)
+const only = new URLSearchParams(location.search).get('p')
+if (only) document.querySelectorAll('.page').forEach((el, i) => { if (String(i + 1) !== only) el.remove() })
+</script>
+</body></html>

@@ -213,7 +213,7 @@ describe('the weather extension of this repository', () => {
   const extDir = path.join(process.cwd(), '..', '..', 'extensions')
   const weather = JSON.parse(readFileSync(path.join(extDir, 'weather', 'manifest.json'), 'utf8')) as Manifest
   it('has a manifest the installer accepts', () => {
-    assert.strictEqual(checkManifest(weather, files('api.js', 'display.js', 'icon.svg')), null)
+    assert.strictEqual(checkManifest(weather, files('api.js', 'display.js', 'icon.svg', 'preview.html')), null)
   })
   it('takes a place only inside the globe and a server from the list', () => {
     assert.strictEqual(checkSettings(weather, { provider: 'metno', placeName: 'Wien', lat: 48.2085, lon: 16.3721 }).ok, true)
@@ -579,7 +579,7 @@ describe('the buttons extension of this repository', () => {
   const extDir = path.join(process.cwd(), '..', '..', 'extensions')
   const buttons = JSON.parse(readFileSync(path.join(extDir, 'buttons', 'manifest.json'), 'utf8')) as Manifest
   it('has a manifest the installer accepts: pins to choose, a page under System, the rotary encoder on it', () => {
-    assert.strictEqual(checkManifest(buttons, files('api.js', 'icon.svg')), null)
+    assert.strictEqual(checkManifest(buttons, files('api.js', 'display.js', 'icon.svg')), null)
     assert.strictEqual(buttons.ui?.place, 'system')
     assert.deepStrictEqual(buttons.ui?.adopt, ['rotary'])
     assert.deepStrictEqual(buttons.resources, {}, 'no pin of its own: the user chooses them')

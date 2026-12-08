@@ -79,3 +79,5 @@ Under **Upplästa namn** på samma sida:
 Vid avstängning spelar boxen en avskedston. Spelas fortfarande musik vid den tidpunkten stoppas den först, så att den inte blir kort högre innan tonen kommer.
 
 Stänger boxen av sig själv – med [insomningstimern](../spielzeit/schlaftimer.md), när albumet är slut, efter vilotiden eller när batteriet är tomt – spelar den som standard **ingen** avskedston, så att sovande barn inte väcks. Reglaget **Inget ljud vid automatisk avstängning** på sidan **Volym** (kortet **Stäng av**) är på för det; stänger du av det spelar boxen tonen även då. Avstängning med knapp eller i appen säger fortfarande hejdå.
+
+Med en MuPiHAT varnar boxen med en ton så länge batteriet är svagt och den inte laddas – hittills alltid varje minut. Under **Varningston vid svagt batteri** i samma kort väljer du **Varje minut** (standard), **Var 5:e minut**, **Bara en gång** (igen efter nästa laddning) eller **Av**. Med tomt batteri stänger boxen ändå av sig säkert.
