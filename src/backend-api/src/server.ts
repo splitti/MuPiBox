@@ -81,6 +81,7 @@ import { registerAudioOutputRoutes, startAudioWatch } from './audio-output'
 import { episodeKey, MAX_KEEP, type OfflineEpisode, PodcastOffline } from './podcast-offline'
 import { setFeedHeadReader } from './podcast-search'
 import { EpisodeState, episodeStateSettings } from './episode-state'
+import { checkFeedsAtStart } from './feed-start-check'
 import { HEARD_KEY, HeardStore, heardSettings } from './heard'
 import { feedItems, listOf, locateIn, neighbourOf, type Located, type PodcastEntry } from './episode-neighbour'
 import { tileKeyOfRow } from './app-api/tile-key'
@@ -1120,26 +1121,28 @@ async function refreshRssCacheNow(rssUrl: string, cacheKey: string): Promise<any
   return feed
 }
 
-// A minute after start: refresh every configured podcast so that its list and the pictures
-// of its newest episodes are ready before somebody opens it.
+// A minute after start: every podcast of the library (all users) is fetched anew and checked - it has episodes and its
+// newest one is not older than the copy kept; one that fails is tried again, five attempts within three minutes
+// (feed-start-check.ts). So the list and the pictures of the newest episodes are ready before somebody opens a podcast,
+// also when the first fetch right after the start fails (the network is often not stable yet).
 async function warmConfiguredPodcasts(): Promise<void> {
-  try {
-    const data = JSON.parse(await readFile(dataFile, 'utf8')) as { type?: string; id?: string }[]
-    for (const entry of data) {
-      if (entry.type === 'rss' && typeof entry.id === 'string') {
-        const key = rssCacheKeyFor(entry.id)
-        rssLastRefresh.set(key, Date.now())
-        try {
-          const feed = await refreshRssCache(entry.id, key)
-          void warmRssEpisodeCovers(feed, 12)
-        } catch {
-          // Offline or feed down - it will be tried again when opened.
-        }
-      }
-    }
-  } catch {
-    // No data file yet.
-  }
+  await checkFeedsAtStart({
+    feeds: async () => {
+      const libraries = (await allLibraries().catch(() => null)) ?? [await readFile(dataFile, 'utf8').then((d) => JSON.parse(d) as unknown[], () => [])]
+      return (libraries.flat() as { type?: string; id?: unknown }[]).filter((e) => e?.type === 'rss' && typeof e.id === 'string').map((e) => e.id as string)
+    },
+    cached: async (feed) => JSON.parse(await readFile(rssCacheFilePath(rssCacheKeyFor(feed)), 'utf8')),
+    refresh: (feed) => {
+      const key = rssCacheKeyFor(feed)
+      rssLastRefresh.set(key, Date.now())
+      return refreshRssCache(feed, key)
+    },
+    current: (_feed, now) => void warmRssEpisodeCovers(now, 12),
+    wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+    now: () => performance.now(),
+    log: (line) => console.log(`${new Date().toLocaleString()}: [MuPiBox-Server] ${line}`),
+    error: (line) => console.error(`${new Date().toLocaleString()}: [MuPiBox-Server] ${line}`),
+  }).catch((error) => console.error(`${new Date().toLocaleString()}: [MuPiBox-Server] podcast check at start: ${error}`))
 }
 setTimeout(() => void warmConfiguredPodcasts(), 60 * 1000).unref()
 

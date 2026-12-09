@@ -16,6 +16,11 @@
 <ul id='ulnews' class='ulnews'>
 <li id='linews' class='linews'>MuPiHAT: the warning sound while the battery is low can be chosen on the Volume page (card "Ausschalten"): every minute as before, every 5 minutes, only once (again after the next charge) or off. The box still switches itself off safely when the battery is empty.</li>
 </ul>
+<b>Podcasts</b>
+</ul>
+<ul id='ulnews' class='ulnews'>
+<li id='linews' class='linews'>After the box has started, every podcast of the library (all users) is fetched anew and checked: it must have episodes and its newest one must not be older than the copy kept. A podcast that fails - the network is often not stable right after the start - is tried again, five attempts within three minutes; before, there was one attempt, and the newest episode only showed once somebody opened the podcast. The result is in the server log ("podcast check at start").</li>
+</ul>
 <b>Extensions</b>
 </ul>
 <ul id='ulnews' class='ulnews'>
