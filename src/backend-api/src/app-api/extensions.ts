@@ -50,7 +50,9 @@ if (!process.env.MUPIBOX_EXT_DIR && process.env.NODE_ENV !== 'test' && process.e
 // 20: a `preview` item - a page of the extension drawn in a frame beside the design fields, Weather 1.12.0;
 // 21: the second choice beside a field (`extra`) may be a list of them, and one may take its choices from a route of the extension
 //     (`from`): Buttons 1.8.0 has "Album" beside the action "Album abspielen", the albums the library gave a name)
-export const HOST_API = 21
+// 22: a help text may link to a page of the manual of the box: `[name](/manual/?p=erweiterungen/seite.html)`, the name is translated
+//     (Handy-Stream 0.11.0: the guide to the cover sources); a `form` may have a `dep` (shown only while that switch is on)
+export const HOST_API = 22
 // (the catalog of the MuPiBox, in its repository: what is in it is trusted - an extension can do everything on the box; while 5.1
 // is not with splitti yet, the 5.1 branch of the fork that builds it)
 const DEFAULT_CATALOG = 'https://raw.githubusercontent.com/wowa1990/MuPiBox/upstream-v5.1-pr/extensions/catalog.json'
@@ -740,7 +742,7 @@ export function checkManifest(m: unknown, files: Set<string>): string | null {
         // (hostApi 17) a button that opens a dialog the extension describes: the app asks `form` (GET) for { title, message?, fields, rows?,
         // image?, links?, submit } and POSTs what the user entered to `post` ({ values, rows }); the route answers { ok, message }.
         // Nothing is saved in the settings.
-        if (x.hostApi < 17 || item.key !== undefined || item.choices !== undefined || item.extra !== undefined || item.state !== undefined || item.dep !== undefined || item.list !== undefined) return `ui: a form needs hostApi 17 and has no setting: ${item.label}`
+        if (x.hostApi < 17 || item.key !== undefined || item.choices !== undefined || item.extra !== undefined || item.state !== undefined || (item.dep !== undefined && x.hostApi < 22) || item.list !== undefined) return `ui: a form needs hostApi 17 and has no setting: ${item.label}`
         // (`inline`: the dialog lies in the card of the page, filled in as soon as the page opens, not in a popup)
         if (item.inline !== undefined && item.inline !== true) return `ui: inline is true: ${item.label}`
         for (const part of ['form', 'post'] as const) if (typeof item[part] !== 'string' || !new RegExp(`^/api/ext/${x.id}/[a-z]{1,30}$`).test(item[part] as string)) return `ui: bad form address (${part}): ${item.label}`

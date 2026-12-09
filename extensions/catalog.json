@@ -2,13 +2,13 @@
   {
     "id": "buttons",
     "name": "Buttons & GPIO Input",
-    "version": "1.8.4",
+    "version": "1.9.0",
     "description": "Physische Taster an den GPIO-Pins steuern die Box: Play/Pause, Titel, Lautstärke und mehr. Mit Tastern für kurzes und langes Drücken (Dual Action) und Doppeltastern mit sechs Funktionen. Die Einstellungen stehen unter Einstellungen › Buttons & GPIO Input.",
     "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj48cmVjdCB4PSI3NiIgeT0iMzAwIiB3aWR0aD0iMzYwIiBoZWlnaHQ9IjEyMCIgcng9IjI4IiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLXdpZHRoPSIyOCIvPjxwYXRoIGQ9Ik0xNTYgMzAwdi02NGExMDAgMTAwIDAgMCAxIDIwMCAwdjY0IiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLXdpZHRoPSIyOCIvPjxwYXRoIGQ9Ik0yNTYgOTJWNDRNMTUwIDEyNGwtMzAtMzZNMzYyIDEyNGwzMC0zNiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJjdXJyZW50Q29sb3IiIHN0cm9rZS13aWR0aD0iMjgiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjwvc3ZnPgo=",
     "hostApi": 21,
-    "url": "https://raw.githubusercontent.com/wowa1990/MuPiBox/upstream-v5.1-pr/extensions/dist/buttons-1.8.4.mpx",
-    "sha256": "ad2cf24fb79ad598c4e38f9534ae8d8cc8454fcc25f5e75ac8b36b4d393212b1",
-    "size": 21977,
+    "url": "https://raw.githubusercontent.com/wowa1990/MuPiBox/upstream-v5.1-pr/extensions/dist/buttons-1.9.0.mpx",
+    "sha256": "5f6f5ca2081a1557c62b02ab0dac1125da50c370fde2085cc0e249f36b95d4a9",
+    "size": 22109,
     "resources": {},
     "system": {
       "udev": 0,
@@ -152,6 +152,24 @@
       "packages": [
         "python3-pil"
       ]
+    }
+  },
+  {
+    "id": "phone",
+    "name": "Handy-Stream",
+    "version": "0.11.2",
+    "description": "Ein Handy, Tablet oder anderes Gerät per Bluetooth mit der Box verbinden und seine Musik über den Lautsprecher der Box hören. Solange ein Gerät verbunden ist, zeigt das Display oben den Reiter „Handy“: eine Player-Seite mit Cover, Titel, Fortschritt, den Tasten Zurück, Play/Pause und Weiter, der Lautstärke und, wenn die Box sie lesen kann, der Warteschlange des Handys. Gekoppelt wird mit dem Knopf in den Einstellungen oder mit einem Taster der Box.",
+    "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjggMTI4Ij48cGF0aCBmaWxsPSJjdXJyZW50Q29sb3IiIGZpbGwtcnVsZT0iZXZlbm9kZCIgZD0iTTM4IDBoNTJhMTAgMTAgMCAwIDEgMTAgMTB2MTA4YTEwIDEwIDAgMCAxLTEwIDEwSDM4YTEwIDEwIDAgMCAxLTEwLTEwVjEwQTEwIDEwIDAgMCAxIDM4IDB6TTM1IDE2djgyaDU4VjE2ek01MiA2YTIgMiAwIDAgMCAwIDRoMjRhMiAyIDAgMCAwIDAtNHpNNjQuNTAwIDEwN2E2IDYgMCAxIDAgMCAxMiA2IDYgMCAxIDAgMC0xMnoiLz48L3N2Zz4K",
+    "hostApi": 22,
+    "url": "https://raw.githubusercontent.com/wowa1990/MuPiBox/upstream-v5.1-pr/extensions/dist/phone-0.11.2.mpx",
+    "sha256": "d7bbe935cc8b8fa142ac39ff6798c3cca23699652e7a49ccc9b1d413c8aa1cd5",
+    "size": 38125,
+    "resources": {},
+    "system": {
+      "udev": 0,
+      "units": [],
+      "groups": [],
+      "packages": []
     }
   },
   {

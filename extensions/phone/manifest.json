@@ -1,0 +1,171 @@
+{
+  "id": "phone",
+  "name": "Handy-Stream",
+  "version": "0.11.2",
+  "description": "Ein Handy, Tablet oder anderes Gerät per Bluetooth mit der Box verbinden und seine Musik über den Lautsprecher der Box hören. Solange ein Gerät verbunden ist, zeigt das Display oben den Reiter „Handy“: eine Player-Seite mit Cover, Titel, Fortschritt, den Tasten Zurück, Play/Pause und Weiter, der Lautstärke und, wenn die Box sie lesen kann, der Warteschlange des Handys. Gekoppelt wird mit dem Knopf in den Einstellungen oder mit einem Taster der Box.",
+  "hostApi": 22,
+  "resources": {},
+  "api": "api.js",
+  "display": "display.js",
+  "icon": "icon.svg",
+  "settings": {
+    "pauseBox": {
+      "type": "boolean",
+      "default": true
+    },
+    "pausePhone": {
+      "type": "boolean",
+      "default": true
+    },
+    "coverLookup": {
+      "type": "boolean",
+      "default": true
+    },
+    "pairMinutes": {
+      "type": "number",
+      "default": 2,
+      "options": [
+        1,
+        2,
+        5
+      ]
+    },
+    "coverOrder": {
+      "type": "string",
+      "default": "itunes,sr,ard,custom1"
+    },
+    "coverItunes": {
+      "type": "boolean",
+      "default": true
+    },
+    "coverSr": {
+      "type": "boolean",
+      "default": true
+    },
+    "coverArd": {
+      "type": "boolean",
+      "default": true
+    }
+  },
+  "ui": {
+    "title": "Handy-Stream",
+    "heading": "Handy-Stream",
+    "place": "system",
+    "help": "Das Handy wird einmal gekoppelt und verbindet sich danach von selbst, sobald es in der Nähe ist. Solange es verbunden ist, erscheint auf dem Display der Reiter „Handy“, und was das Handy spielt, kommt aus dem Lautsprecher der Box. Zum Koppeln: unten auf „Handy koppeln“ tippen und am Handy in den Bluetooth-Einstellungen die Box wählen.",
+    "items": [
+      {
+        "type": "heading",
+        "label": "Verbindung",
+        "card": true,
+        "help": "Zeigt, ob ein Gerät verbunden ist und was es spielt. Der Knopf macht die Box für ein neues Gerät sichtbar."
+      },
+      {
+        "type": "status",
+        "label": "Zustand",
+        "state": "/api/ext/phone/state"
+      },
+      {
+        "type": "action",
+        "label": "Handy koppeln",
+        "post": "/api/ext/phone/pair"
+      },
+      {
+        "key": "pairMinutes",
+        "label": "Koppeln: so lange sichtbar",
+        "help": "Nach dem Knopf „Handy koppeln“ (oder dem Taster) ist die Box so lange für neue Geräte sichtbar. Sobald ein Gerät gekoppelt ist, schließt sie sich wieder.",
+        "choices": [
+          {
+            "value": 1,
+            "label": "1 Minute"
+          },
+          {
+            "value": 2,
+            "label": "2 Minuten"
+          },
+          {
+            "value": 5,
+            "label": "5 Minuten"
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "label": "Wiedergabe",
+        "card": true
+      },
+      {
+        "key": "pauseBox",
+        "label": "Box pausieren, wenn das Handy spielt",
+        "help": "Spielt die Box gerade etwas und das Handy beginnt zu spielen, hält die Box ihre Wiedergabe an (die Stelle bleibt erhalten). Ist die Option aus, hört man beides gemischt."
+      },
+      {
+        "key": "pausePhone",
+        "label": "Handy pausieren, wenn die Box spielt",
+        "help": "Spielt das Handy gerade und startet man auf der Box ein Album, wird das Handy pausiert (es bleibt verbunden, die Stelle bleibt erhalten). Ist die Option aus, hört man beides gemischt."
+      },
+      {
+        "key": "coverLookup",
+        "label": "Cover im Internet suchen",
+        "help": "Ein Handy schickt das Cover nicht per Bluetooth mit. Die Box fragt deshalb im Internet nach dem Cover, das gerade spielt, und schickt dafür Interpret, Album und Titel an die Quellen darunter. Aus: Die Seite zeigt ein Handy-Symbol statt des Covers."
+      },
+      {
+        "type": "heading",
+        "label": "Cover-Quellen",
+        "dep": "coverLookup",
+        "card": true,
+        "help": "Woher die Box das Cover nimmt, wenn das Handy keins mitschickt. Die Quellen werden der Reihe nach gefragt, die erste mit Treffer gewinnt. Wie eine Quelle aufgebaut ist und wie man sie ausprobiert, steht in der [Anleitung zu den Cover-Quellen](/manual/?p=erweiterungen/handy-stream-cover.html)."
+      },
+      {
+        "key": "coverOrder",
+        "dep": "coverLookup",
+        "label": "Reihenfolge der Quellen",
+        "help": "Fasse eine Quelle am Griff an und schiebe sie an eine andere Stelle. Was weiter oben steht, wird zuerst gefragt. „Eigene Quelle“ ist die Quelle, die du darunter einträgst; sind ihre Felder leer, wird sie übersprungen.",
+        "type": "order",
+        "choices": [
+          {
+            "value": "itunes",
+            "label": "Apple (iTunes)"
+          },
+          {
+            "value": "sr",
+            "label": "Sveriges Radio"
+          },
+          {
+            "value": "ard",
+            "label": "ARD Audiothek"
+          },
+          {
+            "value": "custom1",
+            "label": "Eigene Quelle"
+          }
+        ]
+      },
+      {
+        "key": "coverItunes",
+        "dep": "coverLookup",
+        "label": "Apple (iTunes)",
+        "help": "Musik: Alben und Singles. Kennt keine Hörbücher, Podcasts und Radiosendungen."
+      },
+      {
+        "key": "coverSr",
+        "dep": "coverLookup",
+        "label": "Sveriges Radio",
+        "help": "Sendungen, Folgen und Kanäle von Sveriges Radio (schwedisch)."
+      },
+      {
+        "key": "coverArd",
+        "dep": "coverLookup",
+        "label": "ARD Audiothek",
+        "help": "Sendungen und Podcasts der ARD Audiothek, auch von BR, NDR, WDR, SWR, HR, MDR, rbb und Deutschlandfunk."
+      },
+      {
+        "type": "form",
+        "dep": "coverLookup",
+        "label": "Eigene Quellen",
+        "inline": true,
+        "form": "/api/ext/phone/coverform",
+        "post": "/api/ext/phone/coversave"
+      }
+    ]
+  }
+}

@@ -119,6 +119,12 @@ export interface DisplayExtensionApi {
     noResumeFolder(folder: string): void
     /** The buttons of the player page (hostApi 18): they take the place of the normal ones while the extension is on. One at a time (the last wins). */
     controls(controls: PlayerControls): void
+    /**
+     * Fills `host` with the controls another extension gave to `controls` (the media control), driven by `handle`: for a page of the
+     * extension's own that looks like the player page (the phone). Returns what takes them away again; null when no extension has
+     * controls (the page then draws its own buttons). Not tied to a host API number: an extension asks `if (api.player.mountControls)`.
+     */
+    mountControls?(host: HTMLElement, handle: PlayerControlsHandle): (() => void) | null
   }
 }
 
@@ -316,6 +322,10 @@ export class ExtensionHostService {
         },
         noResumeFolder: (folder) => void this.noResumeFolders.add(folder),
         controls: (controls) => this.playerControls.set({ id, controls }),
+        mountControls: (host, handle) => {
+          const entry = this.playerControls()
+          return entry ? this.mountControls(entry, host, handle) : null
+        },
       },
     }
   }

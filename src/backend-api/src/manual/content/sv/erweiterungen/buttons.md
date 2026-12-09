@@ -94,6 +94,7 @@ En dubbelknapp behöver **båda** stiften. Så länge bara ett är valt läser b
 | **Upprepa alla/ett/av** | växlar vid varje tryck: först **alla** (albumet eller spellistan börjar om från början i slutet), sedan **ett** (spåret spelas om och om igen), sedan **av** (ingen upprepning). Med nästa album börjar uppspelningen åter utan upprepning |
 | **Byt utgång** | växlar till nästa utgång: boxens ljudkort och parkopplade Bluetooth-enheter i tur och ordning |
 | **(OLED) Visa IP-adressen som QR-kod** | visar i tio sekunder en QR-kod med boxens IP-adress på [OLED-displayen](oled.md) (inget annat). Mobilen skannar den och öppnar boxen i webbläsaren; utan tillägget händer ingenting |
+| **(Handy-Stream) Handy koppeln** | gör boxen synlig för en mobil som vill paras via Bluetooth och säger „Bluetooth är redo“ ([Mobilströmning](handy-stream.md)); utan tillägget händer ingenting |
 | **Växla OLED-visning (Full / Mix / Kompakt)** | växlar vid varje tryck visningen under uppspelning på [OLED-displayen](oled.md) till nästa: först **Full**, sedan **Mix**, sedan **Kompakt**, sedan åter **Full**. Bytet gäller tills OLED-inställningarna sparas nästa gång; utan tillägget händer ingenting |
 | **Stopp** | avslutar uppspelningen |
 | **Stäng av boxen** | stänger av boxen |

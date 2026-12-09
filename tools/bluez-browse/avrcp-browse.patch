@@ -1,0 +1,23 @@
+--- a/profiles/audio/avrcp.c	2025-04-01 13:52:58.000000000 +0000
++++ b/profiles/audio/avrcp.c	2026-12-08 19:15:19.839242106 +0000
+@@ -3046,7 +3046,8 @@
+ static void set_browsed_player(struct avrcp *session,
+ 					struct avrcp_player *player)
+ {
+-	if (!player || !player->id || player->browsed)
++	/* PATCH: Android uses player id 0 - browse it too */
++	if (!player || player->browsed)
+ 		return;
+ 
+ 	if (media_player_get_browsable(player->user_data))
+@@ -3766,6 +3767,10 @@
+ 	if (!session->controller->player)
+ 		create_ct_player(session, 0);
+ 
++	/* PATCH: the player took an id from the list: browse it now */
++	if (session->controller->player)
++		set_browsed_player(session, session->controller->player);
++
+ 	return FALSE;
+ }
+ 

@@ -13,7 +13,7 @@ const TWIN_KINDS = ['short_a', 'short_b', 'short_ab', 'long_a', 'long_b', 'long_
 const PARTS = { short_a: 'ShortA', short_b: 'ShortB', short_ab: 'ShortAB', long_a: 'LongA', long_b: 'LongB', long_ab: 'LongAB' }
 
 // what a press can do (the names the settings store)
-const ACTIONS = ['none', 'toggle', 'album', 'next', 'prev', 'replay', 'volUp', 'volDown', 'ffwd', 'rewind', 'shuffle', 'repeat', 'output', 'address', 'screen', 'stop', 'shutdown']
+const ACTIONS = ['none', 'toggle', 'album', 'next', 'prev', 'replay', 'volUp', 'volDown', 'ffwd', 'rewind', 'shuffle', 'repeat', 'output', 'address', 'screen', 'phone', 'stop', 'shutdown']
 
 const isPin = (v) => Number.isInteger(v) && v >= 2 && v <= 27
 const action = (v) => (ACTIONS.includes(v) ? v : 'none')

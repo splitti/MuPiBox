@@ -6,7 +6,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 const { BUTTONS, TWINS, ACTIONS } = require('../inputs.js')
 
-const VERSION = '1.8.4'
+const VERSION = '1.9.0'
 
 const ACTION_LABELS = {
   none: 'Keine Aktion',
@@ -24,6 +24,7 @@ const ACTION_LABELS = {
   output: 'Ausgabe wechseln',
   address: '(OLED) IP-Adresse als QR-Code anzeigen',
   screen: 'OLED-Anzeige wechseln (Voll / Mix / Kompakt)',
+  phone: '(Handy-Stream) Handy koppeln',
   stop: 'Stopp',
   shutdown: 'Box ausschalten',
 }

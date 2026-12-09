@@ -94,6 +94,7 @@ Ein Doppeltaster braucht **beide** Pins. Solange nur einer gewählt ist, liest d
 | **Repeat all/one/off** | schaltet bei jedem Druck weiter: erst **all** (das Album oder die Playlist beginnt am Ende von vorn), dann **one** (der Titel wird immer wieder gespielt), dann **off** (keine Wiederholung). Mit dem nächsten Album beginnt die Wiedergabe wieder ohne Wiederholung |
 | **Ausgabe wechseln** | schaltet zur nächsten Ausgabe: Soundkarten der Box und gekoppelte Bluetooth-Geräte der Reihe nach |
 | **(OLED) IP-Adresse als QR-Code anzeigen** | zeigt zehn Sekunden lang einen QR-Code mit der IP-Adresse der Box auf dem [OLED-Display](oled.md) (sonst nichts). Das Handy scannt ihn und öffnet die Box im Browser; ohne die Erweiterung passiert nichts |
+| **(Handy-Stream) Handy koppeln** | macht die Box für ein Handy sichtbar, das sich per Bluetooth koppeln will, und sagt „Bluetooth ist bereit“ ([Handy-Stream](handy-stream.md)); ohne die Erweiterung passiert nichts |
 | **OLED-Anzeige wechseln (Voll / Mix / Kompakt)** | wechselt bei jedem Druck die Anzeige beim Spielen auf dem [OLED-Display](oled.md) zur nächsten: erst **Voll**, dann **Mix**, dann **Kompakt**, dann wieder **Voll**. Der Wechsel gilt bis zum nächsten Speichern der OLED-Einstellungen; ohne die Erweiterung passiert nichts |
 | **Stopp** | beendet die Wiedergabe |
 | **Box ausschalten** | fährt die Box herunter |

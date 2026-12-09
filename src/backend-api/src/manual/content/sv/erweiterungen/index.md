@@ -7,6 +7,7 @@ Sedan MuPiBox 5.1 går det att installera **tillägg** i efterhand: extrafunktio
 | [Installera och hantera](installieren.md) | Katalog, installera, slå på och av, ta bort, egna filer |
 | [Buttons & GPIO Input](buttons.md) | Knappar på GPIO-stiften styr boxen: kort och långt tryck, dubbelknapp |
 | [USB-CD-enhet](cd-laufwerk.md) | Spela ljud-cd-skivor från en USB-enhet |
+| [Mobilströmning](handy-stream.md) | para en mobil via Bluetooth och lyssna på dess musik i boxen, med en egen flik på displayen |
 | [Media-Control](media-control.md) | en rund kontroll ersätter knapparna i spelaren: volym, spår, spolning med låsning, tre utseenden |
 | [Klockan i sidhuvudet](uhrzeit.md) | klockan överst på displayen, digital eller analog |
 | [Väder](wetter.md) | vädret på en ort som mätare på displayen |
