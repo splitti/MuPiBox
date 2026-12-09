@@ -1,5 +1,6 @@
 /**
- * The picture embedded in an audio file (the cover of that very track): ID3v2 (MP3, versions 2.2 to 2.4) and FLAC.
+ * The picture embedded in an audio file (the cover of that very track): ID3v2 (MP3, versions 2.2 to 2.4), FLAC and Ogg (Opus, Vorbis:
+ * a METADATA_BLOCK_PICTURE comment).
  * Only the head of the file is read (`read(start, end)`, e.g. an HTTP range request to the NAS), never the audio.
  * A front cover (picture type 3) is preferred, else the first picture.
  */
@@ -107,6 +108,23 @@ async function readId3(read: Reader): Promise<{ picture?: EmbeddedPicture; tagEn
   return { picture: parseId3(tag, version), tagEnd }
 }
 
+// The picture block of FLAC (also what an Ogg comment METADATA_BLOCK_PICTURE holds, in base64): type, MIME, description, size, depth, data.
+function parseFlacPicture(block: Buffer): { type: number; picture: EmbeddedPicture } | undefined {
+  try {
+    const type = block.readUInt32BE(0)
+    const mimeLength = block.readUInt32BE(4)
+    const mime = block.toString('latin1', 8, 8 + mimeLength)
+    let q = 8 + mimeLength
+    q += 4 + block.readUInt32BE(q) // description
+    q += 16 // width, height, depth, colours
+    const dataLength = block.readUInt32BE(q)
+    const data = block.subarray(q + 4, q + 4 + dataLength)
+    return data.length > 16 ? { type, picture: { data: Buffer.from(data), mime: mimeOf(mime, data) } } : undefined
+  } catch {
+    return undefined
+  }
+}
+
 async function readFlac(read: Reader, offset: number): Promise<EmbeddedPicture | undefined> {
   const marker = await read(offset, offset + 3)
   if (marker.toString('latin1') !== 'fLaC') return undefined
@@ -119,19 +137,10 @@ async function readFlac(read: Reader, offset: number): Promise<EmbeddedPicture |
     const type = header[0] & 0x7f
     const length = (header[1] << 16) | (header[2] << 8) | header[3]
     if (type === 6 && length > 32 && length <= MAX_TAG_BYTES) {
-      const block = await read(p + 4, p + 4 + length - 1)
-      const pictureType = block.readUInt32BE(0)
-      const mimeLength = block.readUInt32BE(4)
-      const mime = block.toString('latin1', 8, 8 + mimeLength)
-      let q = 8 + mimeLength
-      q += 4 + block.readUInt32BE(q) // description
-      q += 16 // width, height, depth, colours
-      const dataLength = block.readUInt32BE(q)
-      const data = block.subarray(q + 4, q + 4 + dataLength)
-      if (data.length > 16) {
-        const picture = { data: Buffer.from(data), mime: mimeOf(mime, data) }
-        if (pictureType === 3) return picture
-        first ??= picture
+      const found = parseFlacPicture(await read(p + 4, p + 4 + length - 1))
+      if (found) {
+        if (found.type === 3) return found.picture
+        first ??= found.picture
       }
     }
     p += 4 + length
@@ -140,9 +149,77 @@ async function readFlac(read: Reader, offset: number): Promise<EmbeddedPicture |
   return first
 }
 
+// Ogg (Opus, Vorbis): the second packet of the stream is the comment header ("OpusTags" or "vorbis"), its comments are "KEY=value"; a
+// picture is METADATA_BLOCK_PICTURE=<base64 of a FLAC picture block>. A picture makes the packet longer than a page (at most 65025 bytes), so
+// the pages are read one after the other until the packet is whole.
+const MAX_OGG_PAGES = 400
+
+async function readOgg(read: Reader): Promise<EmbeddedPicture | undefined> {
+  let offset = 0
+  let packetNumber = 0
+  let packet: Buffer[] = []
+  let size = 0
+  let comments: Buffer | undefined
+  for (let pages = 0; pages < MAX_OGG_PAGES && !comments; pages++) {
+    const head = await read(offset, offset + 26)
+    if (head.length < 27 || head.toString('latin1', 0, 4) !== 'OggS') return undefined
+    const segments = head[26]
+    const table = await read(offset + 27, offset + 27 + segments - 1)
+    if (table.length < segments) return undefined
+    const bodyLength = table.reduce((sum, n) => sum + n, 0)
+    const body = bodyLength > 0 ? await read(offset + 27 + segments, offset + 27 + segments + bodyLength - 1) : Buffer.alloc(0)
+    if (body.length < bodyLength) return undefined
+    let at = 0
+    for (let i = 0; i < segments; i++) {
+      const length = table[i]
+      packet.push(body.subarray(at, at + length))
+      size += length
+      at += length
+      if (size > MAX_TAG_BYTES) return undefined
+      // (a lacing value under 255 ends the packet)
+      if (length < 255) {
+        if (packetNumber === 1) comments = Buffer.concat(packet)
+        packetNumber++
+        packet = []
+        size = 0
+        if (comments) break
+      }
+    }
+    offset += 27 + segments + bodyLength
+  }
+  if (!comments) return undefined
+  let p: number
+  if (comments.toString('latin1', 0, 8) === 'OpusTags') p = 8
+  else if (comments[0] === 3 && comments.toString('latin1', 1, 7) === 'vorbis') p = 7
+  else return undefined
+  try {
+    p += 4 + comments.readUInt32LE(p) // vendor
+    const count = comments.readUInt32LE(p)
+    p += 4
+    let first: EmbeddedPicture | undefined
+    for (let i = 0; i < count && p + 4 <= comments.length; i++) {
+      const length = comments.readUInt32LE(p)
+      p += 4
+      if (p + length > comments.length) break
+      const comment = comments.toString('utf8', p, p + length)
+      p += length
+      if (!/^METADATA_BLOCK_PICTURE=/i.test(comment)) continue
+      const found = parseFlacPicture(Buffer.from(comment.slice('METADATA_BLOCK_PICTURE='.length), 'base64'))
+      if (!found) continue
+      if (found.type === 3) return found.picture
+      first ??= found.picture
+    }
+    return first
+  } catch {
+    return undefined
+  }
+}
+
 export async function readEmbeddedPicture(read: Reader): Promise<EmbeddedPicture | undefined> {
   const id3 = await readId3(read)
   if (id3.picture) return id3.picture
   // FLAC, possibly behind an ID3 tag
-  return await readFlac(read, id3.tagEnd)
+  const flac = await readFlac(read, id3.tagEnd)
+  if (flac) return flac
+  return await readOgg(read)
 }

@@ -23,7 +23,7 @@ export interface LocalLibraryDeps {
 }
 
 // What the box plays (as nasAudioExtensions / the player's localAudioPattern) and the pictures it takes as covers
-export const AUDIO_EXTENSIONS = ['.mp3', '.flac', '.wav', '.wma', '.ogg', '.m4a']
+export const AUDIO_EXTENSIONS = ['.mp3', '.flac', '.wav', '.wma', '.ogg', '.opus', '.m4a']
 const IMAGE_EXTENSIONS = ['.jpg', '.jpeg', '.jfif', '.png', '.webp']
 // Kept free on the SD card (as for the NAS downloads): the box needs room for its logs, caches and updates
 const RESERVE_BYTES = 512 * 1024 * 1024

@@ -3516,7 +3516,7 @@ function playMe() {
   }
 }
 
-const localAudioPattern = /\.(mp3|flac|wav|wma|ogg|m4a)$/i
+const localAudioPattern = /\.(mp3|flac|wav|wma|ogg|opus|m4a)$/i
 
 function listLocalAudioFiles(dir) {
   return fs

@@ -5802,7 +5802,7 @@ function nasSettings(config: MupiboxConfig | undefined): NasConfig | undefined {
 const nasLocalRoot = '/home/dietpi/MuPiBox/media/NAS'
 const nasDownloadMarker = '.mupibox-nas-download'
 
-const nasAudioExtensions = ['.mp3', '.flac', '.wav', '.wma', '.ogg', '.m4a']
+const nasAudioExtensions = ['.mp3', '.flac', '.wav', '.wma', '.ogg', '.opus', '.m4a']
 
 // The share of an SMB NAS is mounted by nas_smb.sh and read by a helper process next to server.js (nas/smb.ts).
 const nasSmb = smbSystem(path.join(serverDir, 'nas-smb-helper.js'))
@@ -7543,6 +7543,7 @@ const nasContentTypes: Record<string, string> = {
   '.wav': 'audio/wav',
   '.wma': 'audio/x-ms-wma',
   '.ogg': 'audio/ogg',
+  '.opus': 'audio/ogg',
   '.m4a': 'audio/mp4',
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
@@ -8724,7 +8725,7 @@ async function trackCover(file: string, seen?: { none?: boolean }): Promise<stri
   const colon = file.indexOf(':')
   const type = file.slice(0, colon)
   const filePath = file.slice(colon + 1)
-  if (!/\.(mp3|flac)$/i.test(filePath)) return undefined // the formats embedded-cover.ts reads
+  if (!/\.(mp3|flac|opus|ogg)$/i.test(filePath)) return undefined // the formats embedded-cover.ts reads
   let seed: string
   let read: (start: number, end: number) => Promise<Buffer>
   if (type === 'nas') {
@@ -8803,7 +8804,7 @@ let embeddedCoverRunning = false
 // The first MP3 / FLAC of a folder (the order the player plays it in), for its picture: { track: null } when there is none.
 function coverTrackFacts(files: NasFileEntry[]): { track: string | null; trackV?: string } {
   const first = files
-    .filter((f) => !f.isdir && /\.(mp3|flac)$/i.test(f.name))
+    .filter((f) => !f.isdir && /\.(mp3|flac|opus|ogg)$/i.test(f.name))
     .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }))[0]
   if (!first) return { track: null }
   const version = first.version ?? (first.additional?.size !== undefined ? String(first.additional.size) : undefined)
