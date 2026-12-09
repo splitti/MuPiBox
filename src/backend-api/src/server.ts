@@ -81,6 +81,7 @@ import { registerAudioOutputRoutes, startAudioWatch } from './audio-output'
 import { episodeKey, MAX_KEEP, type OfflineEpisode, PodcastOffline } from './podcast-offline'
 import { setFeedHeadReader } from './podcast-search'
 import { EpisodeState, episodeStateSettings } from './episode-state'
+import { FeedPoller } from './feed-poll'
 import { checkFeedsAtStart } from './feed-start-check'
 import { HEARD_KEY, HeardStore, heardSettings } from './heard'
 import { feedItems, listOf, locateIn, neighbourOf, type Located, type PodcastEntry } from './episode-neighbour'
@@ -643,6 +644,12 @@ async function readBodyCapped(response: Response, maxBytes: number): Promise<Buf
   return Buffer.concat(chunks)
 }
 
+/** What a feed's server said about the copy it sent (ETag, Last-Modified): sent back, it answers "not modified" */
+interface FeedValidators {
+  etag?: string
+  lastModified?: string
+}
+
 class RemoteFetchError extends Error {
   constructor(
     message: string,
@@ -670,11 +677,11 @@ const guardedLookupFor = (lanAllowed: boolean): net.LookupFunction => (hostname,
 
 // A GET as fetch() does it, but over a connection made with guardedLookupFor; redirects are not followed (the caller
 // checks every hop). No Accept-Encoding: the body comes as it is.
-function fetchPinned(url: URL, signal: AbortSignal, lanAllowed = false): Promise<Response> {
+function fetchPinned(url: URL, signal: AbortSignal, lanAllowed = false, extraHeaders: Record<string, string> = {}): Promise<Response> {
   return new Promise((resolve, reject) => {
     // (taken from the module when called, as https.request: the tests' stand-in for a feed server (nock) is seen)
     const request = url.protocol === 'https:' ? https.request : http.request
-    const req = request(url, { method: 'GET', lookup: guardedLookupFor(lanAllowed), signal, headers: { 'user-agent': 'MuPiBox', accept: '*/*' } }, (res) => {
+    const req = request(url, { method: 'GET', lookup: guardedLookupFor(lanAllowed), signal, headers: { 'user-agent': 'MuPiBox', accept: '*/*', ...extraHeaders } }, (res) => {
       const headers = new Headers()
       for (const [name, value] of Object.entries(res.headers)) {
         if (value !== undefined) headers.set(name, Array.isArray(value) ? value.join(', ') : value)
@@ -705,9 +712,20 @@ function fetchPinned(url: URL, signal: AbortSignal, lanAllowed = false): Promise
 // checked after DNS resolution, and the body is capped while it streams in.
 async function fetchRemote(
   raw: string,
-  opts: { maxBytes: number; timeoutMs: number; contentType?: RegExp },
-): Promise<{ body: Buffer; contentType: string }> {
-  const response = await openRemote(raw, AbortSignal.timeout(opts.timeoutMs))
+  opts: { maxBytes: number; timeoutMs: number; contentType?: RegExp; validators?: FeedValidators },
+): Promise<{ body: Buffer; contentType: string; notModified?: boolean; validators?: FeedValidators }> {
+  // (a conditional request: the server answers 304 without the body when nothing changed - a podcast feed is up to
+  // several MB and changes every few days)
+  const conditional: Record<string, string> = {}
+  if (opts.validators?.etag) conditional['if-none-match'] = opts.validators.etag
+  if (opts.validators?.lastModified) conditional['if-modified-since'] = opts.validators.lastModified
+  const response = await openRemote(raw, AbortSignal.timeout(opts.timeoutMs), conditional)
+  if (response.status === 304) return { body: Buffer.alloc(0), contentType: '', notModified: true }
+  const validators: FeedValidators = {}
+  const etag = response.headers.get('etag')
+  const lastModified = response.headers.get('last-modified')
+  if (etag) validators.etag = etag
+  if (lastModified) validators.lastModified = lastModified
   const contentType = response.headers.get('content-type') ?? ''
   if (opts.contentType && contentType && !opts.contentType.test(contentType)) {
     await response.body?.cancel()
@@ -719,7 +737,7 @@ async function fetchRemote(
     throw new RemoteFetchError(`response advertises ${advertised} bytes, cap is ${opts.maxBytes}`, 413)
   }
   try {
-    return { body: await readBodyCapped(response, opts.maxBytes), contentType }
+    return { body: await readBodyCapped(response, opts.maxBytes), contentType, validators }
   } catch (error) {
     throw new RemoteFetchError(String(error), 413)
   }
@@ -727,7 +745,7 @@ async function fetchRemote(
 
 // The checked GET of fetchRemote without reading the body: the answer (2xx) of the last hop, for a caller that
 // streams it (the podcast downloads, see podcast-offline.ts)
-async function openRemote(raw: string, signal: AbortSignal): Promise<Response> {
+async function openRemote(raw: string, signal: AbortSignal, extraHeaders: Record<string, string> = {}): Promise<Response> {
   let current = raw
   for (let hop = 0; hop <= 5; hop++) {
     const checked = checkRemoteUrl(current)
@@ -740,7 +758,9 @@ async function openRemote(raw: string, signal: AbortSignal): Promise<Response> {
     if (addresses.length === 0 || addresses.some((a) => (lanAllowed ? neverFetched(a.address) : isPrivateHost(a.address)))) {
       throw new RemoteFetchError(`${hostname} resolves to a private / loopback address`, 403)
     }
-    const response = await fetchPinned(checked.url, signal, lanAllowed)
+    const response = await fetchPinned(checked.url, signal, lanAllowed, extraHeaders)
+    // (only when asked conditionally: "not modified" is the answer then, not a redirect)
+    if (response.status === 304 && Object.keys(extraHeaders).length > 0) return response
     if (response.status >= 300 && response.status < 400) {
       const location = response.headers.get('location')
       await response.body?.cancel()
@@ -971,6 +991,9 @@ const rssRefreshIntervalMs = 15 * 60 * 1000
 const rssDueWaitMs = 3000
 const rssLastRefresh = new Map<string, number>()
 const rssRefreshing = new Set<string>()
+// What the server of a feed said about the copy kept (by cache key): sent with the next fetch, see fetchRemote. Kept
+// in memory only - the first fetch after a start is a whole one.
+const rssValidators = new Map<string, FeedValidators>()
 
 /** A minimal, well-formed empty feed, used as a last-resort fallback so a single
  * unreachable podcast never breaks the whole category listing (the frontend
@@ -1069,12 +1092,23 @@ async function refreshRssCacheNow(rssUrl: string, cacheKey: string): Promise<any
 
   // A show of ARD Sounds ("ard:<id>", see ard-sounds.ts): its episodes from the ARD, in the shape of a feed
   let feed: any
+  let fetchedValidators: FeedValidators | undefined
   if (isArdFeed(rssUrl)) {
     feed = await ardFeed(rssUrl)
   } else {
-    // Checked on every hop and capped while streaming (this path had no URL check at all, see fetchRemote)
-    const xml = (await fetchRemote(rssUrl, { maxBytes: RSS_MAX_BYTES, timeoutMs: rssRefreshTimeoutMs })).body.toString('utf8')
+    // Checked on every hop and capped while streaming (this path had no URL check at all, see fetchRemote).
+    // Asked conditionally (ETag / Last-Modified of the last answer) when the copy kept is whole: "not modified" costs
+    // next to nothing, the feed is up to several MB.
+    const keptWhole = previousFeed?._slim === RSS_SLIM_VERSION && !rssCoverFileMissing(extractRssText(previousFeed?.rss?.channel?.image?.url))
+    const got = await fetchRemote(rssUrl, { maxBytes: RSS_MAX_BYTES, timeoutMs: rssRefreshTimeoutMs, validators: keptWhole ? rssValidators.get(cacheKey) : undefined })
+    if (got.notModified && previousFeed) return previousFeed
+    fetchedValidators = got.validators
+    const xml = got.body.toString('utf8')
     feed = parseRssFeedFast(xml) ?? parseRssFull(xml)
+  }
+  const keepValidators = () => {
+    if (fetchedValidators?.etag || fetchedValidators?.lastModified) rssValidators.set(cacheKey, fetchedValidators)
+    else rssValidators.delete(cacheKey)
   }
 
   const hasNewEpisode = latestEpisodeFingerprint(feed) !== latestEpisodeFingerprint(previousFeed)
@@ -1088,6 +1122,7 @@ async function refreshRssCacheNow(rssUrl: string, cacheKey: string): Promise<any
   const itemsChanged = previousFeed ? JSON.stringify(feed?.rss?.channel?.item ?? null) !== JSON.stringify(previousFeed?.rss?.channel?.item ?? null) : true
   if (previousFeed && !hasNewEpisode && !coverMissing && previousIsSlim && !itemsChanged) {
     // Nothing changed and the cached cover file is still there - keep serving as-is.
+    keepValidators()
     return previousFeed
   }
 
@@ -1102,6 +1137,7 @@ async function refreshRssCacheNow(rssUrl: string, cacheKey: string): Promise<any
 
   await mkdir(rssCacheDataDir, { recursive: true })
   await writeRssCacheFile(cacheFile, feed)
+  keepValidators()
   void warmRssEpisodeCovers(feed, 12)
 
   if (remoteCoverUrl) {
@@ -1125,18 +1161,23 @@ async function refreshRssCacheNow(rssUrl: string, cacheKey: string): Promise<any
 // newest one is not older than the copy kept; one that fails is tried again, five attempts within three minutes
 // (feed-start-check.ts). So the list and the pictures of the newest episodes are ready before somebody opens a podcast,
 // also when the first fetch right after the start fails (the network is often not stable yet).
+// The podcasts of every user's library
+async function libraryFeeds(): Promise<string[]> {
+  const libraries = (await allLibraries().catch(() => null)) ?? [await readFile(dataFile, 'utf8').then((d) => JSON.parse(d) as unknown[], () => [])]
+  return (libraries.flat() as { type?: string; id?: unknown }[]).filter((e) => e?.type === 'rss' && typeof e.id === 'string').map((e) => e.id as string)
+}
+const cachedFeedOf = async (feed: string): Promise<unknown> => JSON.parse(await readFile(rssCacheFilePath(rssCacheKeyFor(feed)), 'utf8'))
+const refreshFeedNow = (feed: string): Promise<unknown> => {
+  const key = rssCacheKeyFor(feed)
+  rssLastRefresh.set(key, Date.now())
+  return refreshRssCache(feed, key)
+}
+
 async function warmConfiguredPodcasts(): Promise<void> {
   await checkFeedsAtStart({
-    feeds: async () => {
-      const libraries = (await allLibraries().catch(() => null)) ?? [await readFile(dataFile, 'utf8').then((d) => JSON.parse(d) as unknown[], () => [])]
-      return (libraries.flat() as { type?: string; id?: unknown }[]).filter((e) => e?.type === 'rss' && typeof e.id === 'string').map((e) => e.id as string)
-    },
-    cached: async (feed) => JSON.parse(await readFile(rssCacheFilePath(rssCacheKeyFor(feed)), 'utf8')),
-    refresh: (feed) => {
-      const key = rssCacheKeyFor(feed)
-      rssLastRefresh.set(key, Date.now())
-      return refreshRssCache(feed, key)
-    },
+    feeds: libraryFeeds,
+    cached: cachedFeedOf,
+    refresh: refreshFeedNow,
     current: (_feed, now) => void warmRssEpisodeCovers(now, 12),
     wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
     now: () => performance.now(),
@@ -1145,6 +1186,27 @@ async function warmConfiguredPodcasts(): Promise<void> {
   }).catch((error) => console.error(`${new Date().toLocaleString()}: [MuPiBox-Server] podcast check at start: ${error}`))
 }
 setTimeout(() => void warmConfiguredPodcasts(), 60 * 1000).unref()
+
+// While the box runs: every podcast of the library is fetched again every 15 minutes (feed-poll.ts), so that a new episode is
+// on the box - in the lists of the display and, for a podcast kept on the SD card, downloaded - a few minutes after it came
+// out. The turn of each feed is kept there; the timer only looks every five minutes who is due.
+const feedPoller = new FeedPoller({
+  feeds: libraryFeeds,
+  offline: boxOffline,
+  fetchedWithin: (feed, ms) => Date.now() - (rssLastRefresh.get(rssCacheKeyFor(feed)) ?? 0) < ms,
+  // (an ARD show is asked at the ARD's interface, no validators: every fetch is a whole one)
+  cheap: (feed) => !isArdFeed(feed) && rssValidators.has(rssCacheKeyFor(feed)),
+  cached: cachedFeedOf,
+  refresh: refreshFeedNow,
+  changed: (feeds) => {
+    console.log(`${new Date().toLocaleString()}: [MuPiBox-Server] podcast fetch: something new at ${feeds.length} podcast(s)`)
+    // (the episodes kept on the SD card: the new one is fetched now, not at the next hourly round)
+    setTimeout(() => void podcastOffline.syncAll().catch(() => undefined), 20_000).unref()
+  },
+  now: () => performance.now(),
+  error: (line) => console.error(`${new Date().toLocaleString()}: [MuPiBox-Server] ${line}`),
+})
+setInterval(() => void feedPoller.round().catch(() => undefined), 5 * 60 * 1000).unref()
 
 // --------------------------------------------
 // Podcast episodes on the SD card (podcast-offline.ts)
@@ -2144,6 +2206,7 @@ async function removeRssPictures(removed: unknown): Promise<void> {
   // refresh interval - the kept feed still points at the pictures deleted here)
   const cacheKey = rssCacheKeyFor(entry.id)
   rssLastRefresh.delete(cacheKey)
+  rssValidators.delete(cacheKey)
   let gone = 0
   let thumbNames: Set<string> | undefined
   for (const file of await rssPictureFiles(entry.id)) {

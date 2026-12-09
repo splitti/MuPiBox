@@ -54,6 +54,13 @@ export function newestEpisodeMs(feed: unknown): number | null {
   return newest
 }
 
+/** What tells two copies of a feed apart for the box: the number of episodes and the newest one (title, date) */
+export function feedSignature(feed: unknown): string {
+  const items = itemsOf(feed)
+  const first = items[0]
+  return `${items.length}|${textOf(first?.title)}|${textOf(first?.pubDate)}`
+}
+
 /** Is the feed just fetched good to be the one of the box: with episodes, and not older than the copy kept before? */
 export function feedCheck(before: unknown | null, now: unknown): { ok: true } | { ok: false; why: string } {
   if (itemsOf(now).length === 0) return { ok: false, why: 'no episodes in the answer' }
