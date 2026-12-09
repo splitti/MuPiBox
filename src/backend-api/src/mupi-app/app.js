@@ -18070,6 +18070,10 @@ function extFormHtml(e, fields, cards = false) {
         // to date by extFormMount
         return `<div class="field ext-status" data-ext-dep=""><label>${esc(it.label)}</label><dl class="ext-status-rows" data-xstatus="${index}" aria-live="polite"></dl>${help}</div>`
       }
+      if (it.type === 'checklist') {
+        // plain lines with a checkbox at the left (hostApi 23): filled in and kept up to date by extFormMount
+        return `<div class="field ext-checklist"><label>${esc(it.label)}</label><div class="ext-checks" data-xchecklist="${index}" aria-live="polite"></div>${help}</div>`
+      }
       if (it.type === 'preview') {
         // a picture of the fields before it (hostApi 20): the extension's own page in a frame beside them. It closes the column of those
         // fields (opened by the first of them, see `wrapOpen`); extFormMount tells it the settings.
@@ -18177,7 +18181,7 @@ function extFormHtml(e, fields, cards = false) {
       return `${begin}${wrapOpen}${html}${cardMode && add ? closeCard() : ''}${add}`
     })
     .join('') + closeCard()
-  const hasText = fields.some((it) => !it.saveBeside && type(it) !== 'boolean' && type(it) !== 'gpio' && !it.choices && it.type !== 'lookup' && it.type !== 'roster' && it.type !== 'heading' && it.type !== 'status' && it.type !== 'action' && it.type !== 'list' && it.type !== 'preview' && it.type !== 'form')
+  const hasText = fields.some((it) => !it.saveBeside && type(it) !== 'boolean' && type(it) !== 'gpio' && !it.choices && it.type !== 'lookup' && it.type !== 'roster' && it.type !== 'heading' && it.type !== 'status' && it.type !== 'action' && it.type !== 'list' && it.type !== 'checklist' && it.type !== 'preview' && it.type !== 'form')
   return { form, hasText }
 }
 
@@ -18693,6 +18697,91 @@ function extFormMount(sheet, e, fields, saved, redraw) {
       keep()
     })
   }
+  // (a checklist, hostApi 23: lines with a checkbox at the left. The route `state` answers { title?, rows: [{ id, label, sub?, checked }] }; drawn
+  // now, again every few seconds while the card is on the page and after a button of the page. A tick goes to `post` as { id, checked }.)
+  fields.forEach((item, index) => {
+    if (item.type !== 'checklist') return
+    const box = sheet.querySelector(`[data-xchecklist="${index}"]`)
+    if (!box) return
+    let timer = 0
+    let busy = false
+    let shown = null
+    const draw = async () => {
+      if (!box.isConnected) return clearInterval(timer)
+      const r = await api(item.state, { timeoutMs: 8000 })
+      if (!box.isConnected) return clearInterval(timer)
+      // (a tick is on its way: the lines stay as they are until it is done)
+      if (busy) return
+      const rows = r.ok && Array.isArray(r.body?.rows) ? r.body.rows.slice(0, 300) : null
+      const title = r.ok && typeof r.body?.title === 'string' ? r.body.title.slice(0, 200) : ''
+      // (nothing changed: the lines are not drawn again - the scroll position and a box in use stay)
+      const sig = JSON.stringify([rows, title])
+      if (sig === shown) return
+      shown = sig
+      const top = box.scrollTop
+      box.textContent = ''
+      if (!rows) {
+        const none = document.createElement('p')
+        none.className = 'help'
+        none.textContent = tr('Die Liste konnte nicht geladen werden.')
+        box.append(none)
+        return
+      }
+      if (title) {
+        const head = document.createElement('p')
+        head.className = 'ext-checks-title'
+        head.textContent = title
+        box.append(head)
+      }
+      if (rows.length === 0) {
+        const empty = document.createElement('p')
+        empty.className = 'help'
+        empty.textContent = tr(item.empty ?? 'Hier ist noch nichts.')
+        box.append(empty)
+        return
+      }
+      const list = document.createElement('div')
+      list.className = 'ext-checks-rows'
+      for (const row of rows) {
+        const line = document.createElement('label')
+        line.className = 'ext-check-row'
+        const input = document.createElement('input')
+        input.type = 'checkbox'
+        input.checked = row.checked === true
+        const text = document.createElement('span')
+        text.className = 'ext-check-text'
+        // (a text of the extension - a title of a video, say - is shown as it is)
+        text.translate = false
+        const name = document.createElement('b')
+        name.textContent = String(row.label ?? '').slice(0, 200)
+        text.append(name)
+        if (row.sub) {
+          const sub = document.createElement('small')
+          sub.textContent = String(row.sub).slice(0, 200)
+          text.append(sub)
+        }
+        input.onchange = async () => {
+          busy = true
+          input.disabled = true
+          const done = await api(item.post, { method: 'POST', body: { id: String(row.id), checked: input.checked }, timeoutMs: 15000 })
+          busy = false
+          if (!done.ok || done.body?.ok === false) toast(typeof done.body?.message === 'string' ? tr(done.body.message.slice(0, 120)) : tr('Hat nicht geklappt'), 'info')
+          shown = null
+          draw()
+        }
+        line.append(input, text)
+        list.append(line)
+      }
+      box.append(list)
+      box.scrollTop = top
+    }
+    draw()
+    timer = setInterval(draw, 2500)
+    sheet.addEventListener('xlist-refresh', () => {
+      shown = null
+      draw()
+    })
+  })
   // (a status: the route of the extension answers { rows: [{ label, value, tone }] }; drawn now and again every few seconds for as
   // long as the card is on the page)
   fields.forEach((item, index) => {
@@ -18733,6 +18822,8 @@ function extFormMount(sheet, e, fields, saved, redraw) {
             const said = typeof done.body?.message === 'string' ? tr(done.body.message.slice(0, 120)) : ''
             toast(said || tr(done.ok ? 'Erledigt' : 'Hat nicht geklappt'), done.ok ? 'ok' : 'info')
             draw()
+            // (a list or a checklist of the page may show what the button changed)
+            sheet.dispatchEvent(new Event('xlist-refresh'))
           }
           dd.append(button)
         }
@@ -18802,6 +18893,8 @@ function extFormMount(sheet, e, fields, saved, redraw) {
       button.disabled = false
       const said = typeof r.body?.message === 'string' ? tr(r.body.message.slice(0, 120)) : ''
       toast(said || tr(r.ok ? 'Erledigt' : 'Hat nicht geklappt'), r.ok ? 'ok' : 'info')
+      // (a list or a checklist of the page may show what the button changed)
+      sheet.dispatchEvent(new Event('xlist-refresh'))
     }
   })
   // (a form, hostApi 17: the dialog the extension describes opens on a tap)

@@ -460,6 +460,22 @@ describe('GPIO pins the user chooses, and a page of its own (hostApi 5)', () => 
   })
 })
 
+describe('a checklist (hostApi 23)', () => {
+  const manifest = (items: unknown[], hostApi = 23) => base({ id: 'xy', hostApi, settings: { t: { type: 'string' } }, ui: { title: 'T', items } })
+  const list = { type: 'checklist', label: 'Titel', state: '/api/ext/xy/rows', post: '/api/ext/xy/tick', empty: 'Nichts da.' }
+  it('a checklist names a route that tells the lines and one that takes a tick', () => {
+    assert.strictEqual(checkManifest(manifest([list, { key: 't', label: 'T' }]), files()), null)
+    assert.match(String(checkManifest(manifest([list], 22), files())), /checklist needs hostApi 23/)
+    assert.match(String(checkManifest(manifest([{ ...list, state: undefined }]), files())), /checklist address/)
+    assert.match(String(checkManifest(manifest([{ ...list, post: undefined }]), files())), /checklist address/)
+    assert.match(String(checkManifest(manifest([{ ...list, post: '/api/ext/other/tick' }]), files())), /checklist address/)
+    assert.match(String(checkManifest(manifest([{ ...list, state: '/api/ext/xy/../rows' }]), files())), /checklist address/)
+    assert.match(String(checkManifest(manifest([{ ...list, empty: '' }]), files())), /checklist text/)
+    assert.ok(checkManifest(manifest([{ ...list, key: 't' }]), files()), 'no setting')
+    assert.ok(checkManifest(manifest([{ ...list, choices: [] }]), files()))
+  })
+})
+
 describe('a status block (hostApi 6)', () => {
   const manifest = (items: unknown[], hostApi = 6) => base({ id: 'xy', hostApi, settings: { t: { type: 'string' } }, ui: { title: 'T', items } })
   it('a status block names a route of the extension that tells what to show', () => {
