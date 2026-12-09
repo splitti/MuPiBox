@@ -4772,7 +4772,7 @@ function openNfcSheet(media, { back = null, image = '' } = {}) {
 // A dialog an extension describes (hostApi 17, ui item `form`): the route `form` answers
 //   { ok, message?, title, fields: [{ key, label, type: 'text' | 'select' | 'combo' | 'number', value, options?, optionsBy?, keep?, help?, required?, maxLength? }],
 //     image?: { url, label, picker: { target, title, query } }, rows?: { label, columns: [{ key, label, readonly? }], items: [{ ... }] },
-//     links?: [{ label, get }], submit }
+//     links?: [{ label, get }], submit, enter? }
 // `options` of a select are [{ value, label }], of a combo plain texts (a text field that suggests them - an existing folder, or a new
 // name); `optionsBy: { key, map: { <value of that field>: [...] } }` takes them from another field's value. The user's entries go to
 // the item's `post` as { values, rows, image }; it answers { ok, message }. A link asks its `get` for a new description (the
@@ -4873,6 +4873,14 @@ async function openExtForm(item, state = null, box = null) {
         }
         input.addEventListener('input', sync)
         input.addEventListener('change', sync)
+        // (`enter: true` in the description: Enter in a text field is a tap on the button - a search, say)
+        if (desc.enter === true && input.tagName === 'INPUT') {
+          input.addEventListener('keydown', (event) => {
+            if (event.key !== 'Enter' || event.isComposing || event.shiftKey || event.ctrlKey || event.altKey || event.metaKey) return
+            event.preventDefault()
+            sheet.querySelector('#xf-ok')?.click()
+          })
+        }
         input.addEventListener('xf-mark', mark)
         mark()
       }
@@ -18718,7 +18726,19 @@ function extFormMount(sheet, e, fields, saved, redraw) {
       const sig = JSON.stringify([rows, title])
       if (sig === shown) return
       shown = sig
-      const top = box.scrollTop
+      // (the same lines, only ticks or the title changed: the boxes are set where they are - no jump of the list or of the page)
+      const lines = [...box.querySelectorAll('.ext-check-row')]
+      if (rows && lines.length === rows.length && lines.every((line, i) => line.dataset.id === String(rows[i].id))) {
+        const head = box.querySelector('.ext-checks-title')
+        if (head) head.textContent = title
+        lines.forEach((line, i) => {
+          const input = line.querySelector('input')
+          input.checked = rows[i].checked === true
+          input.disabled = false
+        })
+        return
+      }
+      const keep = box.querySelector('.ext-checks-rows')?.scrollTop ?? 0
       box.textContent = ''
       if (!rows) {
         const none = document.createElement('p')
@@ -18745,6 +18765,7 @@ function extFormMount(sheet, e, fields, saved, redraw) {
       for (const row of rows) {
         const line = document.createElement('label')
         line.className = 'ext-check-row'
+        line.dataset.id = String(row.id)
         const input = document.createElement('input')
         input.type = 'checkbox'
         input.checked = row.checked === true
@@ -18773,7 +18794,7 @@ function extFormMount(sheet, e, fields, saved, redraw) {
         list.append(line)
       }
       box.append(list)
-      box.scrollTop = top
+      list.scrollTop = keep
     }
     draw()
     timer = setInterval(draw, 2500)
