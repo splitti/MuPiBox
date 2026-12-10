@@ -58,7 +58,9 @@ exports.activate = (host) => {
   const covers = new Map() // "artist|album" -> the picture's address ('' when there is none): asked once per album
   let position = { ms: -1, duration: 0, at: 0 }
   let volume = -1 // the volume of the box (percent), -1: not known yet
-  let phoneWasPlaying = null // did the phone play at the last pass (null: not known yet)
+  // did the phone play at the last pass (null: not known yet - after a start of the server the first pass only looks; false: no phone,
+  // so one that connects playing is a start)
+  let phoneWasPlaying = null
   let boxWasPlaying = null // did the box's own player play at the last look (null: not known yet)
   let loopbackId = null // the module this part loaded (never one of PulseAudio's own)
   let boxName = ''
@@ -67,8 +69,12 @@ exports.activate = (host) => {
   let ticking = null // the pass that is running (a second ask gets the same one)
   let stopped = false // the extension is switched off: no pass any more (a timer that is still waiting must not load a loopback again)
 
+  // (a box without an adapter, or a bluetoothd that does not answer - bluetoothctl then waits until its time is up: asked again only
+  // after a minute, not at every look of the display)
+  let boxNameTriedAt = -Infinity
   const adapterName = async () => {
-    if (boxName) return boxName
+    if (boxName || clock() - boxNameTriedAt < 60000) return boxName
+    boxNameTriedAt = clock()
     const shown = await run('bluetoothctl', ['show'])
     boxName = /^\s*Alias:\s*(.+?)\s*$/m.exec(shown.stdout)?.[1] ?? ''
     return boxName
@@ -84,7 +90,7 @@ exports.activate = (host) => {
   // The loop from the phone to the speaker: PulseAudio's module-bluetooth-policy makes one on its own; only when there is none,
   // this part loads one (and removes it when the phone goes).
   const ensureLoopback = async (source) => {
-    if (loopbackId !== null) return
+    if (loopbackId !== null || stopped) return
     const modules = await pactl('list', 'short', 'modules')
     if (!modules.ok || logic.hasLoopback(modules.stdout, source.name)) return
     const loaded = await pactl('load-module', 'module-loopback', `source=${source.name}`, 'latency_msec=150')
@@ -186,7 +192,18 @@ exports.activate = (host) => {
   // The picture of the album: a phone sends none over Bluetooth, so the box asks the internet once for each album (setting "coverLookup"),
   // the sources of `coverOrder` one after the other (covers.js; the manual page handy-stream-cover.md). The answer is not waited for: the
   // picture comes with a later pass.
-  const resolveName = deps.resolve ?? (async (name) => (await dns.lookup(name, { all: true })).map((found) => found.address))
+  // (at most 3 s: a resolver that does not answer must not hold up the lookup - the name then counts as not public)
+  const resolveName =
+    deps.resolve ??
+    (async (name) => {
+      let timer
+      const late = new Promise((_resolve, reject) => (timer = setTimeout(() => reject(new Error('dns timeout')), 3000)))
+      try {
+        return (await Promise.race([dns.lookup(name, { all: true }), late])).map((found) => found.address)
+      } finally {
+        clearTimeout(timer)
+      }
+    })
   const finder = coverlib.createCoverFinder({
     request: (url, options) => request(url, options),
     clock,
@@ -250,7 +267,7 @@ exports.activate = (host) => {
         view = { connected: false, mac: '', name: '', playing: false, status: '', title: '', artist: '', album: '', source: '' }
         position = { ms: -1, duration: 0, at: 0 }
         boxWasPlaying = null
-        phoneWasPlaying = null
+        phoneWasPlaying = false
         phoneVolume = -1
         makeupKept = { id: -1, percent: 100 }
         transportKept = { mac: '', path: '' }
@@ -271,7 +288,7 @@ exports.activate = (host) => {
       await syncVolumes()
       const playing = logic.isPhonePlaying(source, now.status)
       // (not compared with `view`: the quick look of /now updates that in between, and the start would go unseen)
-      const started = playing && phoneWasPlaying !== true
+      const started = playing && phoneWasPlaying === false
       phoneWasPlaying = playing
       lookupCover(now)
       position = { ms: now.position, duration: now.duration, at: clock() }
@@ -447,22 +464,30 @@ exports.activate = (host) => {
   }
 
   // The box answers "just works" (no screen, no keys) and trusts whatever pairs with it, so that it connects by itself next time.
+  // (answers once bluetoothctl runs - or could not be started: a missing program is an 'error' event after the call, not an exception)
   const startPairing = () => {
     if (pairing) {
-      // (asked again: the time begins anew)
+      // (asked again: the time begins anew - also after a device paired a moment ago and the window was about to close)
       clearTimeout(pairing.timer)
       pairing.until = clock() + config.pairMinutes * 60000
       pairing.timer = setTimeout(stopPairing, config.pairMinutes * 60000)
-      return true
+      pairing.timer.unref?.()
+      return pairing.started
     }
     let proc
     try {
       proc = start('bluetoothctl', [], { stdio: ['pipe', 'pipe', 'ignore'] })
     } catch (err) {
       log.warn(`[phone] bluetoothctl: ${String(err?.message ?? err)}`)
-      return false
+      return Promise.resolve(false)
     }
+    let answer
+    const started = new Promise((resolve) => (answer = resolve))
+    proc.on('spawn', () => answer(true))
+    // (a stand-in without the event - the tests - counts as started)
+    setTimeout(() => answer(true), 1500).unref?.()
     proc.on('error', (err) => {
+      answer(false)
       log.warn(`[phone] bluetoothctl: ${String(err?.message ?? err)}`)
       if (pairing?.proc === proc) stopPairing()
     })
@@ -485,23 +510,45 @@ exports.activate = (host) => {
         const paired = /Device ((?:[0-9A-F]{2}:){5}[0-9A-F]{2}) Paired: yes/i.exec(line)?.[1]
         if (paired) {
           log.info(`[phone] ${paired} paired`)
-          proc.stdin.write(`trust ${paired}\n`)
-          // (a moment for the phone to finish before the box goes invisible again)
-          setTimeout(stopPairing, 6000).unref?.()
+          void acceptPaired(proc, paired)
+          // (a moment for the phone to finish before the box goes invisible again: the timer of the window, so that a new tap on
+          // "Handy koppeln" opens it for the whole time again)
+          if (pairing?.proc === proc) {
+            clearTimeout(pairing.timer)
+            pairing.until = Math.min(pairing.until, clock() + 6000)
+            pairing.timer = setTimeout(stopPairing, 6000)
+            pairing.timer.unref?.()
+          }
+        } else if (/Authorize service|Request authorization/i.test(line) && logic.isInputServiceRequest(line)) {
+          // (a keyboard or a mouse: it would type into the display - not allowed)
+          proc.stdin.write('no\n')
         } else if (/Confirm passkey|Request confirmation|Authorize service|Request authorization/i.test(line)) {
           proc.stdin.write('yes\n')
         }
       }
     })
     const ms = config.pairMinutes * 60000
-    pairing = { until: clock() + ms, proc, timer: setTimeout(stopPairing, ms) }
+    pairing = { until: clock() + ms, proc, timer: setTimeout(stopPairing, ms), started }
     pairing.timer.unref?.()
     // (a phone lists "DietPi" otherwise: the name of the box in its settings is the one the user knows)
     const shown = logic.visibleName(host.config?.()?.mupibox?.host)
     if (shown) boxName = shown
     proc.stdin.write(`power on\n${shown ? `system-alias ${shown}\n` : ''}agent NoInputNoOutput\ndefault-agent\npairable on\ndiscoverable on\n`)
     log.info(`[phone] pairing open for ${config.pairMinutes} min`)
-    return true
+    return started
+  }
+  // A device that paired is trusted (it connects by itself next time) - unless it is an input device (a keyboard, a mouse): one in
+  // reach of the box while the window is open must not type into the display. That one is removed again.
+  const acceptPaired = async (proc, mac) => {
+    const info = await run('bluetoothctl', ['info', mac])
+    const say = (line) => {
+      if (pairing?.proc === proc) proc.stdin.write(`${line}\n`)
+      else void run('bluetoothctl', line.split(' '))
+    }
+    if (logic.isInputDevice(info.stdout)) {
+      log.warn(`[phone] ${mac} is an input device: not trusted, removed`)
+      say(`remove ${mac}`)
+    } else say(`trust ${mac}`)
   }
 
   // ---- the routes -----------------------------------------------------------------------------------------------------------------
@@ -554,8 +601,8 @@ exports.activate = (host) => {
   host.route(
     'post',
     '/pair',
-    (_req, res) => {
-      const ok = startPairing()
+    async (_req, res) => {
+      const ok = await startPairing()
       res.json(ok ? { ok: true, message: `Die Box ist ${config.pairMinutes} Minuten sichtbar. Auf dem Handy in den Bluetooth-Einstellungen die Box wählen.` } : { ok: false, message: 'Bluetooth lässt sich nicht öffnen' })
     },
     { session: true },
@@ -566,9 +613,9 @@ exports.activate = (host) => {
     // (the box's web server proxies to 8201: never from there, whatever header it sets)
     return ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(from) && !req.headers['x-forwarded-for'] && req.socket?.localPort !== 8201
   }
-  host.route('post', '/pairbox', (req, res) => {
+  host.route('post', '/pairbox', async (req, res) => {
     if (!fromTheBox(req)) return res.status(403).json({ ok: false })
-    const ok = startPairing()
+    const ok = await startPairing()
     if (ok) void host.say?.(logic.readyText(host.config?.()?.mupibox?.ttsLanguage))
     res.json({ ok })
   })
@@ -643,7 +690,15 @@ exports.activate = (host) => {
   })
 
   // ---- start and end --------------------------------------------------------------------------------------------------------------
-  void tick()
+  // The host does not call stop() (switching the extension off restarts the server): what a run before may have left is put right
+  // here - a loop from the phone turned up for its slider goes back to 100 %, and a pairing window cut off by the restart is closed
+  // (BlueZ keeps "pairable" without a time limit).
+  const tidy = (async () => {
+    const listed = await pactl('list', 'sink-inputs')
+    if (listed.ok) for (const id of logic.loopbackInputs(listed.stdout)) await pactl('set-sink-input-volume', String(id), '100%')
+    await run('bluetoothctl', ['pairable', 'off'])
+  })().catch(() => undefined)
+  void tidy.then(() => tick())
   const timer = setInterval(() => void tick(), TICK_MS)
   timer.unref?.()
 
@@ -654,6 +709,7 @@ exports.activate = (host) => {
     stop: async () => {
       stopped = true
       clearInterval(timer)
+      await ticking
       stopPairing()
       if (makeupKept.id >= 0) await pactl('set-sink-input-volume', String(makeupKept.id), '100%')
       await unloadLoopback()

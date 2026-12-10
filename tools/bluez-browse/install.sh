@@ -22,6 +22,8 @@ trap 'rm -rf "${WORK}"' EXIT
 DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends build-essential pkg-config libglib2.0-dev libdbus-1-dev libudev-dev libreadline-dev libical-dev
 cd "${WORK}"
 curl -fsSL -o bluez.tar.xz https://www.kernel.org/pub/linux/bluetooth/bluez-5.82.tar.xz
+# (the sum kernel.org publishes for this file, sha256sums.asc: a changed or broken download is not built)
+echo "0739fa608a837967ee6d5572b43fb89946a938d1c6c26127158aaefd743a790b  bluez.tar.xz" | sha256sum -c --quiet -
 tar xf bluez.tar.xz
 cd bluez-5.82
 patch -p1 <"${HERE}/avrcp-browse.patch"

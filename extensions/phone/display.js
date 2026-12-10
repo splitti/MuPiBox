@@ -162,12 +162,15 @@ export function activate(api) {
     placeholder.style.cssText = 'width:100%;height:100%;display:flex;align-items:center;justify-content:center'
     placeholder.innerHTML = PHONE_GLYPH
     cover.append(picture, placeholder)
+    // (a picture that does not load - no internet, gone - stays the phone symbol: `draw` runs every second and would show the broken one again)
+    let failed = ''
     picture.addEventListener('error', () => {
+      failed = picture.getAttribute('src') ?? ''
       picture.style.display = 'none'
       placeholder.style.display = 'flex'
     })
     return () => {
-      const has = !!state.cover
+      const has = !!state.cover && state.cover !== failed
       if (has && picture.getAttribute('src') !== state.cover) picture.src = state.cover
       picture.style.display = has ? '' : 'none'
       placeholder.style.display = has ? 'none' : 'flex'

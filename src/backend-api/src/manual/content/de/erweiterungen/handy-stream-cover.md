@@ -300,7 +300,7 @@ zu. Darum prüft die Erweiterung strenger als bei den eingebauten Quellen (`buil
   enthalten.
 - **Die Adresse wird bei jeder Frage geprüft.** Die Erweiterung fragt den Namensdienst, wohin der Name zeigt, und fragt **nicht**, wenn
   auch nur eine der Adressen zu dieser Box, einem Gerät im Heimnetz oder einem besonderen Bereich gehört (10.x, 127.x, 169.254.x, 172.16–31.x,
-  192.168.x, 100.64–127.x, fe80::, fc00::/7). So kann ein Name, der später ins Heimnetz zeigt, den Router oder ein NAS nicht abfragen.
+  192.168.x, 100.64–127.x, fe80::, fc00::/7). Zeigt ein Name erst zwischen dieser Prüfung und der Verbindung ins Heimnetz, scheitert die Verbindung an https: Ein Router oder NAS hat kein Zertifikat für diesen Namen, eine Frage geht dort nicht hin.
 - **Keine Weiterleitung.** Antwortet der Server mit einem Verweis auf eine andere Adresse, bricht die Frage ab: Die andere Adresse wäre nicht
   geprüft.
 - **Nur Bilder vom angegebenen Server**, mit `https://` (`allow`, siehe Abschnitt 2). `img.example.de` lässt `img.example.de.boese.example` und

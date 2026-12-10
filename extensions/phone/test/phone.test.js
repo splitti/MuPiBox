@@ -87,7 +87,7 @@ function setup({ sources = '', status = 's "playing"', player = { currentPlayer:
     else if (key === 'pactl list sink-inputs') out = state.sinkInputs ?? ''
     else if (cmd === 'pactl' && args[0] === 'set-sink-input-volume') (state.inputVolumes ??= []).push(`${args[1]}=${args[2]}`)
     else if (cmd === 'pactl' && args[0] === 'load-module') out = '31\n'
-    else if (cmd === 'bluetoothctl' && args[0] === 'info') out = 'Alias: Pixel\nConnected: yes\n'
+    else if (cmd === 'bluetoothctl' && args[0] === 'info') out = state.info?.[args[1]] ?? 'Alias: Pixel\nConnected: yes\n'
     else if (cmd === 'bluetoothctl' && args[0] === 'show') out = 'Controller 2C\n\tAlias: mupibox\n'
     else if (cmd === 'busctl' && args.includes('Status') && args.includes('Shuffle') && args.includes('get-property')) out = state.modes === undefined ? '' : `${state.status}
 u ${state.position ?? 1000}
@@ -124,6 +124,7 @@ ${state.modes}`
     proc.stdin = { write: (t) => (proc.written += t), end() {} }
     proc.stdout = new EventEmitter()
     proc.kill = () => proc.emit('exit')
+    setImmediate(() => proc.emit('spawn'))
     procs.push(proc)
     return proc
   }
@@ -157,7 +158,10 @@ test('nothing connected: no tab, no loop', async () => {
 })
 
 test('a phone appears: connected, named, a loop is loaded, the box pauses when it plays', async () => {
-  const t = setup({ sources: SOURCES, player: { currentPlayer: 'mplayer', playing: true } })
+  // (it comes after the start of the server: one that was there already only counts from the second pass on)
+  const t = setup({ player: { currentPlayer: 'mplayer', playing: true } })
+  await t.part.tick()
+  t.state.sources = SOURCES
   await t.part.tick()
   const { out } = await t.call('get /now')
   assert.equal(out.connected, true)
@@ -226,6 +230,7 @@ test('pairing: opens with a no-input agent, trusts the new device, closes again'
   assert.equal(logic.visibleName('x; rm'), null)
   assert.equal((await t.call('get /now')).out.pairing, true)
   proc.stdout.emit('data', '\x1b[0;94m[CHG]\x1b[0m Device 11:22:33:44:55:66 Paired: yes\n')
+  await new Promise((resolve) => setTimeout(resolve, 10))
   assert.match(proc.written, /trust 11:22:33:44:55:66/)
   proc.stdout.emit('data', '[agent] Confirm passkey 123456 (yes/no): ')
   proc.stdout.emit('data', '\n')
@@ -352,8 +357,9 @@ test('while a page is open, box and phone volume follow each other - not otherwi
 
 test('the loopback is turned up by what the phone turns the sound down', async () => {
   assert.equal(logic.makeupPercent(100), 100)
-  assert.equal(logic.makeupPercent(56), 179)
-  assert.equal(logic.makeupPercent(20), 300)
+  assert.equal(logic.makeupPercent(56), 150)
+  assert.equal(logic.makeupPercent(70), 143)
+  assert.equal(logic.makeupPercent(20), 150)
   assert.equal(logic.makeupPercent(-1), 100)
   const text = ['Sink Input #7', '	media.name = "Loopback from Other"', 'Sink Input #10', '	media.name = "Loopback from Pixel"', 'Sink Input #11', '	media.name = "mplayer"'].join(String.fromCharCode(10))
   assert.equal(logic.loopbackInput(text, 'Pixel'), 10)
@@ -363,7 +369,7 @@ test('the loopback is turned up by what the phone turns the sound down', async (
   const t = setup({ sources: SOURCES })
   Object.assign(t.state, { tree, phoneVolume: logic.transportValue(56), now: 1000, sinkInputs: 'Sink Input #10' + String.fromCharCode(10) + '	media.name = "Loopback from Pixel"' })
   await t.part.tick()
-  assert.deepEqual(t.state.inputVolumes, ['10=179%'])
+  assert.deepEqual(t.state.inputVolumes, ['10=150%'])
   // nothing changes: nothing is set again
   t.state.now = 3000
   await t.part.tick()
@@ -853,14 +859,14 @@ test('the finder asks an own source: only a public address, no redirect, the pic
   const finder = covers.createCoverFinder({ request, extra: () => [source], resolve: async (name) => (looked.push(name), ['93.184.216.34']) })
   assert.equal(await finder.find({ artist: 'radioWissen' }, ['custom1']), 'https://img.example-br.de/a.jpg')
   assert.equal(asked[0][0], 'https://api.example-br.de/search?q=radioWissen')
-  assert.equal(asked[0][1].redirect, 'error')
+  assert.equal(asked[0][1].redirect, 'manual')
   assert.deepEqual(looked, ['api.example-br.de'])
   // the name leads into the home network: nothing is asked
   asked.length = 0
   const inside = covers.createCoverFinder({ request, extra: () => [source], resolve: async () => ['192.168.1.10'] })
-  assert.equal(await inside.find({ artist: 'radioWissen' }, ['custom1']), null)
+  assert.equal(await inside.find({ artist: 'radioWissen' }, ['custom1']), '')
   const mixed = covers.createCoverFinder({ request, extra: () => [source], resolve: async () => ['93.184.216.34', '10.0.0.5'] })
-  assert.equal(await mixed.find({ artist: 'radioWissen' }, ['custom1']), null)
+  assert.equal(await mixed.find({ artist: 'radioWissen' }, ['custom1']), '')
   const none = covers.createCoverFinder({ request, extra: () => [source], resolve: async () => [] })
   assert.equal(await none.find({ artist: 'radioWissen' }, ['custom1']), null)
   assert.deepEqual(asked, [])
@@ -994,4 +1000,114 @@ test('review: a cover that could not be asked for (offline) is not asked for at 
   }
   assert.equal(asked(), 1)
   await t.part.stop()
+})
+
+// ---- review -----------------------------------------------------------------------------------------------------------------------
+
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+test('review: a keyboard that pairs is removed, not trusted, and its input service is refused', async () => {
+  const t = setup()
+  t.state.info = { '22:33:44:55:66:77': ['Name: Keys', '\tIcon: input-keyboard', '\tUUID: Human Interface Device... (00001124-0000-1000-8000-00805f9b34fb)'].join(String.fromCharCode(10)) }
+  await t.call('post /pair')
+  const proc = t.procs[0]
+  proc.stdout.emit('data', `[agent] Authorize service 00001124-0000-1000-8000-00805f9b34fb (yes/no): ${String.fromCharCode(10)}`)
+  assert.ok(proc.written.endsWith(`no${String.fromCharCode(10)}`))
+  proc.stdout.emit('data', `[CHG] Device 22:33:44:55:66:77 Paired: yes${String.fromCharCode(10)}`)
+  await wait(10)
+  assert.match(proc.written, /remove 22:33:44:55:66:77/)
+  assert.doesNotMatch(proc.written, /trust 22:33/)
+  assert.equal(logic.isInputDevice(`Icon: phone${String.fromCharCode(10)}UUID: Audio Source (0000110a-0000-1000-8000-00805f9b34fb)`), false)
+  assert.equal(logic.isInputDevice('\tIcon: input-mouse'), true)
+  await t.part.stop()
+})
+
+test('review: a new tap on pairing after a device paired keeps the window open', async () => {
+  const t = setup()
+  t.state.now = 1000
+  await t.call('post /pair')
+  const proc = t.procs[0]
+  proc.stdout.emit('data', `[CHG] Device 11:22:33:44:55:66 Paired: yes${String.fromCharCode(10)}`)
+  assert.ok((await t.call('get /now')).out.pairingLeft <= 6)
+  await t.call('post /pair')
+  assert.equal(t.procs.length, 1)
+  assert.equal((await t.call('get /now')).out.pairingLeft, 120)
+  await t.part.stop()
+})
+
+test('review: pairing that cannot start says so', async () => {
+  const t = setup()
+  await t.part.stop()
+  const routes = {}
+  const broken = () => {
+    const proc = new EventEmitter()
+    proc.stdin = { write() {}, end() {}, on() {} }
+    proc.stdout = new EventEmitter()
+    proc.kill = () => {}
+    setImmediate(() => proc.emit('error', new Error('spawn bluetoothctl ENOENT')))
+    return proc
+  }
+  const part = api.activate({ ...t.host, deps: { ...t.host.deps, spawn: broken }, route: (m, p, h) => (routes[`${m} ${p}`] = h) })
+  let out
+  await routes['post /pair']({ body: {}, query: {}, headers: {}, socket: {} }, { json: (v) => (out = v) })
+  assert.equal(out.ok, false)
+  await part.stop()
+})
+
+test('review: a start of the server turns loops left up back to 100 % and closes pairing; a phone already playing does not pause the box', async () => {
+  const t = setup({ sources: SOURCES, player: { currentPlayer: 'mplayer', playing: true } })
+  await t.part.stop()
+  t.state.sinkInputs = ['Sink Input #12', '\tmedia.name = "Loopback from Pixel"'].join(String.fromCharCode(10))
+  t.state.inputVolumes = []
+  t.fetched.length = 0
+  const calls = []
+  const exec = (cmd, args, o, done) => {
+    calls.push([cmd, ...args])
+    t.host.deps.execFile(cmd, args, o, done)
+  }
+  const part = api.activate({ ...t.host, deps: { ...t.host.deps, execFile: exec }, route: () => undefined })
+  await wait(30)
+  await part.tick()
+  assert.equal(t.state.inputVolumes[0], '12=100%')
+  assert.ok(calls.some((c) => c[0] === 'bluetoothctl' && c[1] === 'pairable' && c[2] === 'off'))
+  assert.ok(!t.fetched.some((u) => u.includes('/pause')), 'the first pass after a start only looks')
+  await part.stop()
+})
+
+test('review: a phone that connects while it plays pauses the box', async () => {
+  const t = setup({ player: { currentPlayer: 'mplayer', playing: true } })
+  await t.part.tick()
+  t.state.sources = SOURCES
+  await t.part.tick()
+  assert.ok(t.fetched.some((u) => u.includes('/pause')))
+  await t.part.stop()
+})
+
+test('review: no adapter - bluetoothctl show is asked once a minute, not at every look', async () => {
+  const t = setup()
+  t.state.now = 1000
+  const shows = () => t.calls.filter((c) => c[0] === 'bluetoothctl' && c[1] === 'show').length
+  await t.call('get /now')
+  const first = shows()
+  t.state.now = 2000
+  await t.call('get /now')
+  assert.equal(shows(), first)
+  await t.part.stop()
+})
+
+test('review: old IPv4-compatible and documentation addresses are not public; a redirect of an own source is its answer', async () => {
+  assert.equal(covers.isPublicAddress('::7f00:1'), false)
+  assert.equal(covers.isPublicAddress('::127.0.0.1'), false)
+  assert.equal(covers.isPublicAddress('2001:db8::1'), false)
+  assert.equal(covers.isPublicAddress('2a00:1450:4001::200e'), true)
+  const source = covers.buildCustom(ROW).source
+  const finder = covers.createCoverFinder({ request: async () => ({ ok: false, status: 301 }), extra: () => [source], resolve: async () => ['93.184.216.34'] })
+  assert.equal(await finder.find({ artist: 'radioWissen' }, ['custom1']), '')
+})
+
+test('review: a short name is not found inside a long one (ARD: "either")', () => {
+  const step = { items: 'list', image: 'img', name: 'title', names: ['artist'], match: 'either', allow: /^https:\/\/x\.de\// }
+  const json = { list: [{ title: 'Die Sendung mit dem Kind', img: 'https://x.de/1.jpg' }] }
+  assert.equal(covers.pickCover(step, json, { artist: 'Kind' }), '')
+  assert.equal(covers.pickCover(step, json, { artist: 'Die Sendung mit dem Kind - Folge 3' }), 'https://x.de/1.jpg')
 })

@@ -236,6 +236,30 @@ function transportValue(percent) {
   return Math.round((Math.min(100, Math.max(0, percent)) * 127) / 100)
 }
 
+/** Every "Loopback from ..." input (a start of the extension sets them back to 100 %: a run before may have left one turned up). */
+function loopbackInputs(text) {
+  const ids = []
+  for (const block of String(text ?? '').split('Sink Input #').slice(1)) {
+    if (/media\.name = "Loopback from /.test(block)) {
+      const id = Number(/^\d+/.exec(block)?.[0])
+      if (Number.isInteger(id)) ids.push(id)
+    }
+  }
+  return ids
+}
+
+// (Bluetooth input devices: a keyboard, a mouse, a game pad - HID and HID over GATT; such a device would type into the display)
+const INPUT_SERVICE = /\b0000(1124|1812)-0000-1000-8000-00805f9b34fb\b|Human Interface Device/i
+/** `bluetoothctl info` of a device that just paired: is it an input device (not a phone)? Such a one is not trusted but removed. */
+function isInputDevice(infoText) {
+  const text = String(infoText ?? '')
+  return /^\s*Icon:\s*input-/m.test(text) || INPUT_SERVICE.test(text)
+}
+/** A line of the agent that asks to allow a service of an input device (answered "no"). */
+function isInputServiceRequest(line) {
+  return INPUT_SERVICE.test(String(line ?? ''))
+}
+
 /** The number of the loopback's sink input in `pactl list sink-inputs` ("Loopback from <device>"), null when there is none. */
 function loopbackInput(text, deviceName) {
   for (const block of String(text ?? '').split('Sink Input #').slice(1)) {
@@ -250,9 +274,12 @@ function loopbackInput(text, deviceName) {
  * cubed (measured, Pixel 9 Pro: -3 dB at 87 %, -14 dB at 56 %, -39 dB at 24 %), PulseAudio's percent is cubed too, so 100 / slider
  * undoes it. Then only the box's volume decides how loud it is. Limited (the quiet end of the slider is mostly noise).
  */
+// (at most 150 % - about +10 dB: the phone's slider is read every 2 s at most when no page of the tab is open, and a child who turns
+// the phone up from a low setting would get the whole make-up on full sound until then - at 300 % that was +28 dB, clipped)
+const MAKEUP_MAX = 150
 function makeupPercent(phonePercent) {
   if (!(phonePercent > 0)) return 100
-  return Math.min(300, Math.max(100, Math.round(10000 / phonePercent)))
+  return Math.min(MAKEUP_MAX, Math.max(100, Math.round(10000 / phonePercent)))
 }
 
 /** Whether `pactl list short modules` already has a loopback that takes `sourceName` (PulseAudio's own policy module makes one). */
@@ -359,6 +386,10 @@ module.exports = {
   nextShuffle,
   volumeSync,
   loopbackInput,
+  loopbackInputs,
+  isInputDevice,
+  isInputServiceRequest,
+  MAKEUP_MAX,
   makeupPercent,
   nextRepeat,
   parsePosition,

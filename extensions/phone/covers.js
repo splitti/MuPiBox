@@ -209,7 +209,8 @@ function pickCover(step, json, track) {
     if (!name) continue
     const hit =
       step.match === 'either'
-        ? wanted.some((w) => w.includes(name) || name.includes(w))
+        ? // (one in the other only from six letters on: a short artist would be found in the title of any programme)
+          wanted.some((w) => w === name || (Math.min(w.length, name.length) >= 6 && (w.includes(name) || name.includes(w))))
         : step.match === 'part'
           ? wanted.some((w) => w === name || (name.length >= 6 && w.includes(name)))
           : wanted.includes(name)
@@ -256,6 +257,8 @@ function isPublicAddress(address) {
   if (!text.includes(':')) return false
   const first = Number.parseInt(text.split(':')[0] || '0', 16)
   if (text === '::' || text === '::1' || text.startsWith('::ffff:')) return false
+  // (::/8 - also the old IPv4-compatible ::a.b.c.d - and the range of the documentation)
+  if (first === 0 || text.startsWith('2001:db8:')) return false
   // (unique local, link local, site local, multicast; 6to4 and NAT64 carry an IPv4 address inside, which is not looked at here)
   if ((first & 0xfe00) === 0xfc00 || (first & 0xffc0) === 0xfe80 || (first & 0xffc0) === 0xfec0 || (first & 0xff00) === 0xff00) return false
   if (first === 0x2002 || text.startsWith('64:ff9b:')) return false
@@ -354,15 +357,18 @@ function createCoverFinder({ request, clock = Date.now, trace = () => {}, extra 
     if (step.cacheHours && kept && clock() - kept.at < step.cacheHours * 3600000) return { json: kept.json, cached: true, url }
     if (step.custom && resolve) {
       const found = await resolve(new URL(url).hostname)
-      if (!found.length || !found.every(isPublicAddress)) return { url, status: 'a name that does not lead to a public address' }
+      // (no address: the name service did not answer - perhaps no internet, asked again later; an address that is not public is a setting
+      // that does not fit - "answered", not asked again every 30 s)
+      if (!found.length) return { url, status: 'the name has no address' }
+      if (!found.every(isPublicAddress)) return { url, status: 'a name that does not lead to a public address', answered: true }
     }
     trace(`${step.method ?? 'GET'} ${url}${body ? ` ${JSON.stringify(body.variables ?? body)}` : ''}`)
     const response = await request(url, {
       method: step.method ?? 'GET',
       headers: { 'user-agent': 'MuPiBox', ...(step.headers ?? {}) },
       body: body ? JSON.stringify(body) : undefined,
-      // (a custom source is not led on to another address: that one would not have been checked)
-      ...(step.custom ? { redirect: 'error' } : {}),
+      // (a custom source is not led on to another address: that one would not have been checked - a 3xx is its answer, a "no")
+      ...(step.custom ? { redirect: 'manual' } : {}),
       signal: AbortSignal.timeout(8000),
     })
     // (`answered`: the server was there and said no - not a reason to ask again at once; a 5xx may be gone in a moment)

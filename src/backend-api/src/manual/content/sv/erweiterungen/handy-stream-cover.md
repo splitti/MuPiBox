@@ -300,7 +300,7 @@ Därför kontrollerar tillägget strängare än för de inbyggda källorna (`bui
   innehålla någon platshållare.
 - **Adressen kontrolleras vid varje fråga.** Tillägget frågar namntjänsten vart namnet pekar och frågar **inte** om
   så mycket som en av adresserna hör till den här boxen, en enhet i hemnätet eller ett särskilt område (10.x, 127.x, 169.254.x, 172.16–31.x,
-  192.168.x, 100.64–127.x, fe80::, fc00::/7). Så kan ett namn som senare pekar in i hemnätet inte användas för att fråga routern eller en NAS.
+  192.168.x, 100.64–127.x, fe80::, fc00::/7). Pekar ett namn in i hemnätet först mellan kontrollen och anslutningen stoppar https det: en router eller NAS har inget certifikat för namnet, så ingen fråga når fram.
 - **Ingen omdirigering.** Svarar servern med en hänvisning till en annan adress avbryts frågan: den andra adressen skulle inte vara
   kontrollerad.
 - **Bara bilder från den angivna servern**, med `https://` (`allow`, se avsnitt 2). `img.example.de` tillåter **inte** `img.example.de.ond.example` och

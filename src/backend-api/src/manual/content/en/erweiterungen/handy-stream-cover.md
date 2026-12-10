@@ -300,7 +300,7 @@ So the extension checks more strictly than for the built-in sources (`buildCusto
   contain a placeholder.
 - **The address is checked at every question.** The extension asks the name service where the name points to and does **not** ask if
   even one of the addresses belongs to this box, a device in the home network or a special range (10.x, 127.x, 169.254.x, 172.16–31.x,
-  192.168.x, 100.64–127.x, fe80::, fc00::/7). So a name that later points into the home network cannot be used to query the router or a NAS.
+  192.168.x, 100.64–127.x, fe80::, fc00::/7). If a name only points into the home network between this check and the connection, https stops it: a router or NAS has no certificate for that name, so no question reaches it.
 - **No redirect.** If the server answers with a pointer to another address, the question is aborted: the other address would not have been
   checked.
 - **Only pictures from the given server**, with `https://` (`allow`, see section 2). `img.example.de` does **not** allow `img.example.de.evil.example` and
