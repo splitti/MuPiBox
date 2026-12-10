@@ -53,7 +53,7 @@ if (!process.env.MUPIBOX_EXT_DIR && process.env.NODE_ENV !== 'test' && process.e
 // 22: a help text may link to a page of the manual of the box: `[name](/manual/?p=erweiterungen/seite.html)`, the name is translated
 //     (Handy-Stream 0.11.0: the guide to the cover sources); a `form` may have a `dep` (shown only while that switch is on)
 //     23: a `checklist` item - plain lines with a checkbox at the left, kept up to date while the card is open and sent back at every tick
-//     (YouTube-Audio 1.2.0: the videos of a playlist to choose from); a tap on a button of the page makes the lists draw themselves again
+//     (for example the entries of a list to choose from); a tap on a button of the page makes the lists draw themselves again
 export const HOST_API = 23
 // (the catalog of the MuPiBox, in its repository: what is in it is trusted - an extension can do everything on the box; while 5.1
 // is not with splitti yet, the 5.1 branch of the fork that builds it)
