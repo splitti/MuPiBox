@@ -402,6 +402,15 @@ describe('GPIO pins the user chooses, and a page of its own (hostApi 5)', () => 
     assert.ok(checkManifest(base({ id: 'xy', hostApi: 4, settings, ui: { title: 'T', items: Array.from({ length: 21 }, () => field) } }), files()), 'twenty before hostApi 5')
   })
 
+  it('a text, number or secret field may have its own button beside it (saveBeside)', () => {
+    const settings = { t: { type: 'string' }, k: { type: 'secret' }, n: { type: 'number' }, b: { type: 'boolean', default: false } }
+    const ok = (key: string, saveBeside: unknown) => checkManifest(manifest(settings, { items: [{ key, label: 'T', saveBeside }] }), files())
+    assert.strictEqual(ok('t', true), null)
+    assert.strictEqual(ok('k', true), null)
+    assert.strictEqual(ok('n', true), null)
+    assert.ok(ok('t', 'yes'), 'true or nothing')
+    assert.ok(ok('b', true), 'a switch has no button')
+  })
   it('a field that is shown only while a choice has one of its values (showIf)', () => {
     const settings = { reader: { type: 'string', default: 'a', options: ['a', 'b', 'c'] }, t: { type: 'string' } }
     const ok = (showIf: unknown) => checkManifest(manifest(settings, { items: [{ key: 't', label: 'T', showIf }, { type: 'heading', label: 'H', showIf }] }), files())
@@ -853,6 +862,6 @@ describe('the CD extension rips (hostApi 17)', () => {
   it('has the dialog, the status and the routes of its API part', () => {
     const items = cd.ui?.items ?? []
     assert.deepStrictEqual(items.filter((i) => i.type === 'form').map((i) => [i.form, i.post]), [['/api/ext/cd/ripform', '/api/ext/cd/rip']])
-    assert.deepStrictEqual(items.filter((i) => i.type === 'status').map((i) => i.state), ['/api/ext/cd/ripstatus'])
+    assert.deepStrictEqual(items.filter((i) => i.type === 'status').map((i) => i.state), ['/api/ext/cd/drivestatus', '/api/ext/cd/ripstatus'])
   })
 })

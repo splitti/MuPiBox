@@ -22,7 +22,7 @@ export type OnlineCoverStatus = 'found' | 'none' | 'rejected'
 export interface OnlineCoverEntry {
   status: OnlineCoverStatus
   file?: string // <sha1>.jpg in the cover folder
-  source?: 'itunes' | 'deezer' | 'spotify'
+  source?: 'itunes' | 'deezer' | 'spotify' | 'openlibrary'
   matchedTitle?: string
   matchedArtist?: string
   series: string
@@ -42,7 +42,7 @@ export interface OnlineCoverEntry {
 const PART_FOLDER = /^(cd|disc|disk|teil|part|seite|side|kassette|mc)\s*\d+$/i
 
 interface Candidate {
-  source: 'itunes' | 'deezer' | 'spotify'
+  source: 'itunes' | 'deezer' | 'spotify' | 'openlibrary' // (openlibrary: the cover choice in the app only)
   title: string
   artist: string
   imageUrl: string
@@ -134,11 +134,48 @@ export async function searchSpotify(q: string, limit = 10): Promise<CoverCandida
     })
 }
 
-// Where a chosen picture may be fetched from: the picture servers of iTunes, Deezer and Spotify, nothing else (the
-// address comes from the app)
-const COVER_HOSTS = /^(?:is\d+-ssl\.mzstatic\.com|(?:e-)?cdns?-images\.dzcdn\.net|i\.scdn\.co)$/
+/**
+ * Books and audiobooks at Open Library for a search term (the cover choice in the app only; no key, no sign-in). A disc number in the
+ * term ("CD 1") is no part of a book title and is left out. Only books with a cover are listed, a title once.
+ */
+export async function searchOpenLibrary(q: string, limit = 10): Promise<CoverCandidate[]> {
+  const term = q
+    .replace(/[[(]?\b(?:cd|disc|disk|skiva|cd-skiva)\s*\d+\b[\])]?/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+  if (term.length < 2) return []
+  const r = await fetch(`https://openlibrary.org/search.json?${new URLSearchParams({ q: term, limit: String(limit * 2), fields: 'title,author_name,cover_i' })}`, {
+    headers: { 'User-Agent': 'MuPiBox/5 ( https://github.com/splitti/MuPiBox )' },
+    signal: AbortSignal.timeout(8000),
+  })
+  if (!r.ok) throw new Error(`Open Library ${r.status}`)
+  const body = (await r.json()) as { docs?: Array<{ title?: string; author_name?: string[]; cover_i?: number }> }
+  const seen = new Set<string>()
+  const out: CoverCandidate[] = []
+  for (const x of body.docs ?? []) {
+    if (!x.title || !Number.isInteger(x.cover_i)) continue
+    const key = `${x.title}|${x.author_name?.[0] ?? ''}`.toLowerCase()
+    if (seen.has(key)) continue
+    seen.add(key)
+    out.push({
+      source: 'openlibrary',
+      title: String(x.title),
+      artist: String(x.author_name?.[0] ?? ''),
+      imageUrl: `https://covers.openlibrary.org/b/id/${x.cover_i}-L.jpg?default=false`,
+      thumbUrl: `https://covers.openlibrary.org/b/id/${x.cover_i}-M.jpg?default=false`,
+    })
+    if (out.length >= limit) break
+  }
+  return out
+}
 
-/** The bytes of a picture of a search result (iTunes/Deezer/Spotify only, https, no redirects, at most 2 MB). */
+// Where a chosen picture may be fetched from: the picture servers of iTunes, Deezer, Spotify and Open Library (whose covers lie at
+// the Internet Archive: covers.openlibrary.org passes on to archive.org and on to an ia<number>.us.archive.org server), nothing else
+// (the address comes from the app)
+const COVER_HOSTS = /^(?:is\d+-ssl\.mzstatic\.com|(?:e-)?cdns?-images\.dzcdn\.net|i\.scdn\.co|covers\.openlibrary\.org|archive\.org|ia\d+\.us\.archive\.org)$/
+const MAX_REDIRECTS = 3
+
+/** The bytes of a picture of a search result (those servers only, https, at most 3 redirects - each to one of them again, at most 2 MB). */
 export async function fetchCoverImage(address: string): Promise<Buffer> {
   let url: URL
   try {
@@ -146,10 +183,21 @@ export async function fetchCoverImage(address: string): Promise<Buffer> {
   } catch {
     throw new Error('bad_address')
   }
-  if (url.protocol !== 'https:' || !COVER_HOSTS.test(url.hostname) || url.username || url.password || url.port) {
-    throw new Error('bad_address')
+  const allowed = (u: URL) => u.protocol === 'https:' && COVER_HOSTS.test(u.hostname) && !u.username && !u.password && !u.port
+  if (!allowed(url)) throw new Error('bad_address')
+  let r = await fetch(url, { signal: AbortSignal.timeout(15000), redirect: 'manual' })
+  for (let hops = 0; r.status >= 300 && r.status < 400; hops++) {
+    const to = r.headers.get('location')
+    let next: URL
+    try {
+      next = new URL(to ?? '', url)
+    } catch {
+      throw new Error('bad_address')
+    }
+    if (hops >= MAX_REDIRECTS || !allowed(next)) throw new Error('bad_address')
+    url = next
+    r = await fetch(url, { signal: AbortSignal.timeout(15000), redirect: 'manual' })
   }
-  const r = await fetch(url, { signal: AbortSignal.timeout(15000), redirect: 'error' })
   const type = r.headers.get('content-type') ?? ''
   if (!r.ok || !type.startsWith('image/')) throw new Error(`download ${r.status} ${type}`)
   const data = Buffer.from(await r.arrayBuffer())

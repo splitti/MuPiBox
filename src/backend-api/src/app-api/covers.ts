@@ -7,7 +7,7 @@ import { promises as fsp } from 'node:fs'
 import * as path from 'node:path'
 import type { Request, Router } from 'express'
 import { setCoverHidden } from '../hidden-covers'
-import { type CoverCandidate, fetchCoverImage, searchDeezer, searchItunes, searchSpotify } from '../online-covers'
+import { type CoverCandidate, fetchCoverImage, searchDeezer, searchItunes, searchOpenLibrary, searchSpotify } from '../online-covers'
 import { requireCsrf, requireSession } from './middleware'
 import type { LocalLibraryDeps } from './upload'
 
@@ -193,8 +193,8 @@ function localTargetParts(target: string, local: LocalLibraryDeps): string[] | u
 
 function registerCoverChoiceRoutes(router: Router, deps: ChoiceDeps, address: (name: string) => string): void {
   /**
-   * GET /api/app/cover-search?q=<text> - albums at iTunes and Deezer with a picture, taken in turns (at most 24).
-   * The search term goes to Apple and Deezer; the app says so.
+   * GET /api/app/cover-search?q=<text> - albums at iTunes, Deezer and Spotify and books at Open Library with a picture, taken in turns
+   * (at most 36). The search term goes to those services; the app says so.
    */
   router.get('/cover-search', requireSession, async (req, res) => {
     const q = (typeof req.query.q === 'string' ? req.query.q : '').replace(/\p{Cc}/gu, ' ').trim().slice(0, 100)
@@ -202,8 +202,8 @@ function registerCoverChoiceRoutes(router: Router, deps: ChoiceDeps, address: (n
       res.status(400).json({ error: 'query_too_short' })
       return
     }
-    // (Spotify with the box's login: none without one)
-    const found = await Promise.allSettled([searchItunes(q, 12, 1000), searchDeezer(q, 12, true), searchSpotify(q, 12)])
+    // (Spotify with the box's login: none without one; Open Library for audiobooks, which the music catalogues rarely have)
+    const found = await Promise.allSettled([searchItunes(q, 12, 1000), searchDeezer(q, 12, true), searchSpotify(q, 12), searchOpenLibrary(q, 12)])
     if (found.every((f) => f.status === 'rejected')) {
       console.warn(`${new Date().toLocaleString()}: [cover-search] ${found.map((f) => String((f as PromiseRejectedResult).reason)).join(' / ')}`)
       res.status(502).json({ error: 'search_failed' })

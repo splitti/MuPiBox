@@ -34,6 +34,9 @@ const AREAS = [
   { id: 'bibliothek', title: 'Bibliothek', icon: 'lib' },
   { id: 'einstellungen', title: 'Einstellungen', icon: 'gear' },
 ]
+// (the side bar has one more entry: the extensions - their page (install, switch on and off, remove), and under it the settings pages of the installed ones; the
+// tab bar of a phone stays at five, a sixth label would not fit - there the extensions are a card of the settings page)
+const EXT_AREA = { id: 'erweiterungen', title: 'Erweiterungen', icon: 'plug' }
 
 const state = {
   schema: null,
@@ -198,6 +201,8 @@ function go(id) {
   route()
 }
 function areaOf(page) {
+  // (the page of the extensions and the pages of the installed ones: the "Erweiterungen" entry of the side bar)
+  if (page?.extId || page?.id === EXT_AREA.id) return EXT_AREA.id
   let p = page
   while (p && p.parent) p = state.pages.get(p.parent)
   return p?.id ?? page?.area ?? 'start'
@@ -360,12 +365,17 @@ function renderChrome(page) {
   $('#power-btn').addEventListener('click', openPowerSheet)
   $('#logout-btn')?.addEventListener('click', () => confirmSheet('Abmelden', 'Von der App abmelden? Danach fragt sie wieder nach dem Passwort.', logout))
 
+  // (a phone has no tab for the extensions: their pages belong to the settings there)
+  const tabArea = area === EXT_AREA.id ? 'einstellungen' : area
   $('#tabbar').innerHTML = AREAS.map(
-    (a) => `<button class="tab" data-go="${a.id}" ${a.id === area ? 'aria-current="page"' : ''}><span class="pill">${icon(a.icon, 21)}</span><span>${a.title}</span></button>`,
+    (a) => `<button class="tab" data-go="${a.id}" ${a.id === tabArea ? 'aria-current="page"' : ''}><span class="pill">${icon(a.icon, 21)}</span><span>${a.title}</span></button>`,
   ).join('')
 
-  // (the pages of the extensions stand under the groups: the page of the extension, or the extension a sub page belongs to, is marked)
-  const groups = area === 'einstellungen' ? [...state.schema.settingsGroups, ...extPages.list.map((e) => state.pages.get(e.pageId)).filter(Boolean)] : []
+  // (a main entry opens its sub entries only while it or one of them is shown: the groups under Einstellungen, the settings pages of the
+  // installed extensions under Erweiterungen; the page of the extension, or the extension a sub page belongs to, is marked)
+  const groups = area === 'einstellungen' ? state.schema.settingsGroups : []
+  const extLinks = extPages.list.map((e) => state.pages.get(e.pageId)).filter(Boolean)
+  const subLinks = (a) => (a.id === 'einstellungen' ? groups : a.id === EXT_AREA.id && area === EXT_AREA.id ? extLinks : [])
   const groupOf = (() => {
     let p = page
     while (p && p.parent && !p.parent.startsWith('g-') && p.parent !== 'einstellungen') p = state.pages.get(p.parent)
@@ -374,9 +384,9 @@ function renderChrome(page) {
   })()
   $('#sidebar').innerHTML = `
     <div class="brand-block">${LOGO}${versionBadge()}</div>
-    ${AREAS.map(
-      (a) => `<button class="side-link" data-go="${a.id}" ${a.id === area && !(area === 'einstellungen' && page.id !== 'einstellungen') ? 'aria-current="page"' : ''}>${icon(a.icon)}${a.title}</button>
-      ${a.id === 'einstellungen' ? groups.map((g) => `<button class="side-link sub" data-go="${g.id}" ${g.id === groupOf ? 'aria-current="page"' : ''}>${icon(g.icon, 18)}${esc(g.title)}</button>`).join('') : ''}`,
+    ${[...AREAS, EXT_AREA].map(
+      (a) => `<button class="side-link" data-go="${a.id}" ${a.id === area && !((a.id === 'einstellungen' || a.id === EXT_AREA.id) && page.id !== a.id) ? 'aria-current="page"' : ''}>${icon(a.icon)}${a.title}</button>
+      ${subLinks(a).map((g) => `<button class="side-link sub" data-go="${g.id}" ${g.id === groupOf ? 'aria-current="page"' : ''}>${icon(g.icon, 18)}${esc(g.title)}</button>`).join('')}`,
     ).join('')}`
   renderPageNav(page)
   for (const el of document.querySelectorAll('[data-go]')) el.onclick = () => go(el.dataset.go)
@@ -438,14 +448,14 @@ document.addEventListener('mupi-cards', () => {
 const EXT_GROUP = { id: 'g-ext', sections: [] }
 const groupNav = (g) =>
   g === EXT_GROUP
-    ? extPages.list.map((e) => e.pageId)
+    ? ['erweiterungen', ...extPages.list.map((e) => e.pageId)] // (the page of the extensions first, then the pages of the installed ones)
     : (g?.sections || []).flatMap((s) => (s.items || []).filter((i) => i.type === 'nav' && !extPages.adopted.has(i.target)).map((i) => i.target))
 // The settings group of a page: the one it belongs to, or - a page of another area - the one listing it (Spotify and
 // the NAS are pages of the library that Dienste lists too)
 function groupOf(page) {
   if (!page) return null
   // (the page of an extension: with the other extensions' pages - not its sub pages, which the list shows under it)
-  if (page.extId && page.parent === 'einstellungen') return EXT_GROUP
+  if ((page.extId && page.parent === 'einstellungen') || page.id === EXT_AREA.id) return EXT_GROUP
   if (page.parent?.startsWith('g-')) return state.pages.get(page.parent) ?? null
   return state.schema.pages.find((g) => g.id.startsWith('g-') && groupNav(g).includes(page.id)) ?? null
 }
@@ -456,7 +466,7 @@ function groupPages(page) {
   const g = groupOf(page)
   if (!g) return []
   const order = groupNav(g)
-  const listed = order.map((id) => state.pages.get(id)).filter((p) => p && (p.parent === g.id || !p.parent?.startsWith('g-')))
+  const listed = order.map((id) => state.pages.get(id)).filter((p) => p && (p.parent === g.id || g === EXT_GROUP || !p.parent?.startsWith('g-')))
   return [...listed, ...state.schema.pages.filter((p) => p.parent === g.id && !order.includes(p.id))]
 }
 
@@ -777,12 +787,14 @@ function childNav(page) {
   // the settings: a card per group (as the design; two columns on the PC)
   if (page.id === 'einstellungen') {
     return [
+      // (the extensions and their settings pages have their own entry in the side bar: here they are only for the screens without one -
+      // the phone, a small window; see .in-sidebar)
       // (on the phone, which has no side bar: the logo and the version on top of the settings)
       `<div class="card brand-card">${LOGO}${versionBadge()}</div>`,
       `<div class="group-grid wide">${kids
         .map(
           (k) =>
-            `<button class="group-card" data-go="${esc(k.id)}"><span class="tile">${icon(k.icon || 'chevron', 20)}</span><span class="lbl"><b>${esc(k.title)}</b>${k.description || k.extId ? `<small>${esc(k.description || 'Einstellungen der Erweiterung')}</small>` : ''}</span><span class="chev">${icon('chevron', 18)}</span></button>`,
+            `<button class="group-card${k.extId || k.id === EXT_AREA.id ? ' in-sidebar' : ''}" data-go="${esc(k.id)}"><span class="tile">${icon(k.icon || 'chevron', 20)}</span><span class="lbl"><b>${esc(k.title)}</b>${k.description || k.extId ? `<small>${esc(k.description || 'Einstellungen der Erweiterung')}</small>` : ''}</span><span class="chev">${icon('chevron', 18)}</span></button>`,
         )
         .join('')}</div>`,
     ]
@@ -4823,7 +4835,7 @@ async function openExtForm(item, state = null, box = null) {
   }
   draw(
     `${box ? '' : `<h2>${esc(tr(desc.title ?? ''))}</h2>`}
-     ${desc.message ? `<p class="help" style="margin:0">${esc(tr(desc.message))}</p>` : ''}
+     ${desc.message ? `<p class="help xf-message" style="margin:0">${esc(tr(desc.message))}</p>` : ''}
      <div class="xf-head">
        ${desc.image ? `<div class="xf-image"><button type="button" class="xf-cover" id="xf-image" aria-label="${esc(tr(desc.image.label ?? 'Cover'))}">${image ? `<img src="${esc(image)}" alt="">` : `<span class="xf-nocover">${icon('image', 32)}</span>`}<span class="xf-pen">${icon('edit', 16)}</span></button></div>` : ''}
        <div class="xf-fields">${desc.fields.map(fieldHtml).join('')}</div>
@@ -4881,6 +4893,35 @@ async function openExtForm(item, state = null, box = null) {
             onCancel: reopen({}),
           })
         }
+      }
+      // (a picture dragged from the computer onto the cover: squared as in the picker, given to the box and shown at once)
+      if (pick) {
+        const zone = pick.closest('.xf-image') ?? pick
+        const target = String(desc.image.picker?.target ?? 'own:cover')
+        pick.title = tr('Bild hierher ziehen oder antippen')
+        const hasFiles = (ev) => [...(ev.dataTransfer?.types ?? [])].includes('Files')
+        zone.addEventListener('dragover', (ev) => {
+          if (!hasFiles(ev)) return
+          ev.preventDefault()
+          ev.dataTransfer.dropEffect = 'copy'
+          zone.classList.add('xf-drop')
+        })
+        zone.addEventListener('dragleave', () => zone.classList.remove('xf-drop'))
+        zone.addEventListener('drop', async (ev) => {
+          if (!hasFiles(ev)) return
+          ev.preventDefault()
+          zone.classList.remove('xf-drop')
+          const file = [...(ev.dataTransfer.files ?? [])].find((f) => f.type.startsWith('image/'))
+          if (!file) return toast(tr('Das ist kein JPG- oder PNG-Bild.'), 'info')
+          const blob = await squareImage(file).catch(() => null)
+          if (!blob) return toast(tr(blob === null ? 'Das Bild ließ sich nicht öffnen.' : 'Das Bild ist zu klein (mindestens 200 × 200 px).'), 'info')
+          const r = await putCoverBlob(target, blob)
+          if (!r.ok) return toast(tr(coverApplyError(r)), 'info')
+          if (!box) close()
+          // (shown from the address the page itself is on: the box's own name for itself may not be known to this computer)
+          const shown = r.body?.url ? new URL(String(r.body.url), location.href).pathname : image
+          reopen({ image: shown, picked: String(r.body?.url ?? '') || picked })()
+        })
       }
       for (const button of sheet.querySelectorAll('[data-xflink]')) {
         button.onclick = async () => {
@@ -5151,9 +5192,9 @@ function fillTagRows(box, rows, redraw, tiles = false) {
 }
 
 // the services of the cover search, as their badge on a result
-const COVER_SOURCES = { itunes: 'iTunes', deezer: 'Deezer', spotify: 'Spotify' }
+const COVER_SOURCES = { itunes: 'iTunes', deezer: 'Deezer', spotify: 'Spotify', openlibrary: 'Open Library' }
 
-/* Choosing a cover: a search at iTunes, Deezer and Spotify or an own picture, for a folder of the SD card or an entry */
+/* Choosing a cover: a search at iTunes, Deezer, Spotify and Open Library or an own picture, for a folder of the SD card or an entry */
 
 // target: 'local:<path>' (the folder gets it as cover.jpg) or 'own:<name>' (stored among the own pictures, onDone gets
 // its address); query: the search it starts with, fallbacks: shorter ones when it finds nothing; current: the picture
@@ -5163,25 +5204,14 @@ function openCoverPicker({ target, title, query, fallbacks, current, hidden = fa
   let finished = false // (done or hidden: onCancel is for a picker that was left without)
   let results = []
   let chosen = null // { i } of a result, or { blob, url } of an own picture
-  const coverError = (r) =>
-    ({
-      download_failed: 'Das Bild ließ sich nicht laden – bitte ein anderes nehmen.',
-      too_small: 'Das Bild ist zu klein (mindestens 200 × 200 px).',
-      not_an_image: 'Das ist kein JPG- oder PNG-Bild.',
-      too_large: 'Das Bild ist zu groß.',
-      item_not_found: 'Den Ordner gibt es nicht mehr.',
-      nas_denied: 'Die Box darf in diesen NAS-Ordner nicht schreiben – dem NAS-Konto der Box fehlt das Schreibrecht.',
-      nas_offline: 'Das NAS antwortet gerade nicht.',
-      nas_not_selected: 'Dieser NAS-Ordner ist nicht freigegeben.',
-      nas_failed: 'Das NAS hat das Bild nicht angenommen.',
-    })[r.body?.error] ?? 'Das hat nicht geklappt'
+  const coverError = coverApplyError
   openSheet(
     `<h2>Cover für „${esc(title)}“</h2>
      <div class="cover-now">${current ? `<span class="lib-thumb"><img src="${esc(current)}" alt=""></span>` : ''}<p class="help" style="margin:0">Ein Bild antippen und übernehmen – oder ein eigenes Bild vom Gerät nehmen. Es wird quadratisch zugeschnitten.</p></div>
      ${onHide && hidden ? `<div class="cover-hidden"><p class="help" style="margin:0">Dieser Ordner wird gerade ohne Cover gezeigt.</p><button class="btn sm" id="cp-hide">Cover wieder zeigen</button></div>` : ''}
      ${onHide && !hidden && current ? `<div class="cover-hidden"><p class="help" style="margin:0">Lieber gar kein Bild? Die Bilder im Ordner bleiben dabei erhalten.</p><button class="btn sm" id="cp-hide">${icon('close', 16)}Kein Cover</button></div>` : ''}
      <form class="cover-search" id="cp-form"><div class="search">${icon('search')}<input class="input" id="cp-q" type="search" value="${esc(query)}" autocomplete="off" enterkeyhint="search" aria-label="Cover suchen"></div><button class="btn" type="submit">Suchen</button></form>
-     <p class="help" style="margin:0">Sucht bei iTunes, Deezer und Spotify – der Suchbegriff geht dafür an Apple, Deezer und Spotify.</p>
+     <p class="help" style="margin:0">Sucht bei iTunes, Deezer, Spotify und Open Library – der Suchbegriff geht dafür an Apple, Deezer, Spotify und die Internet Archive (Open Library).</p>
      <div class="covers cover-pick" id="cp-list"></div>
      <input type="file" id="cp-file" accept="image/*" hidden>
      <div class="btns cover-actions"><button class="btn" id="cp-own">${icon('image', 18)}Eigenes Bild</button>${reset ? `<button class="btn" id="cp-reset"${reset.off ? ' disabled' : ''}>${icon('undo', 18)}Cover des Mediums nehmen</button>` : ''}<button class="btn" data-close>Abbrechen</button><button class="btn primary" id="cp-ok" disabled>Übernehmen</button></div>`,
@@ -5224,7 +5254,7 @@ function openCoverPicker({ target, title, query, fallbacks, current, hidden = fa
         results = r.ok ? (r.body?.results ?? []) : []
         if (chosen && !chosen.blob) chosen = null
         draw()
-        if (!r.ok) list.innerHTML = `<p class="help covers-empty">${r.status === 502 ? 'iTunes, Deezer und Spotify sind gerade nicht erreichbar.' : 'Die Suche hat nicht geklappt.'}</p>`
+        if (!r.ok) list.innerHTML = `<p class="help covers-empty">${r.status === 502 ? 'iTunes, Deezer, Spotify und Open Library sind gerade nicht erreichbar.' : 'Die Suche hat nicht geklappt.'}</p>`
       }
       $('#cp-form', sheet).onsubmit = (e) => {
         e.preventDefault()
@@ -5266,15 +5296,7 @@ function openCoverPicker({ target, title, query, fallbacks, current, hidden = fa
         ok.disabled = true
         ok.textContent = 'Wird übernommen …'
         const r = chosen.blob
-          ? await fetch(`${API}/cover-apply?target=${encodeURIComponent(target)}`, {
-              method: 'PUT',
-              credentials: 'same-origin',
-              headers: { 'Content-Type': 'application/octet-stream', 'x-mupibox-csrf': state.csrf },
-              body: chosen.blob,
-            }).then(
-              async (x) => ({ ok: x.ok, status: x.status, body: await x.json().catch(() => ({})) }),
-              () => ({ ok: false, status: 0, body: {} }),
-            )
+          ? await putCoverBlob(target, chosen.blob)
           : await api(`${API}/cover-apply`, { method: 'POST', body: { target, image: results[chosen.i].image } })
         if (!r.ok) {
           ok.disabled = false
@@ -5300,6 +5322,33 @@ function openCoverPicker({ target, title, query, fallbacks, current, hidden = fa
 
 // "084 Das Zirkusfest" / "1 - Flucht in der Nacht" without the episode number (catalogs often name it otherwise)
 const withoutNumber = (name) => String(name).replace(/^\d{1,4}\s*(?:[-.:)_]\s*)?/, '').trim() || String(name)
+
+// What the box answered to a cover that could not be taken, as a sentence
+const coverApplyError = (r) =>
+  ({
+    download_failed: 'Das Bild ließ sich nicht laden – bitte ein anderes nehmen.',
+    too_small: 'Das Bild ist zu klein (mindestens 200 × 200 px).',
+    not_an_image: 'Das ist kein JPG- oder PNG-Bild.',
+    too_large: 'Das Bild ist zu groß.',
+    item_not_found: 'Den Ordner gibt es nicht mehr.',
+    nas_denied: 'Die Box darf in diesen NAS-Ordner nicht schreiben – dem NAS-Konto der Box fehlt das Schreibrecht.',
+    nas_offline: 'Das NAS antwortet gerade nicht.',
+    nas_not_selected: 'Dieser NAS-Ordner ist nicht freigegeben.',
+    nas_failed: 'Das NAS hat das Bild nicht angenommen.',
+  })[r.body?.error] ?? 'Das hat nicht geklappt'
+
+// An own picture (squareImage) given to the box as the cover of `target`: { ok, status, body }, body.url the box's address of it
+function putCoverBlob(target, blob) {
+  return fetch(`${API}/cover-apply?target=${encodeURIComponent(target)}`, {
+    method: 'PUT',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/octet-stream', 'x-mupibox-csrf': state.csrf },
+    body: blob,
+  }).then(
+    async (x) => ({ ok: x.ok, status: x.status, body: await x.json().catch(() => ({})) }),
+    () => ({ ok: false, status: 0, body: {} }),
+  )
+}
 
 // An own picture squared (the middle of it) and at most 1000 px, as JPEG; undefined when it is smaller than 200 px
 async function squareImage(file, max = 1000) {
@@ -11636,7 +11685,7 @@ function mountTls(root, page) {
 /* Einstellungen › System: its pages in four groups, a short state beside some (version, health, update) */
 
 const SYS_GROUPS = [
-  ['Die Box', ['ueber', 'zustand', 'updates', 'erweiterungen', 'backup']],
+  ['Die Box', ['ueber', 'zustand', 'updates', 'backup']],
   ['Betrieb', ['neustart', 'protokolle', 'systemopt']],
   ['Für Fortgeschrittene', ['browser', 'experten']],
   ['Allgemein', ['sprache', 'rechtliches']],
@@ -13235,7 +13284,7 @@ function mountBackup(root) {
         // (the settings of extensions not installed here came back: installed again, they find them in place)
         const ext = Array.isArray(b.extensionsToInstall) ? b.extensionsToInstall.filter((x) => typeof x === 'string') : []
         $('#bk-text', root).textContent = ext.length
-          ? tr(`Eingespielt – die Box startet gleich neu. Danach diese Erweiterungen neu installieren (Einstellungen › System › Erweiterungen), ihre Einstellungen sind schon da: ${ext.join(', ')}`)
+          ? tr(`Eingespielt – die Box startet gleich neu. Danach diese Erweiterungen neu installieren (Einstellungen › Erweiterungen), ihre Einstellungen sind schon da: ${ext.join(', ')}`)
           : 'Eingespielt – die Box startet gleich neu.'
         return toast('Backup eingespielt – die Box startet neu')
       }
@@ -17671,6 +17720,8 @@ async function loadExtensions() {
   Object.assign(exts, { installed: [], catalog: [], catalogError: null }, r.body)
   // (an extension switched on or off, installed or removed: its page comes or goes with it)
   setExtPages(exts.installed.filter((e) => e.enabled && e.ui?.place === 'system').map((e) => ({ id: e.id, title: e.ui.title, icon: e.icon, adopt: e.ui.adopt ?? [], pages: e.ui.items.filter((i) => i.type === 'heading' && i.page).map((i) => ({ title: i.label, help: i.help ?? '' })) })))
+  // (the side bar lists the settings pages of the extensions under "Erweiterungen": it follows when one comes or goes)
+  if (state.csrf && currentPage()) renderChrome(currentPage())
   for (const e of exts.installed) {
     for (const [k, t] of Object.entries(e.settingTypes ?? {})) state.values.set(`ext.${e.id}.${k}`, t === 'secret' ? '' : e.settings?.[k])
   }
@@ -18086,7 +18137,10 @@ function extFormHtml(e, fields, cards = false) {
       }
       const secret = type(it) === 'secret'
       const kind = secret ? 'password' : type(it) === 'number' ? 'number' : 'text'
-      return `<div class="field" data-ext-dep="${esc(it.dep ?? '')}"><label for="xk-${k}">${esc(it.label)}</label><input class="input" id="xk-${k}" type="${kind}" data-xk="${k}" data-secret="${secret}" value="${secret ? '' : esc(e.settings?.[it.key] ?? '')}" placeholder="${secret && e.settings?.[`${it.key}Set`] ? 'gespeichert' : ''}" ${NO_PW_MANAGER}>${help}</div>`
+      const textInput = `<input class="input" id="xk-${k}" type="${kind}" data-xk="${k}" data-secret="${secret}" value="${secret ? '' : esc(e.settings?.[it.key] ?? '')}" placeholder="${secret && e.settings?.[`${it.key}Set`] ? 'gespeichert' : ''}" ${NO_PW_MANAGER}>`
+      // (`saveBeside`: the field has its own button right of it, which saves this field only - and the page has no button for it)
+      const boxed = it.saveBeside === true ? `<div class="ext-input-save">${textInput}<button type="button" class="btn primary" data-xsavefield="${k}">${esc(tr('Speichern'))}</button></div>` : textInput
+      return `<div class="field" data-ext-dep="${esc(it.dep ?? '')}"><label for="xk-${k}">${esc(it.label)}</label>${boxed}${help}</div>`
   }
   // (cards: a heading with `card` starts a card of its own - the page of an extension with several readers shows each in one; the
   // "+" of a series stands between the cards, a card that is not there yet is hidden by extFormMount)
@@ -18123,7 +18177,7 @@ function extFormHtml(e, fields, cards = false) {
       return `${begin}${wrapOpen}${html}${cardMode && add ? closeCard() : ''}${add}`
     })
     .join('') + closeCard()
-  const hasText = fields.some((it) => type(it) !== 'boolean' && type(it) !== 'gpio' && !it.choices && it.type !== 'lookup' && it.type !== 'roster' && it.type !== 'heading' && it.type !== 'status' && it.type !== 'action' && it.type !== 'list' && it.type !== 'preview')
+  const hasText = fields.some((it) => !it.saveBeside && type(it) !== 'boolean' && type(it) !== 'gpio' && !it.choices && it.type !== 'lookup' && it.type !== 'roster' && it.type !== 'heading' && it.type !== 'status' && it.type !== 'action' && it.type !== 'list' && it.type !== 'preview' && it.type !== 'form')
   return { form, hasText }
 }
 
@@ -18152,6 +18206,20 @@ function extFormMount(sheet, e, fields, saved, redraw) {
       const only = d.dataset.xshow ? JSON.parse(d.dataset.xshow) : null
       const shown = !only || only.is.includes(String(e.settings?.[only.key]))
       d.hidden = !on || !shown || (g ? !groupOn(g) : false)
+    }
+    // (a field that depends on a switch that is itself hidden - by its own switch - is hidden as well: a key under "Google Books"
+    // under "im Internet suchen"; a chain is at most a few links long)
+    for (let pass = 0; pass < 4; pass++) {
+      let changed = false
+      for (const d of sheet.querySelectorAll('[data-xgroup][data-ext-dep]')) {
+        const name = d.dataset.extDep
+        if (!name || d.hidden || e.settingTypes?.[name] === 'gpio') continue
+        if (sheet.querySelector(`[data-xk="${CSS.escape(name)}"]`)?.closest('[data-xgroup]')?.hidden) {
+          d.hidden = true
+          changed = true
+        }
+      }
+      if (!changed) break
     }
     // (hideIf: hidden while the field it names is shown and has one of the values - a field that is not there takes no part)
     for (const d of sheet.querySelectorAll('[data-xhide]')) {
@@ -18741,7 +18809,14 @@ function extFormMount(sheet, e, fields, saved, redraw) {
     if (item.type !== 'form') return
     // (an inline form lies in the card and loads itself)
     const inline = sheet.querySelector(`[data-xforminline="${index}"]`)
-    if (inline) return void openExtForm(item, null, inline)
+    if (inline) {
+      sheet.addEventListener('xsetting-saved', async () => {
+        const r = await api(item.form, { timeoutMs: 30000 })
+        const note = inline.querySelector('.xf-message')
+        if (note && r.ok && typeof r.body?.message === 'string') note.textContent = tr(r.body.message)
+      })
+      return void openExtForm(item, null, inline)
+    }
     const button = sheet.querySelector(`[data-xform="${index}"]`)
     if (!button) return
     button.onclick = async () => {
@@ -18997,8 +19072,37 @@ function extFormMount(sheet, e, fields, saved, redraw) {
         e.settings[key] = value
         for (const o of group.querySelectorAll('button')) o.setAttribute('aria-pressed', String(o === b))
         dep()
+        // (a form of the page that tells what the choice changes - the format of a CD rip - says it anew)
+        sheet.dispatchEvent(new Event('xsetting-saved'))
       }
     }
+  }
+  // (a field with its own button beside it: only this field is saved, a secret is cleared and says "gespeichert" afterwards)
+  for (const button of sheet.querySelectorAll('[data-xsavefield]')) {
+    const key = button.dataset.xsavefield
+    const input = sheet.querySelector(`input.input[data-xk="${CSS.escape(key)}"]`)
+    if (!input) continue
+    const go = async () => {
+      const secret = input.dataset.secret === 'true'
+      const text = input.value.trim()
+      if (secret && !text) return toast('Bitte etwas eintragen', 'info')
+      button.disabled = true
+      const ok = await save({ [key]: input.type === 'number' ? Number(text) : text }, false)
+      button.disabled = false
+      if (!ok) return
+      if (secret) {
+        input.value = ''
+        input.placeholder = 'gespeichert'
+        e.settings[`${key}Set`] = true
+      } else e.settings[key] = input.type === 'number' ? Number(text) : text
+      dep()
+    }
+    button.onclick = go
+    input.addEventListener('keydown', (ev) => {
+      if (ev.key !== 'Enter' || ev.isComposing) return
+      ev.preventDefault()
+      void go()
+    })
   }
   const saveButton = sheet.querySelector('[data-xsave]')
   if (saveButton) {

@@ -4021,7 +4021,7 @@
    "id": "erweiterungen",
    "slug": "extensions",
    "area": "einstellungen",
-   "parent": "g-system",
+   "parent": "einstellungen",
    "title": "Erweiterungen",
    "description": "Zusatzfunktionen installieren, zum Beispiel das USB-CD-Laufwerk",
    "icon": "plug",
@@ -5001,12 +5001,6 @@
        "label": "Updates",
        "target": "updates",
        "subtitle": "MuPiBox-Versionen, Betriebssystem"
-      },
-      {
-       "type": "nav",
-       "label": "Erweiterungen",
-       "target": "erweiterungen",
-       "subtitle": "Zusatzfunktionen installieren, zum Beispiel das USB-CD-Laufwerk"
       },
       {
        "type": "nav",
@@ -6413,12 +6407,12 @@
   },
   {
    "l": "Erweiterungen",
-   "where": "System › Erweiterungen",
+   "where": "Erweiterungen",
    "id": "erweiterungen"
   },
   {
    "l": "USB-CD-Laufwerk",
-   "where": "System › Erweiterungen",
+   "where": "Erweiterungen",
    "id": "erweiterungen"
   },
   {
