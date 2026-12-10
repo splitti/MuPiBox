@@ -125,7 +125,7 @@ test('a failing Discogs (refused token, no internet) is no reason to skip MusicB
   const logged = []
   const info = await L.lookupDisc({ ...disc, barcode: '1' }, { token: 'bad', fetchImpl: net.fetchImpl, log: (m) => logged.push(m) })
   assert.equal(info.source, 'musicbrainz')
-  assert.match(logged[0], /Discogs: .*401/)
+  assert.ok(logged.some((m) => /Discogs: .*401/.test(m)))
 })
 
 test('lengths from Discogs: minutes and seconds, also hours', () => {
@@ -142,4 +142,99 @@ test('a cover: only a picture, never anything else', async () => {
   assert.equal(await L.downloadCover({ coverUrl: 'https://x/y.jpg' }, html), null)
   assert.equal(await L.downloadCover({ coverUrl: null }, ok), null)
   assert.equal(await L.downloadCover({ coverUrl: 'https://x' }, async () => { throw new Error('offline') }), null)
+})
+
+// ---------- CD-TEXT (the names on the disc itself) ----------
+
+test('CD-TEXT: album, artist and the titles of the disc; an artist of a track only when it differs; nothing when there is nothing', () => {
+  const found = L.fromCdText({ album: 'Den hemliga koden CD 1', artist: '', titles: ['Del 1', 'Del 2', ''], artists: ['', 'Gäst', ''] }, 3)
+  assert.equal(found.source, 'cdtext')
+  assert.equal(found.album, 'Den hemliga koden CD 1')
+  assert.deepEqual(found.tracks, [{ position: 1, title: 'Del 1' }, { position: 2, title: 'Del 2', artist: 'Gäst' }, { position: 3, title: '' }])
+  assert.equal(found.coverUrl, null)
+  assert.equal(L.fromCdText({ album: '', artist: 'X', titles: ['', ''] }, 2), null)
+  assert.equal(L.fromCdText(undefined, 2), null)
+})
+
+test('lookupDisc: CD-TEXT comes first and the internet is not asked then; without it (or switched off) the services are', async () => {
+  const internet = pretendInternet([['https://musicbrainz.org/', json({ releases: [] })]])
+  const withText = { ...disc, cdtext: { album: 'A', artist: '', titles: Array.from({ length: 12 }, (_, i) => `T${i + 1}`), artists: [] } }
+  const found = await L.lookupDisc(withText, { fetchImpl: internet.fetchImpl, sources: { openlibrary: false, googlebooks: false } })
+  assert.equal(found.source, 'cdtext')
+  assert.equal(internet.asked.length, 0)
+  // switched off: the internet is asked after all
+  await L.lookupDisc(withText, { fetchImpl: internet.fetchImpl, sources: { cdtext: false } })
+  assert.ok(internet.asked.some((a) => a.url.startsWith('https://musicbrainz.org/')))
+  // a disc without CD-TEXT, and the internet switched off by the caller: nothing is asked
+  const offline = pretendInternet([])
+  assert.equal(await L.lookupDisc(disc, { fetchImpl: offline.fetchImpl, sources: { discogs: false, musicbrainz: false } }), null)
+  assert.equal(offline.asked.length, 0)
+})
+
+// ---------- covers from Open Library and Google Books ----------
+
+test('the album name as a book title: no disc number', () => {
+  assert.equal(L.bookTitle('Den hemliga koden CD 1'), 'Den hemliga koden')
+  assert.equal(L.bookTitle('Harry Potter (Disc 2)'), 'Harry Potter')
+  assert.equal(L.bookTitle('Abbey Road'), 'Abbey Road')
+})
+
+const openLibrary = (docs) => json({ docs })
+const google = (items) => json({ items })
+
+test('Open Library: the first hit that is this book and has a cover; a book of another title does not count', async () => {
+  const net = pretendInternet([['https://openlibrary.org/search.json', openLibrary([{ title: 'Something else', cover_i: 1 }, { title: 'Den hemliga koden', author_name: ['Någon'], cover_i: 42 }])]])
+  const url = await L.lookupCover({ album: 'Den hemliga koden CD 1', artist: '' }, { fetchImpl: net.fetchImpl })
+  assert.equal(url, 'https://covers.openlibrary.org/b/id/42-L.jpg?default=false')
+  assert.match(net.asked[0].url, /title=Den%20hemliga%20koden&limit/)
+})
+
+test('a hit by another author is not taken when the author is known; the same title word for word is', async () => {
+  const wrong = pretendInternet([['https://openlibrary.org/', openLibrary([{ title: 'Kodens hemlighet', author_name: ['Annan Person'], cover_i: 7 }])], ['https://www.googleapis.com/', google([])]])
+  assert.equal(await L.lookupCover({ album: 'Hemlighet', artist: 'Lena Författare' }, { fetchImpl: wrong.fetchImpl, googleKey: 'K' }), null)
+  const same = pretendInternet([['https://openlibrary.org/', openLibrary([{ title: 'Hemlighet', author_name: ['Annan Person'], cover_i: 8 }])]])
+  assert.match(await L.lookupCover({ album: 'Hemlighet', artist: 'Lena Författare' }, { fetchImpl: same.fetchImpl }), /\/8-L\.jpg/)
+})
+
+test('Google Books comes after Open Library, takes the largest picture over https; a key is sent when there is one', async () => {
+  const net = pretendInternet([
+    ['https://openlibrary.org/', openLibrary([])],
+    ['https://www.googleapis.com/books/v1/volumes', google([{ volumeInfo: { title: 'Den hemliga koden', imageLinks: { thumbnail: 'http://books.google.com/x?id=1&edge=curl', large: 'http://books.google.com/big?id=1&edge=curl' } } }])],
+  ])
+  const url = await L.lookupCover({ album: 'Den hemliga koden', artist: '' }, { fetchImpl: net.fetchImpl, googleKey: 'KEY123' })
+  assert.equal(url, 'https://books.google.com/big?id=1')
+  assert.match(net.asked[1].url, /&key=KEY123$/)
+})
+
+test('a refusal of one catalogue (429) is no reason to skip the other; both can be switched off', async () => {
+  const net = pretendInternet([
+    ['https://openlibrary.org/', json({}, 500)],
+    ['https://www.googleapis.com/', json({}, 429)],
+  ])
+  const logged = []
+  assert.equal(await L.lookupCover({ album: 'Någon bok', artist: '' }, { fetchImpl: net.fetchImpl, googleKey: 'K', log: (m) => logged.push(m) }), null)
+  assert.equal(net.asked.length, 2)
+  assert.ok(logged.some((m) => /429/.test(m)))
+  const off = pretendInternet([])
+  await L.lookupCover({ album: 'Någon bok', artist: '' }, { fetchImpl: off.fetchImpl, sources: { openlibrary: false, googlebooks: false } })
+  assert.equal(off.asked.length, 0)
+})
+
+test('lookupDisc: a disc whose names came without a picture gets one from the catalogues; a cover that is there is kept', async () => {
+  const withText = { ...disc, cdtext: { album: 'Den hemliga koden CD 1', artist: '', titles: Array.from({ length: 12 }, (_, i) => `T${i + 1}`), artists: [] } }
+  const net = pretendInternet([['https://openlibrary.org/', openLibrary([{ title: 'Den hemliga koden', cover_i: 5 }])]])
+  const found = await L.lookupDisc(withText, { fetchImpl: net.fetchImpl })
+  assert.equal(found.source, 'cdtext')
+  assert.equal(found.coverUrl, 'https://covers.openlibrary.org/b/id/5-L.jpg?default=false')
+  // (MusicBrainz has its own cover: the catalogues are not asked)
+  const mb = pretendInternet([['https://musicbrainz.org/', json(mbRelease())]])
+  const own = await L.lookupDisc(disc, { fetchImpl: mb.fetchImpl, sources: {} })
+  assert.equal(own.source, 'musicbrainz')
+  assert.ok(!mb.asked.some((a) => a.url.includes('openlibrary')))
+})
+
+test('Google Books is asked only with a key (without one Google answers "Quota exceeded")', async () => {
+  const net = pretendInternet([['https://openlibrary.org/', openLibrary([])], ['https://www.googleapis.com/', google([])]])
+  await L.lookupCover({ album: 'Någon bok', artist: '' }, { fetchImpl: net.fetchImpl })
+  assert.deepEqual(net.asked.map((a) => new URL(a.url).hostname), ['openlibrary.org'])
 })

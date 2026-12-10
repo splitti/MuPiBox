@@ -1,7 +1,7 @@
 {
   "id": "cd",
   "name": "USB-CD-Laufwerk",
-  "version": "1.1.3",
+  "version": "1.1.5",
   "description": "Audio-CDs vom USB-Laufwerk abspielen, mit Titelnamen und Cover aus dem Internet – und als MP3, AAC, WMA, FLAC oder ALAC in einen Medien-Ordner der Box rippen.",
   "hostApi": 17,
   "player": "player.js",
@@ -13,6 +13,22 @@
       "type": "boolean",
       "default": true,
       "legacy": "mupibox.cdLookup"
+    },
+    "lookupMusicBrainz": {
+      "type": "boolean",
+      "default": true
+    },
+    "lookupOpenLibrary": {
+      "type": "boolean",
+      "default": true
+    },
+    "lookupGoogleBooks": {
+      "type": "boolean",
+      "default": true
+    },
+    "googleBooksKey": {
+      "type": "secret",
+      "pattern": "^[A-Za-z0-9_-]{0,80}$"
     },
     "discogsToken": {
       "type": "secret",
@@ -64,15 +80,52 @@
     "items": [
       {
         "type": "heading",
+        "label": "Laufwerk",
+        "card": true
+      },
+      {
+        "type": "status",
+        "label": "Laufwerk und CD",
+        "state": "/api/ext/cd/drivestatus"
+      },
+      {
+        "type": "heading",
         "label": "Titel und Cover",
         "card": true
       },
       {
         "key": "cdLookup",
-        "label": "Titel und Cover im Internet suchen"
+        "label": "Titel und Cover im Internet suchen",
+        "help": "Die Box liest zuerst immer den CD-Text von der CD (Albumname und Titel, ohne Internet; manche CDs tragen ihn selbst). Hat die CD welche, fragt die Box keinen Dienst nach den Namen; nur ein fehlendes Cover wird noch gesucht. Ist die Suche im Internet an, fragt sie zusätzlich die Dienste unten."
+      },
+      {
+        "key": "lookupMusicBrainz",
+        "label": "MusicBrainz fragen",
+        "dep": "cdLookup",
+        "help": "MusicBrainz erkennt eine CD an ihrem Inhaltsverzeichnis, ohne Anmeldung. Es liefert auch das Cover."
+      },
+      {
+        "key": "lookupOpenLibrary",
+        "label": "Cover bei Open Library suchen",
+        "dep": "cdLookup",
+        "help": "Hat der Name der CD kein Cover mitgebracht (CD-Text), sucht die Box es unter dem Albumnamen bei den Büchern von Open Library – gedacht für Hörbücher. Ohne Anmeldung."
+      },
+      {
+        "key": "lookupGoogleBooks",
+        "label": "Cover bei Google Books suchen",
+        "dep": "cdLookup",
+        "help": "Dasselbe bei Google Books, wenn Open Library nichts findet. Google beantwortet Abfragen ohne eigenen Schlüssel derzeit nicht („Quota exceeded“): Google Books wird deshalb nur gefragt, wenn unten ein Schlüssel steht."
+      },
+      {
+        "key": "googleBooksKey",
+        "saveBeside": true,
+        "label": "Google-Books-Schlüssel",
+        "dep": "lookupGoogleBooks",
+        "help": "Ein eigener API-Schlüssel (kostenlos, console.cloud.google.com, „Books API“ aktivieren) gibt der Box ein eigenes Kontingent. Ohne Schlüssel bleibt Google Books aus."
       },
       {
         "key": "discogsToken",
+        "saveBeside": true,
         "label": "Discogs-Token",
         "dep": "cdLookup",
         "help": "Discogs lässt nur Angemeldete suchen und findet eine CD nur über den Strichcode, den manche CDs mitbringen. Den Token erzeugst du auf discogs.com unter Settings › Developers › „Generate new token“. Ohne Token oder wenn Discogs nichts findet, fragt die Box MusicBrainz – das erkennt eine CD an ihrem Inhaltsverzeichnis."

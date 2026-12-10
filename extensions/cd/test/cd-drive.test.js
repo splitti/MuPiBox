@@ -220,3 +220,36 @@ test('the tray opened by us: no disc at once; the same disc put back is a new on
   assert.equal(w.state.present, true)
   assert.equal(w.state.id, 2)
 })
+
+test('the watcher tells the state of the drive and the kind of the disc (for the status box)', async () => {
+  const d = pretendDrive()
+  const { w } = watch(d)
+  assert.equal(w.driveState, 'unknown')
+  await w.tick()
+  assert.equal(w.driveState, 'none')
+  assert.equal(w.disc, null)
+  d.quick = { drive: 'ok' }
+  await w.tick()
+  assert.equal(w.driveState, 'ok')
+  assert.equal(w.disc, 'audio')
+  d.quick = { drive: 'open' }
+  await w.tick()
+  assert.equal(w.driveState, 'open')
+  assert.equal(w.disc, null)
+  // a data disc: no CD for the player, but the status box can say what it is
+  d.quick = { drive: 'ok' }
+  d.full = { drive: 'ok', disc: 'data' }
+  await w.tick()
+  assert.equal(w.state.present, false)
+  assert.equal(w.disc, 'data')
+})
+
+test('the CD-TEXT of the disc is part of its state', async () => {
+  const d = pretendDrive()
+  d.quick = { drive: 'ok' }
+  d.full = { drive: 'ok', disc: 'audio', tracks: 2, lbas: [0, 100, 200], cdtext: { album: 'A', artist: '', titles: ['x', 'y'], artists: ['', ''] } }
+  const { w } = watch(d)
+  await w.tick()
+  assert.equal(w.state.present, true)
+  assert.equal(w.state.cdtext.album, 'A')
+})

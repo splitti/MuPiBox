@@ -1,6 +1,7 @@
 // Who is this CD? The names of the tracks and the cover for an audio CD in the drive, from the internet.
 //
-// Order: Discogs first, then MusicBrainz.
+// Order: CD-TEXT first (the names the disc carries itself: no internet, read by cd-drive.js), then Discogs and MusicBrainz
+// (each can be switched off). A disc with CD-TEXT is done with that - the internet is asked only when the disc has none.
 //  - Discogs cannot be asked by the disc's table of contents (its API searches by text and by barcode only, and only with
 //    an access token of the user's own). So it is asked with the barcode the disc carries (the media catalog number,
 //    when the disc has one) - and its answer is taken only when its track list fits the disc (same number of tracks,
@@ -37,6 +38,98 @@ function musicBrainzToc(first, last, lbas) {
 /** The track lengths of the disc in seconds, from where the tracks start (75 frames a second). */
 function trackSeconds(lbas) {
   return lbas.slice(0, -1).map((start, i) => (lbas[i + 1] - start) / 75)
+}
+
+/** What the disc's own CD-TEXT says ({ album, artist, titles, artists } as cd-drive.js reads it): the info, or null when there is nothing. */
+function fromCdText(cdtext, count) {
+  const text = (value) => String(value ?? '').trim()
+  const titles = Array.isArray(cdtext?.titles) ? cdtext.titles.map(text) : []
+  const album = text(cdtext?.album)
+  if (!album && !titles.some(Boolean)) return null
+  const artist = text(cdtext?.artist)
+  return {
+    source: 'cdtext',
+    artist,
+    album,
+    year: '',
+    genre: '',
+    tracks: Array.from({ length: count }, (_, i) => {
+      const own = text(cdtext?.artists?.[i])
+      return { position: i + 1, title: titles[i] ?? '', ...(own && own !== artist ? { artist: own } : {}) }
+    }),
+    coverUrl: null,
+    coverHeaders: {},
+  }
+}
+
+// ---------- covers from the book catalogues (for a disc whose names came without a picture: CD-TEXT) ----------
+
+/** The name of the album as a book title: "Den hemliga koden CD 1" -> "Den hemliga koden" (a disc number is no part of the title). */
+function bookTitle(album) {
+  return String(album ?? '')
+    .replace(/[\[(]?\b(?:cd|disc|disk|skiva|cd-skiva)\s*\d+\b[\])]?/gi, ' ')
+    .replace(/\s+[-–:]\s*$/, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+/** A text for comparing: lower case, no accents, letters and digits only, one space between the words. */
+const plain = (text) => String(text ?? '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+
+/** Is a hit of a catalogue this book? The title has to match (one holds the other), and when both sides know an author, one of them too. */
+function sameBook(hit, title, artist) {
+  const a = plain(hit.title)
+  const b = plain(title)
+  if (a.length < 3 || b.length < 3 || !(a === b || a.includes(b) || b.includes(a))) return false
+  const wanted = plain(artist)
+  const authors = (hit.authors ?? []).map(plain).filter(Boolean)
+  if (!wanted || authors.length === 0 || a === b) return true
+  return authors.some((name) => name.includes(wanted) || wanted.includes(name))
+}
+
+/** Open Library: the cover of the first book that is this one. */
+async function coverOpenLibrary({ title, artist }, fetchImpl) {
+  const query = `title=${encodeURIComponent(title)}${artist ? `&author=${encodeURIComponent(artist)}` : ''}&limit=8&fields=title,author_name,cover_i`
+  const found = await getJson(fetchImpl, `https://openlibrary.org/search.json?${query}`)
+  const hit = (found?.docs ?? []).find((d) => Number.isInteger(d.cover_i) && sameBook({ title: d.title, authors: d.author_name }, title, artist))
+  return hit ? `https://covers.openlibrary.org/b/id/${hit.cover_i}-L.jpg?default=false` : null
+}
+
+/** Google Books: the cover of the first book that is this one. */
+async function coverGoogleBooks({ title, artist, key }, fetchImpl) {
+  const q = `intitle:"${title}"${artist ? ` inauthor:"${artist}"` : ''}`
+  // (without a key of one's own Google answers 429 "Quota exceeded ... limit 0": lookupCover asks only with a key)
+  const found = await getJson(fetchImpl, `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(q)}&maxResults=8&printType=books&fields=items(volumeInfo(title,authors,imageLinks))${key ? `&key=${encodeURIComponent(key)}` : ''}`)
+  for (const item of found?.items ?? []) {
+    const info = item.volumeInfo ?? {}
+    const links = info.imageLinks ?? {}
+    const url = links.extraLarge ?? links.large ?? links.medium ?? links.thumbnail
+    if (url && sameBook({ title: info.title, authors: info.authors }, title, artist)) return String(url).replace(/^http:/, 'https:').replace(/&edge=curl/, '')
+  }
+  return null
+}
+
+/** The address of a cover for the album from Open Library, then Google Books; null when neither has one that fits. Never rejects. */
+async function lookupCover({ album, artist }, { sources = {}, googleKey = '', fetchImpl = fetch, log = () => {} } = {}) {
+  const title = bookTitle(album)
+  if (title.length < 3) return null
+  for (const [name, off, ask] of [
+    ['Open Library', sources.openlibrary === false, () => coverOpenLibrary({ title, artist }, fetchImpl)],
+    ['Google Books', sources.googlebooks === false || !googleKey, () => coverGoogleBooks({ title, artist, key: googleKey }, fetchImpl)],
+  ]) {
+    if (off) continue
+    try {
+      const url = await ask()
+      if (url) {
+        log(`${name}: cover for "${title}"`)
+        return url
+      }
+      log(`${name}: no cover for "${title}"`)
+    } catch (err) {
+      log(`${name}: ${err.message}`)
+    }
+  }
+  return null
 }
 
 // A request that gives up after `ms` (the timer does not keep the process alive, and is gone when the answer is in)
@@ -135,18 +228,26 @@ async function lookupMusicBrainz({ first, last, lbas }, fetchImpl) {
 
 /**
  * Discogs first, then MusicBrainz. A failure of one (no internet, a refused token) is no reason to skip the other.
- * `disc`: { first, last, lbas, barcode? }; `token`: the Discogs token or ''. Resolves to the info or null; never rejects.
+ * `disc`: { first, last, lbas, barcode?, cdtext? }; `token`: the Discogs token or ''; `sources`: { cdtext, discogs, musicbrainz, openlibrary,
+ * googlebooks } - false switches one off (the last two are for the covers); `googleKey`: the key for Google Books (optional).
+ * Resolves to the info or null; never rejects.
  */
-async function lookupDisc(disc, { token = '', fetchImpl = fetch, log = () => {} } = {}) {
+async function lookupDisc(disc, { token = '', sources = {}, googleKey = '', fetchImpl = fetch, log = () => {} } = {}) {
   if (!Array.isArray(disc?.lbas) || disc.lbas.length < 2) return null
   for (const [name, ask] of [
-    ['Discogs', () => lookupDiscogs({ barcode: disc.barcode, token, lbas: disc.lbas }, fetchImpl)],
-    ['MusicBrainz', () => lookupMusicBrainz(disc, fetchImpl)],
+    ...(sources.cdtext === false ? [] : [['CD-Text', async () => fromCdText(disc.cdtext, disc.last - disc.first + 1)]]),
+    ...(sources.discogs === false ? [] : [['Discogs', () => lookupDiscogs({ barcode: disc.barcode, token, lbas: disc.lbas }, fetchImpl)]]),
+    ...(sources.musicbrainz === false ? [] : [['MusicBrainz', () => lookupMusicBrainz(disc, fetchImpl)]]),
   ]) {
     try {
       const info = await ask()
       if (info) {
         log(`${name}: ${info.artist} - ${info.album}`)
+        // names without a picture (CD-TEXT, a MusicBrainz release without one): the book catalogues may have it
+        if (!info.coverUrl && info.album) {
+          const coverUrl = await lookupCover(info, { sources, googleKey, fetchImpl, log })
+          if (coverUrl) return { ...info, coverUrl, coverHeaders: {} }
+        }
         return info
       }
       log(`${name}: nothing found`)
@@ -171,4 +272,4 @@ async function downloadCover(info, fetchImpl = fetch) {
   }
 }
 
-module.exports = { musicBrainzDiscId, musicBrainzToc, trackSeconds, fitsDisc, discogsSeconds, lookupDiscogs, lookupMusicBrainz, lookupDisc, downloadCover }
+module.exports = { bookTitle, lookupCover, fromCdText, musicBrainzDiscId, musicBrainzToc, trackSeconds, fitsDisc, discogsSeconds, lookupDiscogs, lookupMusicBrainz, lookupDisc, downloadCover }

@@ -89,3 +89,32 @@ test('a rip that finds its files there already says so, and the status says "rea
 test('nothing to cancel', async () => {
   assert.equal((await setup().call('post /ripcancel')).ok, false)
 })
+
+test('the status box: no drive, no disc, an audio CD, a data disc, a drive that may not be read', async () => {
+  const rows = async (info) => (await setup({ player: info === null ? {} : { '/info': info } }).call('get /drivestatus')).rows
+  assert.match((await rows(null))[0].value, /antwortet nicht/)
+  assert.equal((await rows({ driveState: 'nodrive' }))[0].tone, 'warn')
+  assert.match((await rows({ driveState: 'nodrive' }))[0].value, /Nicht erkannt/)
+  assert.equal((await rows({ driveState: 'noaccess' }))[0].tone, 'error')
+  assert.deepEqual((await rows({ driveState: 'none' })).map((r) => r.value), ['Erkannt', 'Keine CD eingelegt.'])
+  assert.deepEqual((await rows({ driveState: 'open' })).map((r) => r.value), ['Erkannt', 'Das Fach ist offen.'])
+  const audio = await rows({ driveState: 'ok', present: true, tracks: 12, info: { artist: 'Abba', album: 'Arrival' } })
+  assert.equal(audio[0].tone, 'ok')
+  assert.equal(audio[1].value, 'Audio-CD geladen: 12 Titel (Abba – Arrival)')
+  assert.match((await rows({ driveState: 'ok', present: false, disc: 'data' }))[1].value, /Daten-CD/)
+})
+
+test('the status box: an enhanced CD counts its audio tracks and says its data track is left out', async () => {
+  const rows = (await setup({ player: { '/info': { driveState: 'ok', present: true, tracks: 16, extra: true } } }).call('get /drivestatus')).rows
+  assert.equal(rows[1].value, 'Audio-CD geladen: 16 Titel – die Datenspur der CD wird übersprungen')
+  const mixed = (await setup({ player: { '/info': { driveState: 'ok', present: false, disc: 'mixed' } } }).call('get /drivestatus')).rows
+  assert.match(mixed[1].value, /Datenspur vor den Musikstücken/)
+})
+
+test('the dialog shows the format and quality that are set - host.settings() answers with a promise, as the box does', async () => {
+  const { call, host } = setup({ player: { '/info': disc } })
+  host.settings = () => Promise.resolve({ ripFormat: 'mp3', ripBitrate: 192 })
+  const form = JSON.stringify(await call('get /ripform'))
+  assert.match(form, /MP3, 192 kbit\/s/)
+  assert.doesNotMatch(form, /320 kbit/)
+})
