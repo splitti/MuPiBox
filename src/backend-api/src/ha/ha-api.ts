@@ -32,6 +32,9 @@ import { tileKeyOfRow } from '../app-api/tile-key'
 import { type PlaybackCovers, playbackSnapshot } from '../playback-snapshot'
 import { withVolumeLock } from '../volume-lock'
 import { haSleepTimer, parseHaSleepTimerRequest, SleepTimerError, sleepTimerAvailable, sleepTimerState, startSleepTimer, stopSleepTimer } from '../sleep-timer'
+import { parseAppTimeAction, type AppTimeProvider } from '../app-time'
+import { parseAppTimeWeekdayLimit, type AppTimeSettings } from '../app-time-activity'
+import { HA_PROVIDER_NAMES, validMediaId, type ClassicHAMedia } from './ha-media'
 import { clientByToken, deviceId, type HaClient, HA_DIR, readClients, type Scope, SCOPES, tokenHash, updateClients } from './ha-store'
 
 export const HA_PORT = 8443
@@ -43,7 +46,7 @@ const CA_FILE = '/etc/mupibox/tls/ca.crt'
 /** granted with the code alone */
 const BASIC: Scope[] = ['read', 'control']
 /** granted only when allowed on the display as well */
-const EXTRA: Scope[] = ['notify', 'power']
+const EXTRA: Scope[] = ['notify', 'power', 'parental_control', 'parental_settings', 'user_profile_control', 'library_refresh', 'ui_restart']
 const CAPABILITIES = ['play', 'pause', 'stop', 'next', 'previous', 'set_volume', 'mute', 'unmute', 'seek', 'media_metadata', 'outputs', 'screenshot', 'update', 'message', 'speak', 'reboot', 'poweroff', 'users']
 const SCREENSHOT_FILE = '/tmp/mupibox-ha-screenshot.png'
 const PAIRING_WINDOW_S = 60
@@ -59,6 +62,14 @@ export interface HaDeps {
   resumeFile?: string
   /** monitor.json: whether the display is on ({"monitor": "On" | "Off"}) - for the operating state in /state */
   monitorFile?: string
+  /** Supply only when the real Classic app runtime enforces this budget. */
+  appTime?: AppTimeProvider
+  appTimeLimits?: () => AppTimeSettings['limitsMinutes']
+  setAppTimeLimit?: (weekday: keyof AppTimeSettings['limitsMinutes'], minutes: number) => Promise<void>
+  media?: ClassicHAMedia
+  withMediaLock?: <T>(work: () => Promise<T>) => Promise<T>
+  refreshLibrary?: () => Promise<void>
+  restartUI?: () => Promise<void>
 }
 
 const log = (msg: string) => console.log(`${new Date().toLocaleString()}: [ha-api] ${msg}`)
@@ -365,16 +376,20 @@ async function metrics(): Promise<Record<string, number>> {
     const kb = (k: string) => Number(new RegExp(`^${k}:\\s+(\\d+)`, 'm').exec(mem)?.[1] ?? Number.NaN)
     const total = kb('MemTotal')
     const avail = kb('MemAvailable')
-    if (total > 0 && Number.isFinite(avail)) out.ram_percent = Math.round((1 - avail / total) * 1000) / 10
+    if (total > 0 && Number.isFinite(avail) && avail >= 0 && avail <= total) { out.ram_percent = Math.round((1 - avail / total) * 1000) / 10; out.ram_total_bytes=total*1024;out.ram_used_bytes=(total-avail)*1024 }
+    const swap=kb('SwapTotal'),free=kb('SwapFree')
+    if (Number.isFinite(swap) && Number.isFinite(free) && free>=0 && free<=swap) {out.swap_total_bytes=swap*1024;out.swap_used_bytes=(swap-free)*1024}
   } catch {
     // none
   }
   try {
     const st = await fsp.statfs('/')
-    if (st.blocks > 0) out.disk_percent = Math.round((1 - st.bavail / st.blocks) * 1000) / 10
+    if (st.blocks > 0) {out.disk_percent = Math.round((1 - st.bavail / st.blocks) * 1000) / 10;out.disk_total_bytes=st.blocks*st.bsize;out.disk_used_bytes=(st.blocks-st.bavail)*st.bsize}
   } catch {
     // none
   }
+  try {const n=Number((await fsp.readFile('/proc/uptime','utf8')).split(/\s+/)[0]);if(Number.isFinite(n)&&n>=0)out.uptime_seconds=n}catch{}
+  try {const n=Number((await fsp.readFile('/proc/loadavg','utf8')).split(/\s+/)[0]);if(Number.isFinite(n)&&n>=0)out.load_1=n}catch{}
   return out
 }
 
@@ -519,6 +534,17 @@ export function buildApp(deps: HaDeps): Express {
     next()
   })
   const v1 = express.Router()
+  type Job = { state: 'idle' | 'running' | 'succeeded' | 'failed'; finished_at?: string }
+  const jobs: Record<string, Job> = { refresh_library: {state:'idle'}, restart_ui:{state:'idle'} }
+  const runMaintenance = (action: string, work: () => Promise<void>): boolean => {
+    if (Object.values(jobs).some(j=>j.state==='running')) return false
+    const previous=jobs[action].finished_at
+    if (previous && Date.now()-Date.parse(previous)<30000) return false
+    jobs[action]={state:'running'}
+    void Promise.resolve().then(work).then(()=>{jobs[action]={state:'succeeded',finished_at:new Date().toISOString()}},()=>{jobs[action]={state:'failed',finished_at:new Date().toISOString()}})
+    return true
+  }
+
 
   v1.get('/health', (_req, res) => {
     res.json({ ok: true, api_version: 1 })
@@ -550,7 +576,8 @@ export function buildApp(deps: HaDeps): Express {
       manufacturer: 'MuPiBox',
       model: 'MuPiBox Classic',
       // (sleep_timer only where the box has the shared timer: the script of this version and systemd-run)
-      capabilities: (await sleepTimerAvailable()) ? [...CAPABILITIES, 'sleep_timer'] : CAPABILITIES,
+      capabilities: [...CAPABILITIES, ...((await sleepTimerAvailable()) ? ['sleep_timer'] : []), ...(deps.appTime ? ['parental_app_time', 'users_select'] : []), ...(deps.appTime && deps.appTimeLimits && deps.setAppTimeLimit ? ['parental_app_time_settings'] : []), ...(deps.media && deps.withMediaLock ? ['media_browser', 'provider_status'] : []), 'system_diagnostics', ...(deps.refreshLibrary ? ['library_refresh'] : []), ...(deps.restartUI && (deps.getMupiboxConfig()?.mupibox as {headless?:unknown}|undefined)?.headless !== true ? ['ui_restart'] : [])],
+      ...(deps.media && deps.withMediaLock ? { provider_status_providers: HA_PROVIDER_NAMES } : {}),
       // (splitti's integration shows whether announcements can be made)
       tts: { enabled: speechOf(deps.getMupiboxConfig()).engine !== 'off' },
     })
@@ -586,6 +613,11 @@ export function buildApp(deps: HaDeps): Express {
           muted: mute,
         }
       : { state: 'unavailable', provider: null, title: null, artist: null, album: null, media_id: null, duration: null, position: null, cover_url: null, volume: null, muted: mute }
+    const appTime = deps.appTime ? await deps.appTime.state().catch(() => undefined) : undefined
+    let appTimeLimits: AppTimeSettings['limitsMinutes'] | undefined
+    if (deps.appTime && deps.appTimeLimits && deps.setAppTimeLimit) {
+      try { appTimeLimits = deps.appTimeLimits() } catch { /* do not break other state fields */ }
+    }
     res.json({
       playback,
       device: {
@@ -598,10 +630,36 @@ export function buildApp(deps: HaDeps): Express {
         ...((s) => (s ? { power_state: s } : {}))(await powerState(deps, snap)),
       },
       metrics: sys,
+      maintenance: jobs,
       // the box's power-off timer - the same one the app, Telegram and the admin interface set (contract: sleep timer)
       sleep_timer: haSleepTimer(timer ?? { active: false, ends_at: null, remaining_s: 0, shutting_down: false }),
       user: inPlace ? { id: inPlace.id, name: inPlace.name } : null,
+      ...(appTime ? { parental_app_time: appTime } : {}),
+      ...(appTimeLimits ? { parental_app_time_settings: { limits_minutes: appTimeLimits } } : {}),
     })
+  })
+
+  v1.post('/parental/app-time/action', requireScope('parental_control'), async (req, res) => {
+    if (!deps.appTime) return fail(res, 503, 'temporarily_unavailable', 'App time is not supported by this firmware')
+    const action = parseAppTimeAction(req.body)
+    if (!action) return fail(res, 400, 'invalid_value', 'Invalid app time action')
+    try {
+      res.json(await deps.appTime.apply(action))
+    } catch {
+      fail(res, 503, 'temporarily_unavailable', 'App time action failed')
+    }
+  })
+
+  v1.post('/parental/app-time/settings', requireScope('parental_settings'), async (req, res) => {
+    if (!deps.appTime || !deps.appTimeLimits || !deps.setAppTimeLimit) return fail(res, 503, 'temporarily_unavailable', 'App time settings unavailable')
+    const change = parseAppTimeWeekdayLimit(req.body)
+    if (!change) return fail(res, 400, 'invalid_value', 'Expected weekday and whole minutes (0..1440)')
+    try {
+      await deps.setAppTimeLimit(change.weekday, change.minutes)
+      res.json({ success: true })
+    } catch {
+      fail(res, 503, 'temporarily_unavailable', 'Could not save app time settings')
+    }
   })
 
   /** GET /users (read) - several users (5.1): switched on, who is in place, the users (none while it is off) */
@@ -611,9 +669,10 @@ export function buildApp(deps: HaDeps): Express {
     res.json(people)
   })
 
-  /** POST /users/select {user_id} or {name} (control) - that user into place, as the app: no PIN; the box plays his
+  /** POST /users/select {user_id} or {name} (user_profile_control) - that user into place, as the app: no PIN; the box plays his
    *  library from then on (the playback stops) */
-  v1.post('/users/select', requireScope('control'), async (req, res) => {
+  v1.post('/users/select', requireScope('user_profile_control'), async (req, res) => {
+    if (!deps.appTime) return fail(res, 503, 'temporarily_unavailable', 'Parent profile selection unavailable')
     const b = (req.body as { user_id?: unknown; name?: unknown } | undefined) ?? {}
     const body = typeof b.user_id === 'string' && b.user_id ? { id: b.user_id } : typeof b.name === 'string' && b.name.trim() ? { name: b.name } : null
     if (!body) return fail(res, 400, 'invalid_request', 'user_id or name is missing')
@@ -633,6 +692,50 @@ export function buildApp(deps: HaDeps): Express {
     } catch {
       fail(res, 503, 'temporarily_unavailable', 'The switch did not answer')
     }
+  })
+
+  v1.post('/maintenance', requireScope('read'), async (req, res) => {
+    const body = req.body as {action?:unknown} | undefined
+    if (!body || Object.keys(body).length !== 1 || (body.action !== 'refresh_library' && body.action !== 'restart_ui')) return fail(res,400,'invalid_value','Unknown maintenance action')
+    const action=body.action
+    const scope=action==='refresh_library'?'library_refresh':'ui_restart'
+    const client=(req as Request & {haClient?:HaClient}).haClient
+    if (!client?.scopes.includes(scope)) return fail(res,403,'insufficient_scope','Maintenance permission required')
+    const work=action==='refresh_library'?deps.refreshLibrary:deps.restartUI
+    if (!work) return fail(res,503,'temporarily_unavailable','Maintenance unavailable')
+    if (action==='restart_ui' && ((deps.getMupiboxConfig()?.mupibox as {headless?:unknown}|undefined)?.headless === true || pairingForDisplay().active === true || displayLoginLinkShown())) return fail(res,409,'provider_unavailable','Display restart unavailable during pairing, login or headless operation')
+    if (!runMaintenance(action,work)) return fail(res,409,'busy','Maintenance busy or cooling down')
+    res.status(202).json({success:true,accepted:true})
+  })
+
+  v1.get('/media/browse', requireScope('read'), async (req, res) => {
+    if (!deps.media || !deps.withMediaLock) return fail(res, 503, 'temporarily_unavailable', 'Media unavailable')
+    const parent = req.query.parent ?? 'root', raw = req.query.offset ?? '0'
+    const offset = typeof raw === 'string' && /^\d{1,7}$/.test(raw) ? Number(raw) : -1
+    if ((parent !== 'root' && !validMediaId(parent)) || offset < 0 || offset > 1000000) return fail(res, 400, 'invalid_value', 'Invalid media page')
+    try {
+      const page = await deps.withMediaLock(() => deps.media!.browse(parent as string, offset))
+      if (!page) return fail(res, 404, 'not_found', 'Media folder unavailable')
+      res.json(page)
+    } catch { fail(res, 503, 'temporarily_unavailable', 'Media unavailable') }
+  })
+  v1.post('/media/play', requireScope('control'), async (req, res) => {
+    if (!deps.media || !deps.withMediaLock) return fail(res, 503, 'temporarily_unavailable', 'Media unavailable')
+    const body = req.body as { id?:unknown; parent?:unknown } | undefined
+    if (!body || Object.keys(body).some(k => k !== 'id' && k !== 'parent') || !validMediaId(body.id) || (body.parent !== 'root' && !validMediaId(body.parent))) return fail(res, 400, 'invalid_value', 'Invalid media identity')
+    try {
+      const result = await deps.withMediaLock(async () => {
+        const target = await deps.media!.playTarget(body.parent as string, body.id as string)
+        return target ? playerCommand(`current/${target}`) : null
+      })
+      if (!result) return fail(res, 404, 'not_found', 'Media unavailable')
+      if (!result.ok) return fail(res, 409, 'playback_failed', 'Media cannot be played (including listening or tile limits)')
+      res.json({success:true})
+    } catch { fail(res, 503, 'temporarily_unavailable', 'Media unavailable') }
+  })
+  v1.get('/providers/status', requireScope('read'), async (_req, res) => {
+    if (!deps.media || !deps.withMediaLock) return fail(res, 503, 'temporarily_unavailable', 'Provider status unavailable')
+    try { res.json(await deps.media.providerStatus()) } catch { fail(res, 503, 'temporarily_unavailable', 'Provider status unavailable') }
   })
 
   v1.get('/media/cover/current', requireScope('read'), async (_req, res) => {
@@ -876,6 +979,11 @@ export function buildApp(deps: HaDeps): Express {
     if (!requested.every((s) => typeof s === 'string' && (SCOPES as string[]).includes(s))) return fail(res, 400, 'invalid_value', 'Unknown scope')
     const granted = BASIC.filter((s) => requested.includes(s))
     const extra = EXTRA.filter((s) => requested.includes(s))
+    if (requested.includes('parental_control') && !deps.appTime) return fail(res, 400, 'invalid_value', 'App time is not supported by this firmware')
+    if (requested.includes('library_refresh') && !deps.refreshLibrary) return fail(res,400,'invalid_value','Library refresh unavailable')
+    if (requested.includes('ui_restart') && (!deps.restartUI || (deps.getMupiboxConfig()?.mupibox as {headless?:unknown}|undefined)?.headless===true)) return fail(res,400,'invalid_value','Display restart unavailable')
+    if (requested.includes('parental_settings') && (!deps.appTime || !deps.appTimeLimits || !deps.setAppTimeLimit)) return fail(res, 400, 'invalid_value', 'App time settings unavailable')
+    if (requested.includes('user_profile_control') && !deps.appTime) return fail(res, 400, 'invalid_value', 'Parent profile selection unavailable')
     if (!granted.length) return fail(res, 400, 'invalid_value', 'None of the requested scopes can be granted')
     if (pendingAlive()) return fail(res, 409, 'pairing_in_progress', 'Another pairing is waiting for its code')
     if (windowUntil <= Date.now()) return fail(res, 403, 'pairing_not_enabled', 'Open the pairing in the MuPiBox app first (Settings › Home Assistant)')

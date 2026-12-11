@@ -207,6 +207,10 @@ async function enabledManifests(): Promise<Manifest[]> {
   return out
 }
 
+export async function appTimeDisplayExtensions(): Promise<{ id: string; name: string }[]> {
+  return (await installedManifests()).filter((m) => !!m.display).map((m) => ({ id: m.id, name: m.name }))
+}
+
 async function installedManifests(): Promise<Manifest[]> {
   const out: Manifest[] = []
   for (const id of Object.keys(await readState())) {
@@ -987,7 +991,7 @@ async function lockLibrary(id: string): Promise<(() => void) | null> {
 }
 
 /** The display loads its page again (the player does it: POST /display/reload-page). */
-function reloadDisplay(): void {
+export function reloadDisplay(): void {
   const child = spawn('curl', ['-s', '-m', '5', '-X', 'POST', 'http://127.0.0.1:5005/display/reload-page'], { detached: true, stdio: 'ignore' })
   child.on('error', () => undefined)
   child.unref()

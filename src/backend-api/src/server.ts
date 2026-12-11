@@ -37,7 +37,10 @@ import { createSpotifySyncRouter } from './spotify-sync/routes'
 import { isSyncRunning, startScheduler } from './spotify-sync/scheduler'
 import { acquireSyncLock, releaseSyncLock } from './spotify-sync/sync-lock'
 import type { RunSyncDeps } from './spotify-sync/state-machine'
-import { mountExtensions, notifyUserChanged, noteExtensionCrash, setExtensionUsers, takenForUsers } from './app-api/extensions'
+import { appTimeDisplayExtensions, mountExtensions, notifyUserChanged, noteExtensionCrash, reloadDisplay, setExtensionUsers, takenForUsers } from './app-api/extensions'
+import { AppTimeBudget, parseAppTimeAction } from './app-time'
+import { ClassicHAMedia } from './ha/ha-media'
+import { AppTimeActivity, appTimePolicy, defaultAppTimeSettings, parseActivityRequest, parseAppTimeSettings } from './app-time-activity'
 import { setUserButtonPins } from './app-api/extension-resources'
 import { createUserButtons } from './user-buttons'
 import { buildElternLandingHandler, createElternApiRouter, registerDisplayNetworkRoutes, runSettingUpdate, setOnSpotifyCacheCleared } from './app-api/routes'
@@ -1226,6 +1229,44 @@ startAudioWatch()
 
 // The Home Assistant API v1 (ha/ha-api.ts): its own HTTPS port 8443, switched on in the app (Einstellungen › Home
 // Assistant); here the app's routes, the display's view of a pairing and the refusal on the plain port
+// An explicitly selected extension's full-screen app, not the listening or photo time.
+// This account is box-wide: switching a Classic user does not replenish the app quota.
+function appTimeSettings() {
+  const cfg = getMupiboxConfigSync()
+  if (!cfg) throw new Error('App time configuration unavailable')
+  if (cfg.appTimeLimit === undefined) return defaultAppTimeSettings()
+  const settings = parseAppTimeSettings(cfg.appTimeLimit)
+  if (!settings) throw new Error('Invalid app time configuration')
+  return settings
+}
+async function appTimeQuietBlocked(): Promise<boolean> {
+  const cfg = getMupiboxConfigSync()
+  if (!cfg) return true
+  const now = Date.now()
+  if (Number(cfg.playbackOverride?.forceBlockUntil ?? 0) > now) return true
+  if (Number(cfg.playbackOverride?.allowUntil ?? 0) > now) return false
+  if (!cfg.quietHours?.enabled) return false
+  try {
+    const value = JSON.parse(await fs.promises.readFile(playtimeFile, 'utf8')) as { quiet?: { inWindow?: unknown; state?: string } }
+    if (typeof value.quiet?.inWindow !== 'boolean') return true
+    return value.quiet.inWindow || value.quiet.state === 'blocked'
+  } catch {
+    return true
+  }
+}
+const appTimeBudget = new AppTimeBudget(path.join(DATA_DIR, 'app-time-checkpoint.json'), () => appTimePolicy(appTimeSettings(), new Date()))
+const appTimeActivity = new AppTimeActivity(appTimeBudget, appTimeSettings, appTimeQuietBlocked)
+app.post('/api/app-time/activity', async (req, res) => {
+  const request = parseActivityRequest(req.body)
+  if (!request) { res.status(400).json({ allowed: false, reason: 'invalid_request' }); return }
+  try {
+    res.setHeader('Cache-Control', 'no-store')
+    res.json(await appTimeActivity.activity(request, isLoopback(req)))
+  } catch {
+    res.status(503).json({ allowed: false, reason: 'temporarily_unavailable' })
+  }
+})
+const haMedia = new ClassicHAMedia('/home/dietpi/MuPiBox/media', activedataFile, () => getMupiboxConfigSync() as Record<string, unknown> | undefined)
 const haDeps = {
   getMupiboxConfig: () => getMupiboxConfigSync() as unknown as Record<string, unknown> | undefined,
   updateMupiboxConfig,
@@ -1235,10 +1276,56 @@ const haDeps = {
   },
   resumeFile: activeresumeFile,
   monitorFile,
+  appTime: appTimeActivity,
+  media: haMedia,
+  refreshLibrary: async () => {await users.hold(()=>haMedia.refreshLocal());localLibraryVersion=Date.now()},
+  restartUI: () => new Promise<void>((resolve,reject)=>execFile('sudo',['-n','-i','-u','dietpi','/usr/local/bin/mupibox/restart_kiosk.sh'],{timeout:30000},err=>err?reject(err):resolve())),
+  withMediaLock: <T>(work: () => Promise<T>) => users.hold(work),
+  appTimeLimits: () => appTimeSettings().limitsMinutes,
+  setAppTimeLimit: async (weekday: keyof ReturnType<typeof appTimeSettings>['limitsMinutes'], minutes: number) => {
+    await updateMupiboxConfig((cfg) => {
+      const current = cfg.appTimeLimit === undefined ? defaultAppTimeSettings() : parseAppTimeSettings(cfg.appTimeLimit)
+      if (!current) throw new Error('Invalid app time configuration')
+      if (current.limitsMinutes[weekday] === minutes) return false
+      current.limitsMinutes[weekday] = minutes
+      cfg.appTimeLimit = current
+    })
+  },
 }
 registerHaDisplayRoute(app)
 const haRouter = express.Router()
 registerHaAppRoutes(haRouter, haDeps, { session: requireSession, csrf: requireCsrf })
+haRouter.get('/app-time', requireSession, async (_req, res) => {
+  try {
+    res.setHeader('Cache-Control', 'no-store')
+    res.json({ settings: appTimeSettings(), state: await appTimeActivity.state(), apps: await appTimeDisplayExtensions() })
+  } catch {
+    res.status(503).json({ error: 'temporarily_unavailable' })
+  }
+})
+haRouter.post('/app-time', requireSession, requireCsrf, async (req, res) => {
+  const next = parseAppTimeSettings(req.body)
+  if (!next || (next.enabled && !next.apps.length)) { res.status(400).json({ error: 'invalid_value' }); return }
+  try {
+    const previous = appTimeSettings()
+    const known = new Set((await appTimeDisplayExtensions()).map((a) => a.id))
+    if (next.apps.some((id) => !known.has(id) && !previous.apps.includes(id))) { res.status(400).json({ error: 'unknown_app' }); return }
+    await updateMupiboxConfig((cfg) => { cfg.appTimeLimit = next })
+    if (previous.enabled !== next.enabled || JSON.stringify(previous.apps) !== JSON.stringify(next.apps)) reloadDisplay()
+    res.json({ settings: next, state: await appTimeActivity.state(), apps: await appTimeDisplayExtensions() })
+  } catch {
+    res.status(503).json({ error: 'temporarily_unavailable' })
+  }
+})
+haRouter.post('/app-time/action', requireSession, requireCsrf, async (req, res) => {
+  const action = parseAppTimeAction(req.body)
+  if (!action) { res.status(400).json({ error: 'invalid_value' }); return }
+  try {
+    res.json(await appTimeActivity.apply(action))
+  } catch {
+    res.status(503).json({ error: 'temporarily_unavailable' })
+  }
+})
 app.use('/api/app', haRouter)
 
 // The users of the box (5.1, users.ts): what the server does around a switch

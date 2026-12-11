@@ -1,3 +1,12 @@
+<h3>DEV 5.1.6 - changes compared to 5.1.5</h3>
+<b>Home Assistant</b>
+<ul id='ulnews' class='ulnews'>
+<li id='linews' class='linews'>App playtime with weekday limits and optional parent controls; disabled by default.</li>
+<li id='linews' class='linews'>Active profile, separately authorized profile switching, local album browser and saved provider media.</li>
+<li id='linews' class='linews'>Local library refresh, display restart and additional system diagnostics.</li>
+<li id='linews' class='linews'>New write permissions require explicit pairing approval. Existing HA integrations retain their existing entities; the previous general control scope no longer authorizes profile switching.</li>
+<li id='linews' class='linews'>Automated tests passed; hardware acceptance is pending. The stable channel remains unchanged.</li>
+</ul>
 <h3>DEV 5.1.5 - changes compared to 5.1.4</h3>
 <b>Display</b>
 </ul>
