@@ -3,183 +3,184 @@
 	"release": {
 		"dev": [
 			{
-			"version": "5.1.5",
-			"url": "https://github.com/splitti/MuPiBox/archive/refs/tags/5.1.5.zip",
-			"releaseinfo": "Development Version, install on your own risk! Please create a backup before installation"
+				"version": "5.1.6",
+				"url": "https://github.com/splitti/MuPiBox/archive/refs/tags/5.1.6.zip",
+				"releaseinfo": "Home Assistant 0.5.8 integration: app playtime, profiles, secure media browsing, maintenance and diagnostics. Development version, install at your own risk; create a backup first."
 			}
 		],
 		"beta": [
 			{
-			"version": "3.1.5",
-			"url": "https://github.com/splitti/MuPiBox/archive/refs/tags/3.1.5.zip",
-			"releaseinfo": "Initial Release Version - new versioning and installation routines"
+				"version": "3.1.5",
+				"url": "https://github.com/splitti/MuPiBox/archive/refs/tags/3.1.5.zip",
+				"releaseinfo": "Initial Release Version - new versioning and installation routines"
 			},
 			{
-			"version": "3.2.5",
-			"url": "https://github.com/splitti/MuPiBox/archive/refs/tags/3.2.5.zip",
-			"releaseinfo": "Troubleshooting for blocking the covers in the selection, display network status, operation of shutdown and restart in the admin touch area"
+				"version": "3.2.5",
+				"url": "https://github.com/splitti/MuPiBox/archive/refs/tags/3.2.5.zip",
+				"releaseinfo": "Troubleshooting for blocking the covers in the selection, display network status, operation of shutdown and restart in the admin touch area"
 			},
 			{
-			"version": "3.2.6",
-			"url": "https://github.com/splitti/MuPiBox/archive/refs/tags/3.2.6.zip",
-			"releaseinfo": "DietPi Dash, IP Control Backend, Image resize after installation, Bug fixes Validation, monitor and cloud"
+				"version": "3.2.6",
+				"url": "https://github.com/splitti/MuPiBox/archive/refs/tags/3.2.6.zip",
+				"releaseinfo": "DietPi Dash, IP Control Backend, Image resize after installation, Bug fixes Validation, monitor and cloud"
 			},
 			{
-			"version": "3.3.4",
-			"url": "https://github.com/splitti/MuPiBox/archive/refs/tags/3.3.4.zip",
-			"releaseinfo": "Telegram buttons, new telegram functions, chromium parameters, radio changed to other, new ui for adding media, bugfixes"
+				"version": "3.3.4",
+				"url": "https://github.com/splitti/MuPiBox/archive/refs/tags/3.3.4.zip",
+				"releaseinfo": "Telegram buttons, new telegram functions, chromium parameters, radio changed to other, new ui for adding media, bugfixes"
 			},
 			{
-			"version": "4.0.3",
-			"url": "https://github.com/splitti/MuPiBox/archive/refs/tags/4.0.3.zip",
-			"releaseinfo": "Telegram makeover, MQTT support, Resume makeover, UI makeover for adding media, MuPiHAT supportm PWM-Fan support, new themes and many more..."
+				"version": "4.0.3",
+				"url": "https://github.com/splitti/MuPiBox/archive/refs/tags/4.0.3.zip",
+				"releaseinfo": "Telegram makeover, MQTT support, Resume makeover, UI makeover for adding media, MuPiHAT supportm PWM-Fan support, new themes and many more..."
 			},
 			{
-			"version": "4.0.5",
-			"url": "https://github.com/splitti/MuPiBox/archive/refs/tags/4.0.5.zip",
-			"releaseinfo": "Telegram makeover, MQTT support, Resume makeover, UI makeover for adding media, MuPiHAT supportm PWM-Fan support, new themes and many more... Bug fixes: volume when switching off, shutdown MuPiHAT"
+				"version": "4.0.5",
+				"url": "https://github.com/splitti/MuPiBox/archive/refs/tags/4.0.5.zip",
+				"releaseinfo": "Telegram makeover, MQTT support, Resume makeover, UI makeover for adding media, MuPiHAT supportm PWM-Fan support, new themes and many more... Bug fixes: volume when switching off, shutdown MuPiHAT"
 			},
 			{
-			"version": "4.2.0",
-			"url": "https://github.com/splitti/MuPiBox/archive/refs/tags/4.2.0.zip",
-			"releaseinfo": "New nodejs, jq and librespot version, network roaming, sort options for albums, WiFi without encryption, new themes, custom theme, bugfixes"
+				"version": "4.2.0",
+				"url": "https://github.com/splitti/MuPiBox/archive/refs/tags/4.2.0.zip",
+				"releaseinfo": "New nodejs, jq and librespot version, network roaming, sort options for albums, WiFi without encryption, new themes, custom theme, bugfixes"
 			},
 			{
-			"version": "4.2.2",
-			"url": "https://github.com/splitti/MuPiBox/archive/refs/tags/4.2.2.zip",
-			"releaseinfo": "Based on stable release 4.2.1 with some bugfixes"
+				"version": "4.2.2",
+				"url": "https://github.com/splitti/MuPiBox/archive/refs/tags/4.2.2.zip",
+				"releaseinfo": "Based on stable release 4.2.1 with some bugfixes"
 			}
 		],
 		"stable": [
 			{
-			"version": "3.1.8",
-			"url": "https://github.com/splitti/MuPiBox/archive/refs/tags/3.1.8.zip",
-			"releaseinfo": "Initial Release Version - new versioning and installation routines"
+				"version": "3.1.8",
+				"url": "https://github.com/splitti/MuPiBox/archive/refs/tags/3.1.8.zip",
+				"releaseinfo": "Initial Release Version - new versioning and installation routines"
 			},
 			{
-			"version": "3.1.9",
-			"url": "https://github.com/splitti/MuPiBox/archive/refs/tags/3.1.9.zip",
-			"releaseinfo": "Initial Release Version - new versioning and installation routines"
+				"version": "3.1.9",
+				"url": "https://github.com/splitti/MuPiBox/archive/refs/tags/3.1.9.zip",
+				"releaseinfo": "Initial Release Version - new versioning and installation routines"
 			},
 			{
-			"version": "3.1.10",
-			"url": "https://github.com/splitti/MuPiBox/archive/refs/tags/3.1.10.zip",
-			"releaseinfo": "Initial Release Version - new versioning and installation routines"
+				"version": "3.1.10",
+				"url": "https://github.com/splitti/MuPiBox/archive/refs/tags/3.1.10.zip",
+				"releaseinfo": "Initial Release Version - new versioning and installation routines"
 			},
 			{
-			"version": "3.1.11",
-			"url": "https://github.com/splitti/MuPiBox/archive/refs/tags/3.1.11.zip",
-			"releaseinfo": "Initial Release Version - new versioning and installation routines"
+				"version": "3.1.11",
+				"url": "https://github.com/splitti/MuPiBox/archive/refs/tags/3.1.11.zip",
+				"releaseinfo": "Initial Release Version - new versioning and installation routines"
 			},
 			{
-			"version": "3.1.12",
-			"url": "https://github.com/splitti/MuPiBox/archive/refs/tags/3.1.12.zip",
-			"releaseinfo": "Initial Release Version - new versioning and installation routines"
+				"version": "3.1.12",
+				"url": "https://github.com/splitti/MuPiBox/archive/refs/tags/3.1.12.zip",
+				"releaseinfo": "Initial Release Version - new versioning and installation routines"
 			},
 			{
-			"version": "3.2.0",
-			"url": "https://github.com/splitti/MuPiBox/archive/refs/tags/3.2.0.zip",
-			"releaseinfo": "Initial Release Version - new versioning and installation routines"
+				"version": "3.2.0",
+				"url": "https://github.com/splitti/MuPiBox/archive/refs/tags/3.2.0.zip",
+				"releaseinfo": "Initial Release Version - new versioning and installation routines"
 			},
 			{
-			"version": "3.2.2",
-			"url": "https://github.com/splitti/MuPiBox/archive/refs/tags/3.2.2.zip",
-			"releaseinfo": "Initial Release Version - new versioning and installation routines"
+				"version": "3.2.2",
+				"url": "https://github.com/splitti/MuPiBox/archive/refs/tags/3.2.2.zip",
+				"releaseinfo": "Initial Release Version - new versioning and installation routines"
 			},
 			{
-			"version": "3.2.3",
-			"url": "https://github.com/splitti/MuPiBox/archive/refs/tags/3.2.3.zip",
-			"releaseinfo": "Initial Release Version - new versioning and installation routines"
+				"version": "3.2.3",
+				"url": "https://github.com/splitti/MuPiBox/archive/refs/tags/3.2.3.zip",
+				"releaseinfo": "Initial Release Version - new versioning and installation routines"
 			},
 			{
-			"version": "3.2.4",
-			"url": "https://github.com/splitti/MuPiBox/archive/refs/tags/3.2.4.zip",
-			"releaseinfo": "Bugfixing for adding Wifis"
+				"version": "3.2.4",
+				"url": "https://github.com/splitti/MuPiBox/archive/refs/tags/3.2.4.zip",
+				"releaseinfo": "Bugfixing for adding Wifis"
 			},
 			{
-			"version": "3.3.0",
-			"url": "https://github.com/splitti/MuPiBox/archive/refs/tags/3.3.0.zip",
-			"releaseinfo": "Podcasts (RSS), DietPi-Dashboard, wsdd, WLED-Support, RTL88X2BU-Drivers, some bugs are fixed"
+				"version": "3.3.0",
+				"url": "https://github.com/splitti/MuPiBox/archive/refs/tags/3.3.0.zip",
+				"releaseinfo": "Podcasts (RSS), DietPi-Dashboard, wsdd, WLED-Support, RTL88X2BU-Drivers, some bugs are fixed"
 			},
 			{
-			"version": "3.3.1",
-			"url": "https://github.com/splitti/MuPiBox/archive/refs/tags/3.3.1.zip",
-			"releaseinfo": "Podcasts (RSS), DietPi-Dashboard, wsdd, WLED-Support, RTL88X2BU-Drivers, some bugs are fixed"
+				"version": "3.3.1",
+				"url": "https://github.com/splitti/MuPiBox/archive/refs/tags/3.3.1.zip",
+				"releaseinfo": "Podcasts (RSS), DietPi-Dashboard, wsdd, WLED-Support, RTL88X2BU-Drivers, some bugs are fixed"
 			},
 			{
-			"version": "3.3.2",
-			"url": "https://github.com/splitti/MuPiBox/archive/refs/tags/3.3.2.zip",
-			"releaseinfo": "Podcasts (RSS), DietPi-Dashboard, wsdd, WLED-Support, RTL88X2BU-Drivers, some bugs are fixed"
+				"version": "3.3.2",
+				"url": "https://github.com/splitti/MuPiBox/archive/refs/tags/3.3.2.zip",
+				"releaseinfo": "Podcasts (RSS), DietPi-Dashboard, wsdd, WLED-Support, RTL88X2BU-Drivers, some bugs are fixed"
 			},
 			{
-			"version": "3.3.3",
-			"url": "https://github.com/splitti/MuPiBox/archive/refs/tags/3.3.3.zip",
-			"releaseinfo": "Podcasts (RSS), DietPi-Dashboard, wsdd, WLED-Support, RTL88X2BU-Drivers, some bugs are fixed"
+				"version": "3.3.3",
+				"url": "https://github.com/splitti/MuPiBox/archive/refs/tags/3.3.3.zip",
+				"releaseinfo": "Podcasts (RSS), DietPi-Dashboard, wsdd, WLED-Support, RTL88X2BU-Drivers, some bugs are fixed"
 			},
 			{
-			"version": "4.0.0",
-			"url": "https://github.com/splitti/MuPiBox/archive/refs/tags/4.0.0.zip",
-			"releaseinfo": "Telegram makeover, MQTT support, Resume makeover, UI makeover for adding media, MuPiHAT supportm PWM-Fan support, new themes and many more..."
+				"version": "4.0.0",
+				"url": "https://github.com/splitti/MuPiBox/archive/refs/tags/4.0.0.zip",
+				"releaseinfo": "Telegram makeover, MQTT support, Resume makeover, UI makeover for adding media, MuPiHAT supportm PWM-Fan support, new themes and many more..."
 			},
 			{
-			"version": "4.0.1",
-			"url": "https://github.com/splitti/MuPiBox/archive/refs/tags/4.0.1.zip",
-			"releaseinfo": "Telegram makeover, MQTT support, Resume makeover, UI makeover for adding media, MuPiHAT supportm PWM-Fan support, new themes and many more..."
+				"version": "4.0.1",
+				"url": "https://github.com/splitti/MuPiBox/archive/refs/tags/4.0.1.zip",
+				"releaseinfo": "Telegram makeover, MQTT support, Resume makeover, UI makeover for adding media, MuPiHAT supportm PWM-Fan support, new themes and many more..."
 			},
 			{
-			"version": "4.0.4",
-			"url": "https://github.com/splitti/MuPiBox/archive/refs/tags/4.0.4.zip",
-			"releaseinfo": "Telegram makeover, MQTT support, Resume makeover, UI makeover for adding media, MuPiHAT supportm PWM-Fan support, new themes and many more..."
+				"version": "4.0.4",
+				"url": "https://github.com/splitti/MuPiBox/archive/refs/tags/4.0.4.zip",
+				"releaseinfo": "Telegram makeover, MQTT support, Resume makeover, UI makeover for adding media, MuPiHAT supportm PWM-Fan support, new themes and many more..."
 			},
 			{
-			"version": "4.1.0",
-			"url": "https://github.com/splitti/MuPiBox/archive/refs/tags/4.1.0.zip",
-			"releaseinfo": "Fixed Spotify connection problems..."
+				"version": "4.1.0",
+				"url": "https://github.com/splitti/MuPiBox/archive/refs/tags/4.1.0.zip",
+				"releaseinfo": "Fixed Spotify connection problems..."
 			},
 			{
-			"version": "4.1.1",
-			"url": "https://github.com/splitti/MuPiBox/archive/refs/tags/4.1.1.zip",
-			"releaseinfo": "Fixed Spotify connection problems..."
+				"version": "4.1.1",
+				"url": "https://github.com/splitti/MuPiBox/archive/refs/tags/4.1.1.zip",
+				"releaseinfo": "Fixed Spotify connection problems..."
 			},
 			{
-			"version": "4.1.2",
-			"url": "https://github.com/splitti/MuPiBox/archive/refs/tags/4.1.2.zip",
-			"releaseinfo": "Fixed Spotify connection problems..."
+				"version": "4.1.2",
+				"url": "https://github.com/splitti/MuPiBox/archive/refs/tags/4.1.2.zip",
+				"releaseinfo": "Fixed Spotify connection problems..."
 			},
 			{
-			"version": "4.1.3",
-			"url": "https://github.com/splitti/MuPiBox/archive/refs/tags/4.1.3.zip",
-			"releaseinfo": "Fixed Spotify connection problems..."
+				"version": "4.1.3",
+				"url": "https://github.com/splitti/MuPiBox/archive/refs/tags/4.1.3.zip",
+				"releaseinfo": "Fixed Spotify connection problems..."
 			},
 			{
-			"version": "4.1.4",
-			"url": "https://github.com/splitti/MuPiBox/archive/refs/tags/4.1.4.zip",
-			"releaseinfo": "Fixed Spotify connection problems..."
+				"version": "4.1.4",
+				"url": "https://github.com/splitti/MuPiBox/archive/refs/tags/4.1.4.zip",
+				"releaseinfo": "Fixed Spotify connection problems..."
 			},
 			{
-			"version": "4.2.1",
-			"url": "https://github.com/splitti/MuPiBox/archive/refs/tags/4.2.1.zip",
-			"releaseinfo": "A major update with numerous fixes and exciting new features..."
+				"version": "4.2.1",
+				"url": "https://github.com/splitti/MuPiBox/archive/refs/tags/4.2.1.zip",
+				"releaseinfo": "A major update with numerous fixes and exciting new features..."
 			},
 			{
-			"version": "4.2.3",
-			"url": "https://github.com/splitti/MuPiBox/archive/refs/tags/4.2.3.zip",
-			"releaseinfo": "Some improvements for spotify login and some new features in admin panel..."
+				"version": "4.2.3",
+				"url": "https://github.com/splitti/MuPiBox/archive/refs/tags/4.2.3.zip",
+				"releaseinfo": "Some improvements for spotify login and some new features in admin panel..."
 			},
 			{
-			"version": "4.2.4",
-			"url": "https://github.com/splitti/MuPiBox/archive/refs/tags/4.2.4.zip",
-			"releaseinfo": "Stable version with Spotify support."
+				"version": "4.2.4",
+				"url": "https://github.com/splitti/MuPiBox/archive/refs/tags/4.2.4.zip",
+				"releaseinfo": "Stable version with Spotify support."
 			},
 			{
-			"version": "5.0.17",
-			"url": "https://github.com/splitti/MuPiBox/archive/refs/tags/5.0.17.zip",
-			"releaseinfo": "New Admin UI (mobile-friendly), New Themes & Coverflow, NAS / WebDAV Support, TIDAL Integration (experimental), Improved Spotify & Smart Sync, Advanced Parental Controls, Home Assistant Integration, Improved Bluetooth & Audio Playback, Multilingual TTS, Improved WiFi & Hardware Support, Safer Updates, Backups & Security, and much more..."
+				"version": "5.0.17",
+				"url": "https://github.com/splitti/MuPiBox/archive/refs/tags/5.0.17.zip",
+				"releaseinfo": "New Admin UI (mobile-friendly), New Themes & Coverflow, NAS / WebDAV Support, TIDAL Integration (experimental), Improved Spotify & Smart Sync, Advanced Parental Controls, Home Assistant Integration, Improved Bluetooth & Audio Playback, Multilingual TTS, Improved WiFi & Hardware Support, Safer Updates, Backups & Security, and much more..."
 			},
 			{
-			"version": "5.0.18",
-			"url": "https://github.com/splitti/MuPiBox/archive/refs/tags/5.0.18.zip",
-			"releaseinfo": "Bug fixes for 5.0.17: the autosetup runs through again with DietPi 10.8, .wma files from the NAS play again. 5.0: New Admin UI (mobile-friendly), New Themes & Coverflow, NAS / WebDAV Support, TIDAL Integration (experimental), Improved Spotify & Smart Sync, Advanced Parental Controls, Home Assistant Integration, Improved Bluetooth & Audio Playback, Multilingual TTS, Improved WiFi & Hardware Support, Safer Updates, Backups & Security, and much more..."
-			}		]
+				"version": "5.0.18",
+				"url": "https://github.com/splitti/MuPiBox/archive/refs/tags/5.0.18.zip",
+				"releaseinfo": "Bug fixes for 5.0.17: the autosetup runs through again with DietPi 10.8, .wma files from the NAS play again. 5.0: New Admin UI (mobile-friendly), New Themes & Coverflow, NAS / WebDAV Support, TIDAL Integration (experimental), Improved Spotify & Smart Sync, Advanced Parental Controls, Home Assistant Integration, Improved Bluetooth & Audio Playback, Multilingual TTS, Improved WiFi & Hardware Support, Safer Updates, Backups & Security, and much more..."
+			}
+		]
 	}
 }
