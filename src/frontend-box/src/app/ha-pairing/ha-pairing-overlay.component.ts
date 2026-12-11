@@ -48,6 +48,7 @@ export class HaPairingOverlayComponent {
       control: () => this.texts.text('haScopeControl'),
       notify: () => this.texts.text('haScopeNotify'),
       power: () => this.texts.text('haScopePower'),
+      parental_control: () => 'App-Spielzeit / App play time',
     }
     return (list ?? []).map((s) => names[s]?.() ?? s).join(' · ')
   }

@@ -32,6 +32,7 @@ import { tileKeyOfRow } from '../app-api/tile-key'
 import { type PlaybackCovers, playbackSnapshot } from '../playback-snapshot'
 import { withVolumeLock } from '../volume-lock'
 import { haSleepTimer, parseHaSleepTimerRequest, SleepTimerError, sleepTimerAvailable, sleepTimerState, startSleepTimer, stopSleepTimer } from '../sleep-timer'
+import { parseAppTimeAction, type AppTimeProvider } from '../app-time'
 import { clientByToken, deviceId, type HaClient, HA_DIR, readClients, type Scope, SCOPES, tokenHash, updateClients } from './ha-store'
 
 export const HA_PORT = 8443
@@ -43,7 +44,7 @@ const CA_FILE = '/etc/mupibox/tls/ca.crt'
 /** granted with the code alone */
 const BASIC: Scope[] = ['read', 'control']
 /** granted only when allowed on the display as well */
-const EXTRA: Scope[] = ['notify', 'power']
+const EXTRA: Scope[] = ['notify', 'power', 'parental_control']
 const CAPABILITIES = ['play', 'pause', 'stop', 'next', 'previous', 'set_volume', 'mute', 'unmute', 'seek', 'media_metadata', 'outputs', 'screenshot', 'update', 'message', 'speak', 'reboot', 'poweroff', 'users']
 const SCREENSHOT_FILE = '/tmp/mupibox-ha-screenshot.png'
 const PAIRING_WINDOW_S = 60
@@ -59,6 +60,8 @@ export interface HaDeps {
   resumeFile?: string
   /** monitor.json: whether the display is on ({"monitor": "On" | "Off"}) - for the operating state in /state */
   monitorFile?: string
+  /** Supply only when the real Classic app runtime enforces this budget. */
+  appTime?: AppTimeProvider
 }
 
 const log = (msg: string) => console.log(`${new Date().toLocaleString()}: [ha-api] ${msg}`)
@@ -550,7 +553,7 @@ export function buildApp(deps: HaDeps): Express {
       manufacturer: 'MuPiBox',
       model: 'MuPiBox Classic',
       // (sleep_timer only where the box has the shared timer: the script of this version and systemd-run)
-      capabilities: (await sleepTimerAvailable()) ? [...CAPABILITIES, 'sleep_timer'] : CAPABILITIES,
+      capabilities: [...CAPABILITIES, ...((await sleepTimerAvailable()) ? ['sleep_timer'] : []), ...(deps.appTime ? ['parental_app_time'] : [])],
       // (splitti's integration shows whether announcements can be made)
       tts: { enabled: speechOf(deps.getMupiboxConfig()).engine !== 'off' },
     })
@@ -601,7 +604,19 @@ export function buildApp(deps: HaDeps): Express {
       // the box's power-off timer - the same one the app, Telegram and the admin interface set (contract: sleep timer)
       sleep_timer: haSleepTimer(timer ?? { active: false, ends_at: null, remaining_s: 0, shutting_down: false }),
       user: inPlace ? { id: inPlace.id, name: inPlace.name } : null,
+      ...(deps.appTime ? { parental_app_time: await deps.appTime.state() } : {}),
     })
+  })
+
+  v1.post('/parental/app-time/action', requireScope('parental_control'), async (req, res) => {
+    if (!deps.appTime) return fail(res, 503, 'temporarily_unavailable', 'App time is not supported by this firmware')
+    const action = parseAppTimeAction(req.body)
+    if (!action) return fail(res, 400, 'invalid_value', 'Invalid app time action')
+    try {
+      res.json(await deps.appTime.apply(action))
+    } catch {
+      fail(res, 503, 'temporarily_unavailable', 'App time action failed')
+    }
   })
 
   /** GET /users (read) - several users (5.1): switched on, who is in place, the users (none while it is off) */
@@ -875,7 +890,8 @@ export function buildApp(deps: HaDeps): Express {
     const requested = Array.isArray(body.requested_scopes) ? body.requested_scopes : ['read', 'control']
     if (!requested.every((s) => typeof s === 'string' && (SCOPES as string[]).includes(s))) return fail(res, 400, 'invalid_value', 'Unknown scope')
     const granted = BASIC.filter((s) => requested.includes(s))
-    const extra = EXTRA.filter((s) => requested.includes(s))
+    const extra = EXTRA.filter((s) => requested.includes(s) && (s !== 'parental_control' || deps.appTime !== undefined))
+    if (requested.includes('parental_control') && !deps.appTime) return fail(res, 400, 'invalid_value', 'App time is not supported by this firmware')
     if (!granted.length) return fail(res, 400, 'invalid_value', 'None of the requested scopes can be granted')
     if (pendingAlive()) return fail(res, 409, 'pairing_in_progress', 'Another pairing is waiting for its code')
     if (windowUntil <= Date.now()) return fail(res, 403, 'pairing_not_enabled', 'Open the pairing in the MuPiBox app first (Settings › Home Assistant)')

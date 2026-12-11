@@ -13,8 +13,8 @@ export const HA_DIR = process.env.MUPIBOX_HA_DIR || '/etc/mupibox/ha'
 const DEVICE_FILE = `${HA_DIR}/device.json`
 const CLIENTS_FILE = `${HA_DIR}/clients.json`
 
-export type Scope = 'read' | 'control' | 'notify' | 'power' | 'admin'
-export const SCOPES: Scope[] = ['read', 'control', 'notify', 'power', 'admin']
+export type Scope = 'read' | 'control' | 'notify' | 'power' | 'admin' | 'parental_control'
+export const SCOPES: Scope[] = ['read', 'control', 'notify', 'power', 'admin', 'parental_control']
 
 export interface HaClient {
   client_id: string
