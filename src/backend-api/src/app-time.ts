@@ -58,6 +58,7 @@ export function quota(policy: AppTimePolicy, day: Day): AppTimeState {
 export class AppTimeBudget implements AppTimeProvider {
   private chain: Promise<unknown> = Promise.resolve()
   private current?: Day
+  private dirty = false
 
   constructor(private readonly file: string, private readonly policy: () => AppTimePolicy, private readonly now: () => Date = () => new Date()) {}
 
@@ -78,7 +79,7 @@ export class AppTimeBudget implements AppTimeProvider {
       }
       if (raw !== undefined) {
         const d = raw as Partial<Day> | null
-        if (!d || typeof d.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(d.date) || !validCounter(d.seconds) || !validCounter(d.bonus) || d.bonus > 1440) throw new Error('Invalid app time checkpoint')
+        if (!d || typeof d.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(d.date) || !validCounter(d.seconds) || !validCounter(d.bonus) || d.bonus > Math.floor(Number.MAX_SAFE_INTEGER / 60) - 1440) throw new Error('Invalid app time checkpoint')
         this.current = { date: d.date, seconds: d.seconds, bonus: d.bonus }
       }
     }
@@ -86,6 +87,7 @@ export class AppTimeBudget implements AppTimeProvider {
       // Do not silently restore a budget if the local wall clock went backwards.
       if (this.current && this.current.date > date) throw new Error('App time clock moved backwards')
       this.current = { date, seconds: 0, bonus: 0 }
+      this.dirty = false
     }
     return this.current
   }
@@ -93,6 +95,7 @@ export class AppTimeBudget implements AppTimeProvider {
   private async save(day: Day): Promise<void> {
     await writeJson(this.file, day, { mode: 0o600 })
     this.current = day
+    this.dirty = false
   }
 
   state(): Promise<AppTimeState> {
@@ -108,14 +111,21 @@ export class AppTimeBudget implements AppTimeProvider {
       const next = parsed.action === 'reset_games_today'
         ? { ...day, seconds: 0, bonus: 0 }
         : { ...day, bonus: day.bonus + parsed.minutes }
-      if (next.bonus > 1440) throw new Error('Daily bonus limit exceeded')
+      if (!validCounter(next.bonus) || next.bonus > Math.floor(Number.MAX_SAFE_INTEGER / 60) - 1440) throw new Error('Daily bonus counter overflow')
       const state = quota(this.policy(), next)
       await this.save(next)
       return state
     })
   }
 
-  record(seconds: number): Promise<AppTimeState> {
+  flush(): Promise<void> {
+    return this.serial(async () => {
+      const day = await this.day()
+      if (this.dirty) await this.save(day)
+    })
+  }
+
+  record(seconds: number, persist = true): Promise<AppTimeState> {
     return this.serial(async () => {
       if (!validCounter(seconds) || seconds > 60) throw new Error('Invalid measured app time interval')
       const day = await this.day()
@@ -123,7 +133,13 @@ export class AppTimeBudget implements AppTimeProvider {
       const next = { ...day, seconds: policy.enabled ? day.seconds + seconds : day.seconds }
       if (!validCounter(next.seconds)) throw new Error('App time counter overflow')
       const state = quota(policy, next)
-      if (next.seconds !== day.seconds) await this.save(next)
+      if (next.seconds !== day.seconds) {
+        if (persist) await this.save(next)
+        else {
+          this.current = next
+          this.dirty = true
+        }
+      }
       return state
     })
   }

@@ -59,6 +59,9 @@ export const DEFAULT_DISPLAY_TEXTS = {
   haAlso: 'It also asks for:',
   haScopeNotify: 'messages and announcements',
   haScopePower: 'restart and switch off',
+  haScopeParentalControl: 'change app play time',
+  appTimeExhausted: 'App play time is over for today.',
+  appTimeUnavailable: 'This app is not available right now.',
   haAllowAll: 'Allow all',
   haOnlyBasic: 'Only show and control',
   // the parents' menu on the box (settings page, held on WiFi/battery) and its restart / shut down question

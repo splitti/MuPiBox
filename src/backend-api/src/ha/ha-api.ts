@@ -589,6 +589,7 @@ export function buildApp(deps: HaDeps): Express {
           muted: mute,
         }
       : { state: 'unavailable', provider: null, title: null, artist: null, album: null, media_id: null, duration: null, position: null, cover_url: null, volume: null, muted: mute }
+    const appTime = deps.appTime ? await deps.appTime.state().catch(() => undefined) : undefined
     res.json({
       playback,
       device: {
@@ -604,7 +605,7 @@ export function buildApp(deps: HaDeps): Express {
       // the box's power-off timer - the same one the app, Telegram and the admin interface set (contract: sleep timer)
       sleep_timer: haSleepTimer(timer ?? { active: false, ends_at: null, remaining_s: 0, shutting_down: false }),
       user: inPlace ? { id: inPlace.id, name: inPlace.name } : null,
-      ...(deps.appTime ? { parental_app_time: await deps.appTime.state() } : {}),
+      ...(appTime ? { parental_app_time: appTime } : {}),
     })
   })
 

@@ -1,13 +1,13 @@
-# Classic parental app time — implementation checkpoint
+# App-Spielzeit (Classic) / parental app time
 
-This draft introduces the shared API provider interface and separate app-time budget. The box does NOT advertise parental_app_time yet: no real Classic game lifecycle has been connected. Existing listening, photo and tile limits must not be used as substitute game counters.
+Die Classic-Elternoberfläche **Spielzeit → App-Spielzeit** bietet ein eigenes, boxweites Budget für ausdrücklich ausgewählte installierte Vollbild-Erweiterungen. Das Limit ist standardmäßig ausgeschaltet. Pro Wochentag sind 0–1440 Minuten möglich; 0 bedeutet unbegrenzt. Bonuszeit und Reset wirken nur für den lokalen Kalendertag. Der Wechsel zwischen Classic-Benutzern setzt dieses boxweite Konto nicht zurück. Hörzeit, Bildzeit und Kachel-Limits sind davon unabhängig.
 
-Contract: splitti/MuPiBox-homeassistant PR #1 and splitti/MuPiBox-NG PR #224. The HA endpoint is scope gated; the new optional scope is available only with an attached provider, and shown in local pairing approval. State uses the identical JSON field names. No admin credentials or unencrypted fallback.
+Die vertrauenswürdige lokale Display-Laufzeit fragt vor dem Öffnen einer Erweiterung an und meldet anschließend nur ihre aktive Sitzung (alle zwei Sekunden). Der Backend-Server misst die Zeit monoton selbst; die Oberfläche meldet keine Zeitwerte. Die Sitzung endet bei Ablauf, Ruhezeit, Verbindungsverlust, Verlassen oder Ausblenden der Seite. Fernzugriff auf ausgewählte limitierte Vollbild-Apps wird verweigert; unselektierte Erweiterungen bleiben unverändert. Es werden nur Erweiterungen gezählt, die den vorhandenen Overlay-Host verwenden; keine pauschale Klassifizierung von Uhr, NFC oder Musiksteuerung als Spiele. Das ist keine Betriebssystem-Sandbox für beliebige Drittsoftware.
 
-Remaining before enabling the capability:
-- Identify the actual Classic game/app lifecycle and explicitly classify limited game apps (do not count clock, NFC, media controls, weather or all extension overlays).
-- Bind trusted runtime admission and activity to AppTimeBudget, measure monotonic time only while active, close/block on exhaustion, keep exempt apps and existing quiet restrictions intact. Batch checkpoints at a reasonable cadence, and handle local midnight, restarts and suspend.
-- Decide active-user versus box-wide semantics with the existing Classic multi-user model. Do not mix or silently reset accounts when switching users. Add authenticated parent settings and the admin UI for daily limits; keep HA's weekday limit read-only until the shared write contract is agreed.
-- Add end-to-end permission, policy, lifecycle, persistence and HA tests; confirm on Classic hardware. Never attach the provider or advertise the capability merely to make HA entities appear.
-- Align bonus cap and persistence semantics with NG before release: the current core uses a safety cap of 1440 bonus minutes/day and rejects corrupt checkpoints.
-- Integrate the release with the actual Classic test release pipeline, not the stable channel.
+Der Zustand liegt in `data/app-time-checkpoint.json`, mit atomaren Checkpoints alle etwa 30 Sekunden, beim Schließen, beim Sitzungsablauf und bei Elternaktionen; bei abruptem Stromverlust können bis zu etwa 30 Sekunden ungespeicherte Nutzungszeit verloren gehen. Kein periodischer Disk-Write im Leerlauf. Konfiguration `appTimeLimit` ist eine separate Sektion und wird über den vorhandenen Config-Lock gespeichert.
+
+## Home Assistant
+
+Der gemeinsame HA-v1-Vertrag liegt in `splitti/MuPiBox-homeassistant/docs/classic-api-contract.md`. Capability `parental_app_time`, Statusobjekt `parental_app_time` in GET `/api/ha/v1/state`. POST `/api/ha/v1/parental/app-time/action` akzeptiert ausschließlich `extend_games_today` (1–240 Minuten) und `reset_games_today` (0). Für Schreibzugriffe muss bei der Kopplung die zusätzliche Berechtigung `parental_control` auf der Box ausdrücklich freigegeben werden. Bestehende Tokens erhalten diese Berechtigung nicht automatisch. Die Lesesensoren nutzen den normalen Statusabruf. HACS muss nach einem kompatiblen Firmware-Update ggf. neu geladen werden.
+
+Ein unveränderter Test-/Stable-Stand ohne Provider bewirbt die Capability nicht. Dauerhafte Limits werden zunächst in der Elternoberfläche, nicht in HA geändert. Referenzen: NG PR #224, HACS PR #1. Vor dem Release sind Frontend-Build und realer Classic-Display-/HA-Test erforderlich.
