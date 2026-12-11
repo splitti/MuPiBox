@@ -1,6 +1,6 @@
 # App play time
 
-Extensions with a page of their own on the display, a game for example, can get a time of their own per day. This app play time is separate from the listening time ([Daily limits](tageslimits.md)), the picture time and the [tiles with a day's limit](kachel-limit.md): playing an app costs no listening time, and listening costs no app play time.
+Extensions with a page of their own on the display, football or weather for example, can get a time of their own per day. This app play time is separate from the listening time ([Daily limits](tageslimits.md)), the picture time and the [tiles with a day's limit](kachel-limit.md): using an app costs no listening time, and listening costs no app play time.
 
 The app play time holds for the whole box. With [several users](../bedienung/mehrere-benutzer.md) all of them share the same account; switching the user does not fill it up again.
 
@@ -9,7 +9,7 @@ The app play time holds for the whole box. With [several users](../bedienung/meh
 In the app under **Playtime**, on the card **App play time**:
 
 1. Switch on **Own daily limit for apps**.
-2. Tick the apps that are to count. The list shows the installed extensions with a page on the display. Tick only games, no clock, no NFC and no music control.
+2. Tick the apps that are to count. The list shows the installed extensions with a page on the display. Tick only what is to be limited, no clock, no NFC and no music control.
 3. Enter the minutes for each weekday (0 to 1440). **0** means: unlimited on that day.
 4. **Save**.
 

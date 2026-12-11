@@ -6,7 +6,7 @@ I appen under **Speltid** bestämmer du när och hur länge boxen spelar.
 | --- | --- |
 | [Dagsgränser](tageslimits.md) | hur många minuter per veckodag man får lyssna |
 | [Rutor med dagsgräns](kachel-limit.md) | en egen gräns per dag för enskilda rutor, till exempel en serie hörspel |
-| [Speltid i appar](app-spielzeit.md) | en egen tid per dag för spel och andra appar på skärmen, skild från lyssningstiden |
+| [Speltid i appar](app-spielzeit.md) | en egen tid per dag för tillägg med en egen sida på skärmen, skild från lyssningstiden |
 | [Vilotider](ruhezeiten.md) | tidsfönster då boxen tiger, till exempel läxor och läggdags |
 | [Snabbåtgärder och insomningstimer](schlaftimer.md) | bonustid, häva spärr, vila direkt, stänga av efter en tid |
 | [Lyssningshistorik](hoer-verlauf.md) | vad som har lyssnats på de senaste dagarna |

@@ -5011,7 +5011,7 @@
  "Eigenes App-Tageslimit": "Own daily limit for apps",
  "Heute verbraucht": "Used today",
  "Keine Erweiterungen mit Display installiert.": "No extensions with a display page installed.",
- "Nur ausgewählte Vollbild-Apps werden gezählt. Nicht-Spiele wie Uhr oder NFC bitte nicht auswählen.": "Only the chosen full-screen apps are counted. Please do not choose apps that are not games, such as the clock or NFC.",
+ "Nur ausgewählte Erweiterungen mit eigener Seite am Display werden gezählt, zum Beispiel Fußball oder Wetter. Uhr, NFC oder Musiksteuerung bitte nicht auswählen.": "Only the chosen extensions with a page of their own on the display are counted, for example football or weather. Please do not choose the clock, NFC or music control.",
  "Status nicht verfügbar": "Status not available",
  "Tageslimit in Minuten": "Daily limit in minutes",
  "Verbleibend": "Left"

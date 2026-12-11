@@ -4878,7 +4878,7 @@
  "Eigenes App-Tageslimit": "Δικό τους ημερήσιο όριο για εφαρμογές",
  "Heute verbraucht": "Χρησιμοποιήθηκε σήμερα",
  "Keine Erweiterungen mit Display installiert.": "Δεν υπάρχουν εγκατεστημένες επεκτάσεις με σελίδα οθόνης.",
- "Nur ausgewählte Vollbild-Apps werden gezählt. Nicht-Spiele wie Uhr oder NFC bitte nicht auswählen.": "Μετρούν μόνο οι επιλεγμένες εφαρμογές πλήρους οθόνης. Μην επιλέγεις εφαρμογές που δεν είναι παιχνίδια, όπως το ρολόι ή το NFC.",
+ "Nur ausgewählte Erweiterungen mit eigener Seite am Display werden gezählt, zum Beispiel Fußball oder Wetter. Uhr, NFC oder Musiksteuerung bitte nicht auswählen.": "Μετρούν μόνο οι επιλεγμένες επεκτάσεις με δική τους σελίδα στην οθόνη, για παράδειγμα ποδόσφαιρο ή καιρός. Μην επιλέγεις το ρολόι, το NFC ή τον έλεγχο μουσικής.",
  "Status nicht verfügbar": "Η κατάσταση δεν είναι διαθέσιμη",
  "Tageslimit in Minuten": "Ημερήσιο όριο σε λεπτά",
  "Verbleibend": "Απομένει"

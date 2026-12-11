@@ -4878,7 +4878,7 @@
  "Eigenes App-Tageslimit": "Egen daglig gräns för appar",
  "Heute verbraucht": "Använt i dag",
  "Keine Erweiterungen mit Display installiert.": "Inga tillägg med skärmsida installerade.",
- "Nur ausgewählte Vollbild-Apps werden gezählt. Nicht-Spiele wie Uhr oder NFC bitte nicht auswählen.": "Bara de valda helskärmsapparna räknas. Välj inte appar som inte är spel, som klockan eller NFC.",
+ "Nur ausgewählte Erweiterungen mit eigener Seite am Display werden gezählt, zum Beispiel Fußball oder Wetter. Uhr, NFC oder Musiksteuerung bitte nicht auswählen.": "Bara de valda tilläggen med en egen sida på skärmen räknas, till exempel fotboll eller väder. Välj inte klockan, NFC eller musikstyrningen.",
  "Status nicht verfügbar": "Status inte tillgänglig",
  "Tageslimit in Minuten": "Daglig gräns i minuter",
  "Verbleibend": "Kvar"

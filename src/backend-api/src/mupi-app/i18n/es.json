@@ -4878,7 +4878,7 @@
  "Eigenes App-Tageslimit": "Límite diario propio para apps",
  "Heute verbraucht": "Usado hoy",
  "Keine Erweiterungen mit Display installiert.": "No hay extensiones con página de pantalla instaladas.",
- "Nur ausgewählte Vollbild-Apps werden gezählt. Nicht-Spiele wie Uhr oder NFC bitte nicht auswählen.": "Solo se cuentan las apps a pantalla completa elegidas. No elijas apps que no sean juegos, como el reloj o el NFC.",
+ "Nur ausgewählte Erweiterungen mit eigener Seite am Display werden gezählt, zum Beispiel Fußball oder Wetter. Uhr, NFC oder Musiksteuerung bitte nicht auswählen.": "Solo se cuentan las extensiones elegidas con página propia en la pantalla, por ejemplo fútbol o tiempo. No elijas el reloj, el NFC ni el control de música.",
  "Status nicht verfügbar": "Estado no disponible",
  "Tageslimit in Minuten": "Límite diario en minutos",
  "Verbleibend": "Restante"

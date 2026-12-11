@@ -4878,7 +4878,7 @@
  "Eigenes App-Tageslimit": "Egen daglig grense for apper",
  "Heute verbraucht": "Brukt i dag",
  "Keine Erweiterungen mit Display installiert.": "Ingen utvidelser med skjermside installert.",
- "Nur ausgewählte Vollbild-Apps werden gezählt. Nicht-Spiele wie Uhr oder NFC bitte nicht auswählen.": "Bare de valgte fullskjermappene telles. Ikke velg apper som ikke er spill, som klokken eller NFC.",
+ "Nur ausgewählte Erweiterungen mit eigener Seite am Display werden gezählt, zum Beispiel Fußball oder Wetter. Uhr, NFC oder Musiksteuerung bitte nicht auswählen.": "Bare de valgte utvidelsene med egen side på skjermen telles, for eksempel fotball eller vær. Ikke velg klokken, NFC eller musikkstyringen.",
  "Status nicht verfügbar": "Status ikke tilgjengelig",
  "Tageslimit in Minuten": "Daglig grense i minutter",
  "Verbleibend": "Igjen"

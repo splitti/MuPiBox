@@ -4878,7 +4878,7 @@
  "Eigenes App-Tageslimit": "Eigen daglimiet voor apps",
  "Heute verbraucht": "Vandaag gebruikt",
  "Keine Erweiterungen mit Display installiert.": "Geen extensies met een schermpagina geïnstalleerd.",
- "Nur ausgewählte Vollbild-Apps werden gezählt. Nicht-Spiele wie Uhr oder NFC bitte nicht auswählen.": "Alleen de gekozen schermvullende apps worden geteld. Kies geen apps die geen spel zijn, zoals de klok of NFC.",
+ "Nur ausgewählte Erweiterungen mit eigener Seite am Display werden gezählt, zum Beispiel Fußball oder Wetter. Uhr, NFC oder Musiksteuerung bitte nicht auswählen.": "Alleen de gekozen extensies met een eigen pagina op het scherm worden geteld, bijvoorbeeld voetbal of weer. Kies niet de klok, NFC of de muziekbediening.",
  "Status nicht verfügbar": "Status niet beschikbaar",
  "Tageslimit in Minuten": "Daglimiet in minuten",
  "Verbleibend": "Over"

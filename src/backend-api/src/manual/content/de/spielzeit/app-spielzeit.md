@@ -1,6 +1,6 @@
 # App-Spielzeit
 
-Erweiterungen mit einer eigenen Seite am Display, etwa ein Spiel, können eine eigene Zeit am Tag bekommen. Diese App-Spielzeit ist getrennt von der Hörzeit ([Tageslimits](tageslimits.md)), der Bildzeit und den [Kacheln mit Tageslimit](kachel-limit.md): Eine App zu spielen kostet keine Hörzeit, und Hören kostet keine App-Spielzeit.
+Erweiterungen mit einer eigenen Seite am Display, etwa Fußball oder Wetter, können eine eigene Zeit am Tag bekommen. Diese App-Spielzeit ist getrennt von der Hörzeit ([Tageslimits](tageslimits.md)), der Bildzeit und den [Kacheln mit Tageslimit](kachel-limit.md): Eine App zu nutzen kostet keine Hörzeit, und Hören kostet keine App-Spielzeit.
 
 Die App-Spielzeit gilt für die ganze Box. Bei [mehreren Benutzern](../bedienung/mehrere-benutzer.md) teilen sich alle dasselbe Konto, ein Wechsel des Benutzers füllt es nicht wieder auf.
 
@@ -9,7 +9,7 @@ Die App-Spielzeit gilt für die ganze Box. Bei [mehreren Benutzern](../bedienung
 In der App unter **Spielzeit** auf der Karte **App-Spielzeit**:
 
 1. **Eigenes App-Tageslimit** einschalten.
-2. Die Apps ankreuzen, die zählen sollen. Die Liste zeigt die installierten Erweiterungen mit einer Seite am Display. Kreuze nur Spiele an, keine Uhr, kein NFC und keine Musiksteuerung.
+2. Die Apps ankreuzen, die zählen sollen. Die Liste zeigt die installierten Erweiterungen mit einer Seite am Display. Kreuze nur an, was begrenzt werden soll, keine Uhr, kein NFC und keine Musiksteuerung.
 3. Für jeden Wochentag die Minuten eintragen (0 bis 1440). **0** heißt: an diesem Tag unbegrenzt.
 4. **Speichern**.
 

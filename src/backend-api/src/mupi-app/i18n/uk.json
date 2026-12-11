@@ -4878,7 +4878,7 @@
  "Eigenes App-Tageslimit": "Власний денний ліміт для застосунків",
  "Heute verbraucht": "Використано сьогодні",
  "Keine Erweiterungen mit Display installiert.": "Немає встановлених розширень зі сторінкою на екрані.",
- "Nur ausgewählte Vollbild-Apps werden gezählt. Nicht-Spiele wie Uhr oder NFC bitte nicht auswählen.": "Рахуються лише вибрані повноекранні застосунки. Не вибирайте застосунки, що не є іграми, як-от годинник чи NFC.",
+ "Nur ausgewählte Erweiterungen mit eigener Seite am Display werden gezählt, zum Beispiel Fußball oder Wetter. Uhr, NFC oder Musiksteuerung bitte nicht auswählen.": "Рахуються лише вибрані розширення з власною сторінкою на екрані, наприклад футбол чи погода. Не вибирайте годинник, NFC чи керування музикою.",
  "Status nicht verfügbar": "Стан недоступний",
  "Tageslimit in Minuten": "Денний ліміт у хвилинах",
  "Verbleibend": "Залишилося"

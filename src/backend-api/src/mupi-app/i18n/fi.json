@@ -4878,7 +4878,7 @@
  "Eigenes App-Tageslimit": "Sovellusten oma päiväraja",
  "Heute verbraucht": "Käytetty tänään",
  "Keine Erweiterungen mit Display installiert.": "Näyttösivullisia laajennuksia ei ole asennettu.",
- "Nur ausgewählte Vollbild-Apps werden gezählt. Nicht-Spiele wie Uhr oder NFC bitte nicht auswählen.": "Vain valitut koko näytön sovellukset lasketaan. Älä valitse sovelluksia, jotka eivät ole pelejä, kuten kelloa tai NFC:tä.",
+ "Nur ausgewählte Erweiterungen mit eigener Seite am Display werden gezählt, zum Beispiel Fußball oder Wetter. Uhr, NFC oder Musiksteuerung bitte nicht auswählen.": "Vain valitut laajennukset, joilla on oma sivu näytöllä, lasketaan, esimerkiksi jalkapallo tai sää. Älä valitse kelloa, NFC:tä tai musiikin ohjausta.",
  "Status nicht verfügbar": "Tila ei saatavilla",
  "Tageslimit in Minuten": "Päiväraja minuutteina",
  "Verbleibend": "Jäljellä"

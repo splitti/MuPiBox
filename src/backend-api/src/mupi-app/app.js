@@ -2210,7 +2210,7 @@ function mountAppTime(root) {
   for (const id of cfg.apps) if (!apps.has(id)) apps.set(id, id)
   card.innerHTML = `<p class="ring-line" id="app-time-status"></p>
     <div class="row"><span class="lbl"><b>${esc(tr('Eigenes App-Tageslimit'))}</b></span><label class="switch"><input id="app-time-enabled" type="checkbox" ${cfg.enabled ? 'checked' : ''}><span></span></label></div>
-    <p class="help">${esc(tr('Nur ausgewählte Vollbild-Apps werden gezählt. Nicht-Spiele wie Uhr oder NFC bitte nicht auswählen.'))}</p>
+    <p class="help">${esc(tr('Nur ausgewählte Erweiterungen mit eigener Seite am Display werden gezählt, zum Beispiel Fußball oder Wetter. Uhr, NFC oder Musiksteuerung bitte nicht auswählen.'))}</p>
     ${[...apps].map(([id, name]) => `<label class="row"><span class="lbl">${esc(name)}</span><input type="checkbox" data-app-time-id="${esc(id)}" ${cfg.apps.includes(id) ? 'checked' : ''}></label>`).join('') || `<p class="help">${esc(tr('Keine Erweiterungen mit Display installiert.'))}</p>`}
     <div class="row"><span class="lbl"><b>${esc(tr('Tageslimit in Minuten'))}</b></span></div>
     ${DAY_KEYS.map((day, i) => `<label class="row"><span class="lbl">${esc(tr(DAY_LONG[i]))}</span><input class="input" style="width:90px" type="number" min="0" max="1440" step="1" data-app-time-day="${day}" value="${esc(cfg.limitsMinutes[day])}"></label>`).join('')}

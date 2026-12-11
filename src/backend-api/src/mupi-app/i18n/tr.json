@@ -4878,7 +4878,7 @@
  "Eigenes App-Tageslimit": "Uygulamalar için ayrı günlük sınır",
  "Heute verbraucht": "Bugün kullanılan",
  "Keine Erweiterungen mit Display installiert.": "Ekran sayfası olan uzantı yüklü değil.",
- "Nur ausgewählte Vollbild-Apps werden gezählt. Nicht-Spiele wie Uhr oder NFC bitte nicht auswählen.": "Yalnızca seçilen tam ekran uygulamalar sayılır. Saat veya NFC gibi oyun olmayan uygulamaları seçmeyin.",
+ "Nur ausgewählte Erweiterungen mit eigener Seite am Display werden gezählt, zum Beispiel Fußball oder Wetter. Uhr, NFC oder Musiksteuerung bitte nicht auswählen.": "Yalnızca ekranda kendi sayfası olan seçilen eklentiler sayılır, örneğin futbol veya hava durumu. Saati, NFC'yi veya müzik kontrolünü seçmeyin.",
  "Status nicht verfügbar": "Durum kullanılamıyor",
  "Tageslimit in Minuten": "Dakika cinsinden günlük sınır",
  "Verbleibend": "Kalan"

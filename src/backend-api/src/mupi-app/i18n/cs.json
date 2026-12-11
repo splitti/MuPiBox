@@ -4878,7 +4878,7 @@
  "Eigenes App-Tageslimit": "Vlastní denní limit pro aplikace",
  "Heute verbraucht": "Dnes spotřebováno",
  "Keine Erweiterungen mit Display installiert.": "Není nainstalováno žádné rozšíření se stránkou na displeji.",
- "Nur ausgewählte Vollbild-Apps werden gezählt. Nicht-Spiele wie Uhr oder NFC bitte nicht auswählen.": "Počítají se jen vybrané aplikace na celou obrazovku. Nevybírej aplikace, které nejsou hry, jako hodiny nebo NFC.",
+ "Nur ausgewählte Erweiterungen mit eigener Seite am Display werden gezählt, zum Beispiel Fußball oder Wetter. Uhr, NFC oder Musiksteuerung bitte nicht auswählen.": "Počítají se jen vybraná rozšíření s vlastní stránkou na displeji, například fotbal nebo počasí. Nevybírej hodiny, NFC ani ovládání hudby.",
  "Status nicht verfügbar": "Stav není k dispozici",
  "Tageslimit in Minuten": "Denní limit v minutách",
  "Verbleibend": "Zbývá"

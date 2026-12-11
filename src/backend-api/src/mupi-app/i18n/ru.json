@@ -4878,7 +4878,7 @@
  "Eigenes App-Tageslimit": "Собственный дневной лимит для приложений",
  "Heute verbraucht": "Использовано сегодня",
  "Keine Erweiterungen mit Display installiert.": "Нет установленных расширений со страницей на экране.",
- "Nur ausgewählte Vollbild-Apps werden gezählt. Nicht-Spiele wie Uhr oder NFC bitte nicht auswählen.": "Считаются только выбранные полноэкранные приложения. Не выбирайте приложения, которые не являются играми, например часы или NFC.",
+ "Nur ausgewählte Erweiterungen mit eigener Seite am Display werden gezählt, zum Beispiel Fußball oder Wetter. Uhr, NFC oder Musiksteuerung bitte nicht auswählen.": "Считаются только выбранные расширения со своей страницей на экране, например футбол или погода. Не выбирайте часы, NFC или управление музыкой.",
  "Status nicht verfügbar": "Состояние недоступно",
  "Tageslimit in Minuten": "Дневной лимит в минутах",
  "Verbleibend": "Осталось"

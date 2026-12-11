@@ -1,6 +1,6 @@
 # Speltid i appar
 
-Tillägg med en egen sida på skärmen, till exempel ett spel, kan få en egen tid per dag. Speltiden i appar är skild från lyssningstiden ([Dagsgränser](tageslimits.md)), bildtiden och [rutorna med dagsgräns](kachel-limit.md): att spela en app kostar ingen lyssningstid, och att lyssna kostar ingen speltid i appar.
+Tillägg med en egen sida på skärmen, till exempel fotboll eller väder, kan få en egen tid per dag. Speltiden i appar är skild från lyssningstiden ([Dagsgränser](tageslimits.md)), bildtiden och [rutorna med dagsgräns](kachel-limit.md): att använda en app kostar ingen lyssningstid, och att lyssna kostar ingen speltid i appar.
 
 Speltiden i appar gäller för hela boxen. Med [flera användare](../bedienung/mehrere-benutzer.md) delar alla på samma konto; att byta användare fyller inte på det igen.
 
@@ -9,7 +9,7 @@ Speltiden i appar gäller för hela boxen. Med [flera användare](../bedienung/m
 I appen under **Speltid**, på kortet **Speltid i appar**:
 
 1. Slå på **Egen daglig gräns för appar**.
-2. Kryssa i de appar som ska räknas. Listan visar de installerade tilläggen med en sida på skärmen. Kryssa bara i spel, ingen klocka, ingen NFC och ingen musikstyrning.
+2. Kryssa i de appar som ska räknas. Listan visar de installerade tilläggen med en sida på skärmen. Kryssa bara i det som ska begränsas, ingen klocka, ingen NFC och ingen musikstyrning.
 3. Fyll i minuterna för varje veckodag (0 till 1440). **0** betyder: obegränsat den dagen.
 4. **Spara**.
 
