@@ -5,6 +5,7 @@ import path from 'node:path'
 import { after, describe, it } from 'node:test'
 import request from 'supertest'
 import { AppTimeBudget } from './app-time'
+import { ClassicHAMedia } from './ha/ha-media'
 const dir = mkdtempSync(path.join(os.tmpdir(), 'classic-ha-app-time-'))
 process.env.MUPIBOX_HA_DIR = dir
 const { tokenHash } = await import('./ha/ha-store')
@@ -12,6 +13,7 @@ const { buildApp } = await import('./ha/ha-api')
 after(() => rmSync(dir, { recursive: true, force: true }))
 const read = 'classic-ha-read-token-0123456789', parent = 'classic-ha-parent-token-0123456789', settingsToken = 'classic-ha-settings-token-0123456789'
 writeFileSync(path.join(dir, 'clients.json'), JSON.stringify([
+  { client_id: 'strict-reader', client_name: 'reader', token_sha256: tokenHash('strict-reader-test-token'), scopes: ['read'], paired_at: '' },
   { client_id: 'read-client', client_name: 'read', token_sha256: tokenHash(read), scopes: ['read', 'control'], paired_at: '' },
   { client_id: 'parent-client', client_name: 'parent', token_sha256: tokenHash(parent), scopes: ['read', 'control', 'parental_control'], paired_at: '' },
   { client_id: 'settings-client', client_name: 'settings', token_sha256: tokenHash(settingsToken), scopes: ['read', 'control', 'parental_settings', 'user_profile_control'], paired_at: '' },
@@ -69,5 +71,22 @@ describe('Classic HA settings and profile scope', () => {
     assert.equal((await request(configured).post('/api/ha/v1/users/select').set('Authorization', `Bearer ${read}`).send({ user_id: 'main' })).status, 403)
     assert.equal((await request(configured).post('/api/ha/v1/users/select').set('Authorization', `Bearer ${parent}`).send({})).status, 403)
     assert.equal((await request(configured).post('/api/ha/v1/users/select').set('Authorization', `Bearer ${settingsToken}`).send({})).status, 400)
+  })
+})
+
+
+describe('Classic HA secure media scopes', () => {
+  it('requires valid read/control grants and rejects arbitrary media IDs', async () => {
+    const media = new ClassicHAMedia(path.join(dir,'media'),path.join(dir,'active.json'),()=>({}))
+    const api=buildApp({...deps,media,withMediaLock: async <T>(work:()=>Promise<T>)=>work()})
+    const endpoint='/api/ha/v1/media/browse'
+    assert.equal((await request(api).get(endpoint)).status,401)
+    assert.equal((await request(api).get(endpoint+'?parent=../etc').set('Authorization',`Bearer ${read}`)).status,400)
+    assert.equal((await request(api).get(endpoint).set('Authorization',`Bearer ${read}`)).status,200)
+    assert.equal((await request(api).post('/api/ha/v1/media/play').send({id:'a'.repeat(64),parent:'root'})).status,401)
+    assert.equal((await request(api).post('/api/ha/v1/media/play').set('Authorization','Bearer strict-reader-test-token').send({id:'a'.repeat(64),parent:'root'})).status,403)
+    assert.equal((await request(api).post('/api/ha/v1/media/play').set('Authorization',`Bearer ${read}`).send({id:'../etc',parent:'root'})).status,400)
+    assert.equal((await request(api).post('/api/ha/v1/media/play').set('Authorization',`Bearer ${read}`).send({id:'a'.repeat(64),parent:'root'})).status,404)
+    assert.equal((await request(api).get('/api/ha/v1/providers/status')).status,401)
   })
 })

@@ -39,6 +39,7 @@ import { acquireSyncLock, releaseSyncLock } from './spotify-sync/sync-lock'
 import type { RunSyncDeps } from './spotify-sync/state-machine'
 import { appTimeDisplayExtensions, mountExtensions, notifyUserChanged, noteExtensionCrash, reloadDisplay, setExtensionUsers, takenForUsers } from './app-api/extensions'
 import { AppTimeBudget, parseAppTimeAction } from './app-time'
+import { ClassicHAMedia } from './ha/ha-media'
 import { AppTimeActivity, appTimePolicy, defaultAppTimeSettings, parseActivityRequest, parseAppTimeSettings } from './app-time-activity'
 import { setUserButtonPins } from './app-api/extension-resources'
 import { createUserButtons } from './user-buttons'
@@ -1275,6 +1276,8 @@ const haDeps = {
   resumeFile: activeresumeFile,
   monitorFile,
   appTime: appTimeActivity,
+  media: new ClassicHAMedia('/home/dietpi/MuPiBox/media', activedataFile, () => getMupiboxConfigSync() as Record<string, unknown> | undefined),
+  withMediaLock: <T>(work: () => Promise<T>) => users.hold(work),
   appTimeLimits: () => appTimeSettings().limitsMinutes,
   setAppTimeLimit: async (weekday: keyof ReturnType<typeof appTimeSettings>['limitsMinutes'], minutes: number) => {
     await updateMupiboxConfig((cfg) => {

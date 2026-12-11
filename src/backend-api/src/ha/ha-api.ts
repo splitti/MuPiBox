@@ -34,6 +34,7 @@ import { withVolumeLock } from '../volume-lock'
 import { haSleepTimer, parseHaSleepTimerRequest, SleepTimerError, sleepTimerAvailable, sleepTimerState, startSleepTimer, stopSleepTimer } from '../sleep-timer'
 import { parseAppTimeAction, type AppTimeProvider } from '../app-time'
 import { parseAppTimeWeekdayLimit, type AppTimeSettings } from '../app-time-activity'
+import { HA_PROVIDER_NAMES, validMediaId, type ClassicHAMedia } from './ha-media'
 import { clientByToken, deviceId, type HaClient, HA_DIR, readClients, type Scope, SCOPES, tokenHash, updateClients } from './ha-store'
 
 export const HA_PORT = 8443
@@ -65,6 +66,8 @@ export interface HaDeps {
   appTime?: AppTimeProvider
   appTimeLimits?: () => AppTimeSettings['limitsMinutes']
   setAppTimeLimit?: (weekday: keyof AppTimeSettings['limitsMinutes'], minutes: number) => Promise<void>
+  media?: ClassicHAMedia
+  withMediaLock?: <T>(work: () => Promise<T>) => Promise<T>
 }
 
 const log = (msg: string) => console.log(`${new Date().toLocaleString()}: [ha-api] ${msg}`)
@@ -556,7 +559,8 @@ export function buildApp(deps: HaDeps): Express {
       manufacturer: 'MuPiBox',
       model: 'MuPiBox Classic',
       // (sleep_timer only where the box has the shared timer: the script of this version and systemd-run)
-      capabilities: [...CAPABILITIES, ...((await sleepTimerAvailable()) ? ['sleep_timer'] : []), ...(deps.appTime ? ['parental_app_time', 'users_select'] : []), ...(deps.appTime && deps.appTimeLimits && deps.setAppTimeLimit ? ['parental_app_time_settings'] : [])],
+      capabilities: [...CAPABILITIES, ...((await sleepTimerAvailable()) ? ['sleep_timer'] : []), ...(deps.appTime ? ['parental_app_time', 'users_select'] : []), ...(deps.appTime && deps.appTimeLimits && deps.setAppTimeLimit ? ['parental_app_time_settings'] : []), ...(deps.media && deps.withMediaLock ? ['media_browser', 'provider_status'] : [])],
+      ...(deps.media && deps.withMediaLock ? { provider_status_providers: HA_PROVIDER_NAMES } : {}),
       // (splitti's integration shows whether announcements can be made)
       tts: { enabled: speechOf(deps.getMupiboxConfig()).engine !== 'off' },
     })
@@ -670,6 +674,36 @@ export function buildApp(deps: HaDeps): Express {
     } catch {
       fail(res, 503, 'temporarily_unavailable', 'The switch did not answer')
     }
+  })
+
+  v1.get('/media/browse', requireScope('read'), async (req, res) => {
+    if (!deps.media || !deps.withMediaLock) return fail(res, 503, 'temporarily_unavailable', 'Media unavailable')
+    const parent = req.query.parent ?? 'root', raw = req.query.offset ?? '0'
+    const offset = typeof raw === 'string' && /^\d{1,7}$/.test(raw) ? Number(raw) : -1
+    if ((parent !== 'root' && !validMediaId(parent)) || offset < 0 || offset > 1000000) return fail(res, 400, 'invalid_value', 'Invalid media page')
+    try {
+      const page = await deps.withMediaLock(() => deps.media!.browse(parent as string, offset))
+      if (!page) return fail(res, 404, 'not_found', 'Media folder unavailable')
+      res.json(page)
+    } catch { fail(res, 503, 'temporarily_unavailable', 'Media unavailable') }
+  })
+  v1.post('/media/play', requireScope('control'), async (req, res) => {
+    if (!deps.media || !deps.withMediaLock) return fail(res, 503, 'temporarily_unavailable', 'Media unavailable')
+    const body = req.body as { id?:unknown; parent?:unknown } | undefined
+    if (!body || Object.keys(body).some(k => k !== 'id' && k !== 'parent') || !validMediaId(body.id) || (body.parent !== 'root' && !validMediaId(body.parent))) return fail(res, 400, 'invalid_value', 'Invalid media identity')
+    try {
+      const result = await deps.withMediaLock(async () => {
+        const target = await deps.media!.playTarget(body.parent as string, body.id as string)
+        return target ? playerCommand(`current/${target}`) : null
+      })
+      if (!result) return fail(res, 404, 'not_found', 'Media unavailable')
+      if (!result.ok) return fail(res, 409, 'playback_failed', 'Media cannot be played (including listening or tile limits)')
+      res.json({success:true})
+    } catch { fail(res, 503, 'temporarily_unavailable', 'Media unavailable') }
+  })
+  v1.get('/providers/status', requireScope('read'), async (_req, res) => {
+    if (!deps.media || !deps.withMediaLock) return fail(res, 503, 'temporarily_unavailable', 'Provider status unavailable')
+    try { res.json(await deps.media.providerStatus()) } catch { fail(res, 503, 'temporarily_unavailable', 'Provider status unavailable') }
   })
 
   v1.get('/media/cover/current', requireScope('read'), async (_req, res) => {
