@@ -1266,6 +1266,7 @@ app.post('/api/app-time/activity', async (req, res) => {
     res.status(503).json({ allowed: false, reason: 'temporarily_unavailable' })
   }
 })
+const haMedia = new ClassicHAMedia('/home/dietpi/MuPiBox/media', activedataFile, () => getMupiboxConfigSync() as Record<string, unknown> | undefined)
 const haDeps = {
   getMupiboxConfig: () => getMupiboxConfigSync() as unknown as Record<string, unknown> | undefined,
   updateMupiboxConfig,
@@ -1276,7 +1277,9 @@ const haDeps = {
   resumeFile: activeresumeFile,
   monitorFile,
   appTime: appTimeActivity,
-  media: new ClassicHAMedia('/home/dietpi/MuPiBox/media', activedataFile, () => getMupiboxConfigSync() as Record<string, unknown> | undefined),
+  media: haMedia,
+  refreshLibrary: async () => {await users.hold(()=>haMedia.refreshLocal());localLibraryVersion=Date.now()},
+  restartUI: () => new Promise<void>((resolve,reject)=>execFile('sudo',['-n','-i','-u','dietpi','/usr/local/bin/mupibox/restart_kiosk.sh'],{timeout:30000},err=>err?reject(err):resolve())),
   withMediaLock: <T>(work: () => Promise<T>) => users.hold(work),
   appTimeLimits: () => appTimeSettings().limitsMinutes,
   setAppTimeLimit: async (weekday: keyof ReturnType<typeof appTimeSettings>['limitsMinutes'], minutes: number) => {

@@ -62,6 +62,8 @@ export const DEFAULT_DISPLAY_TEXTS = {
   haScopeParentalControl: 'extend and reset app play time',
   haScopeParentalSettings: 'change persistent app time limits',
   haScopeUserProfileControl: 'switch user profiles without local PIN',
+  haScopeLibraryRefresh: 'refresh local media library',
+  haScopeUIRestart: 'restart display interface',
   appTimeExhausted: 'App play time is over for today.',
   appTimeUnavailable: 'This app is not available right now.',
   haAllowAll: 'Allow all',

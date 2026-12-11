@@ -83,6 +83,11 @@ export class ClassicHAMedia {
     this.scan ??= this.scanLocal().then((items) => { this.localCache={at:Date.now(),items}; return items }).finally(() => { this.scan=undefined })
     return this.scan
   }
+  async refreshLocal(): Promise<void> {
+    if (this.scan) await this.scan.catch(() => undefined)
+    this.localCache = undefined
+    await this.local()
+  }
   private async catalog(): Promise<Entry[]> {
     const cfg=this.config(); if (!cfg) throw new Error('Configuration unavailable')
     const local=await this.local()

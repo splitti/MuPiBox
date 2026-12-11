@@ -51,6 +51,8 @@ export class HaPairingOverlayComponent {
       parental_control: () => this.texts.text('haScopeParentalControl'),
       parental_settings: () => this.texts.text('haScopeParentalSettings'),
       user_profile_control: () => this.texts.text('haScopeUserProfileControl'),
+      library_refresh: () => this.texts.text('haScopeLibraryRefresh'),
+      ui_restart: () => this.texts.text('haScopeUIRestart'),
     }
     return (list ?? []).map((s) => names[s]?.() ?? s).join(' · ')
   }

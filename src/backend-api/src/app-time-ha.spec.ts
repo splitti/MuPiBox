@@ -13,6 +13,8 @@ const { buildApp } = await import('./ha/ha-api')
 after(() => rmSync(dir, { recursive: true, force: true }))
 const read = 'classic-ha-read-token-0123456789', parent = 'classic-ha-parent-token-0123456789', settingsToken = 'classic-ha-settings-token-0123456789'
 writeFileSync(path.join(dir, 'clients.json'), JSON.stringify([
+  { client_id: 'refresh-client', client_name: 'refresh', token_sha256: tokenHash('refresh-maintenance-test-token'), scopes: ['read','library_refresh'], paired_at: '' },
+  { client_id: 'ui-client', client_name: 'ui', token_sha256: tokenHash('ui-maintenance-test-token'), scopes: ['read','ui_restart'], paired_at: '' },
   { client_id: 'strict-reader', client_name: 'reader', token_sha256: tokenHash('strict-reader-test-token'), scopes: ['read'], paired_at: '' },
   { client_id: 'read-client', client_name: 'read', token_sha256: tokenHash(read), scopes: ['read', 'control'], paired_at: '' },
   { client_id: 'parent-client', client_name: 'parent', token_sha256: tokenHash(parent), scopes: ['read', 'control', 'parental_control'], paired_at: '' },
@@ -88,5 +90,35 @@ describe('Classic HA secure media scopes', () => {
     assert.equal((await request(api).post('/api/ha/v1/media/play').set('Authorization',`Bearer ${read}`).send({id:'../etc',parent:'root'})).status,400)
     assert.equal((await request(api).post('/api/ha/v1/media/play').set('Authorization',`Bearer ${read}`).send({id:'a'.repeat(64),parent:'root'})).status,404)
     assert.equal((await request(api).get('/api/ha/v1/providers/status')).status,401)
+  })
+})
+
+
+describe('Classic HA maintenance', () => {
+  it('isolates scopes, rejects arbitrary actions and coalesces jobs', async () => {
+    let release!: () => void
+    const pending = new Promise<void>(resolve => { release = resolve })
+    let count = 0
+    const configured = buildApp({...deps, refreshLibrary: async()=>{count++;await pending}, restartUI: async()=>{throw new Error('test failure')}})
+    const endpoint='/api/ha/v1/maintenance'
+    const send=(token:string,body:object)=>request(configured).post(endpoint).set('Authorization',`Bearer ${token}`).send(body)
+    const refresh={action:'refresh_library'}, restart={action:'restart_ui'}
+    assert.equal((await request(configured).post(endpoint).send(refresh)).status,401)
+    assert.equal((await send(read,refresh)).status,403)
+    assert.equal((await send('refresh-maintenance-test-token',restart)).status,403)
+    assert.equal((await send('ui-maintenance-test-token',refresh)).status,403)
+    assert.equal((await send('ui-maintenance-test-token',{action:'restart_ui',cmd:'sh'})).status,400)
+    assert.equal((await send('ui-maintenance-test-token',{action:'reboot'})).status,400)
+    try {
+      assert.equal((await send('refresh-maintenance-test-token',refresh)).status,202)
+      assert.equal((await send('ui-maintenance-test-token',restart)).status,409)
+      assert.equal(count,1)
+    } finally {release()}
+    await new Promise(resolve=>setImmediate(resolve))
+    assert.equal((await send('refresh-maintenance-test-token',refresh)).status,409)
+    const info=await request(configured).get('/api/ha/v1/info').set('Authorization',`Bearer ${read}`)
+    assert.ok(info.body.capabilities.includes('library_refresh') && info.body.capabilities.includes('ui_restart'))
+    const headless=buildApp({...deps,getMupiboxConfig:()=>({mupibox:{headless:true}}),restartUI:async()=>{throw new Error('must not run')}})
+    assert.equal((await request(headless).post(endpoint).set('Authorization','Bearer ui-maintenance-test-token').send(restart)).status,409)
   })
 })
