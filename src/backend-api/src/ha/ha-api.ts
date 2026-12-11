@@ -33,6 +33,7 @@ import { type PlaybackCovers, playbackSnapshot } from '../playback-snapshot'
 import { withVolumeLock } from '../volume-lock'
 import { haSleepTimer, parseHaSleepTimerRequest, SleepTimerError, sleepTimerAvailable, sleepTimerState, startSleepTimer, stopSleepTimer } from '../sleep-timer'
 import { parseAppTimeAction, type AppTimeProvider } from '../app-time'
+import { parseAppTimeWeekdayLimit, type AppTimeSettings } from '../app-time-activity'
 import { clientByToken, deviceId, type HaClient, HA_DIR, readClients, type Scope, SCOPES, tokenHash, updateClients } from './ha-store'
 
 export const HA_PORT = 8443
@@ -44,7 +45,7 @@ const CA_FILE = '/etc/mupibox/tls/ca.crt'
 /** granted with the code alone */
 const BASIC: Scope[] = ['read', 'control']
 /** granted only when allowed on the display as well */
-const EXTRA: Scope[] = ['notify', 'power', 'parental_control']
+const EXTRA: Scope[] = ['notify', 'power', 'parental_control', 'parental_settings', 'user_profile_control']
 const CAPABILITIES = ['play', 'pause', 'stop', 'next', 'previous', 'set_volume', 'mute', 'unmute', 'seek', 'media_metadata', 'outputs', 'screenshot', 'update', 'message', 'speak', 'reboot', 'poweroff', 'users']
 const SCREENSHOT_FILE = '/tmp/mupibox-ha-screenshot.png'
 const PAIRING_WINDOW_S = 60
@@ -62,6 +63,8 @@ export interface HaDeps {
   monitorFile?: string
   /** Supply only when the real Classic app runtime enforces this budget. */
   appTime?: AppTimeProvider
+  appTimeLimits?: () => AppTimeSettings['limitsMinutes']
+  setAppTimeLimit?: (weekday: keyof AppTimeSettings['limitsMinutes'], minutes: number) => Promise<void>
 }
 
 const log = (msg: string) => console.log(`${new Date().toLocaleString()}: [ha-api] ${msg}`)
@@ -553,7 +556,7 @@ export function buildApp(deps: HaDeps): Express {
       manufacturer: 'MuPiBox',
       model: 'MuPiBox Classic',
       // (sleep_timer only where the box has the shared timer: the script of this version and systemd-run)
-      capabilities: [...CAPABILITIES, ...((await sleepTimerAvailable()) ? ['sleep_timer'] : []), ...(deps.appTime ? ['parental_app_time'] : [])],
+      capabilities: [...CAPABILITIES, ...((await sleepTimerAvailable()) ? ['sleep_timer'] : []), ...(deps.appTime ? ['parental_app_time', 'users_select'] : []), ...(deps.appTime && deps.appTimeLimits && deps.setAppTimeLimit ? ['parental_app_time_settings'] : [])],
       // (splitti's integration shows whether announcements can be made)
       tts: { enabled: speechOf(deps.getMupiboxConfig()).engine !== 'off' },
     })
@@ -590,6 +593,10 @@ export function buildApp(deps: HaDeps): Express {
         }
       : { state: 'unavailable', provider: null, title: null, artist: null, album: null, media_id: null, duration: null, position: null, cover_url: null, volume: null, muted: mute }
     const appTime = deps.appTime ? await deps.appTime.state().catch(() => undefined) : undefined
+    let appTimeLimits: AppTimeSettings['limitsMinutes'] | undefined
+    if (deps.appTime && deps.appTimeLimits && deps.setAppTimeLimit) {
+      try { appTimeLimits = deps.appTimeLimits() } catch { /* do not break other state fields */ }
+    }
     res.json({
       playback,
       device: {
@@ -606,6 +613,7 @@ export function buildApp(deps: HaDeps): Express {
       sleep_timer: haSleepTimer(timer ?? { active: false, ends_at: null, remaining_s: 0, shutting_down: false }),
       user: inPlace ? { id: inPlace.id, name: inPlace.name } : null,
       ...(appTime ? { parental_app_time: appTime } : {}),
+      ...(appTimeLimits ? { parental_app_time_settings: { limits_minutes: appTimeLimits } } : {}),
     })
   })
 
@@ -620,6 +628,18 @@ export function buildApp(deps: HaDeps): Express {
     }
   })
 
+  v1.post('/parental/app-time/settings', requireScope('parental_settings'), async (req, res) => {
+    if (!deps.appTime || !deps.appTimeLimits || !deps.setAppTimeLimit) return fail(res, 503, 'temporarily_unavailable', 'App time settings unavailable')
+    const change = parseAppTimeWeekdayLimit(req.body)
+    if (!change) return fail(res, 400, 'invalid_value', 'Expected weekday and whole minutes (0..1440)')
+    try {
+      await deps.setAppTimeLimit(change.weekday, change.minutes)
+      res.json({ success: true })
+    } catch {
+      fail(res, 503, 'temporarily_unavailable', 'Could not save app time settings')
+    }
+  })
+
   /** GET /users (read) - several users (5.1): switched on, who is in place, the users (none while it is off) */
   v1.get('/users', requireScope('read'), async (_req, res) => {
     const people = await boxUsers()
@@ -627,9 +647,10 @@ export function buildApp(deps: HaDeps): Express {
     res.json(people)
   })
 
-  /** POST /users/select {user_id} or {name} (control) - that user into place, as the app: no PIN; the box plays his
+  /** POST /users/select {user_id} or {name} (user_profile_control) - that user into place, as the app: no PIN; the box plays his
    *  library from then on (the playback stops) */
-  v1.post('/users/select', requireScope('control'), async (req, res) => {
+  v1.post('/users/select', requireScope('user_profile_control'), async (req, res) => {
+    if (!deps.appTime) return fail(res, 503, 'temporarily_unavailable', 'Parent profile selection unavailable')
     const b = (req.body as { user_id?: unknown; name?: unknown } | undefined) ?? {}
     const body = typeof b.user_id === 'string' && b.user_id ? { id: b.user_id } : typeof b.name === 'string' && b.name.trim() ? { name: b.name } : null
     if (!body) return fail(res, 400, 'invalid_request', 'user_id or name is missing')
@@ -891,8 +912,10 @@ export function buildApp(deps: HaDeps): Express {
     const requested = Array.isArray(body.requested_scopes) ? body.requested_scopes : ['read', 'control']
     if (!requested.every((s) => typeof s === 'string' && (SCOPES as string[]).includes(s))) return fail(res, 400, 'invalid_value', 'Unknown scope')
     const granted = BASIC.filter((s) => requested.includes(s))
-    const extra = EXTRA.filter((s) => requested.includes(s) && (s !== 'parental_control' || deps.appTime !== undefined))
+    const extra = EXTRA.filter((s) => requested.includes(s))
     if (requested.includes('parental_control') && !deps.appTime) return fail(res, 400, 'invalid_value', 'App time is not supported by this firmware')
+    if (requested.includes('parental_settings') && (!deps.appTime || !deps.appTimeLimits || !deps.setAppTimeLimit)) return fail(res, 400, 'invalid_value', 'App time settings unavailable')
+    if (requested.includes('user_profile_control') && !deps.appTime) return fail(res, 400, 'invalid_value', 'Parent profile selection unavailable')
     if (!granted.length) return fail(res, 400, 'invalid_value', 'None of the requested scopes can be granted')
     if (pendingAlive()) return fail(res, 409, 'pairing_in_progress', 'Another pairing is waiting for its code')
     if (windowUntil <= Date.now()) return fail(res, 403, 'pairing_not_enabled', 'Open the pairing in the MuPiBox app first (Settings › Home Assistant)')

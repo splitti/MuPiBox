@@ -16,6 +16,10 @@ export function parseAppTimeSettings(value: unknown): AppTimeSettings | null {
   if (!DAY_KEYS.every((day) => validMinutes(limits[day]))) return null
   return { enabled: value.enabled, apps: [...new Set(value.apps as string[])], limitsMinutes: Object.fromEntries(DAY_KEYS.map((day) => [day, limits[day]])) as AppTimeSettings['limitsMinutes'] }
 }
+export function parseAppTimeWeekdayLimit(value: unknown): { weekday: (typeof DAY_KEYS)[number]; minutes: number } | null {
+  if (!object(value) || Object.keys(value).some((key) => key !== 'weekday' && key !== 'minutes') || typeof value.weekday !== 'string' || !DAY_KEYS.includes(value.weekday as (typeof DAY_KEYS)[number]) || !validMinutes(value.minutes)) return null
+  return { weekday: value.weekday as (typeof DAY_KEYS)[number], minutes: value.minutes }
+}
 export const defaultAppTimeSettings = (): AppTimeSettings => ({ enabled: false, apps: [], limitsMinutes: { sun: 30, mon: 30, tue: 30, wed: 30, thu: 30, fri: 30, sat: 30 } })
 export const appTimePolicy = (settings: AppTimeSettings, now: Date) => ({ enabled: settings.enabled, limitMinutes: settings.limitsMinutes[DAY_KEYS[now.getDay()]] })
 

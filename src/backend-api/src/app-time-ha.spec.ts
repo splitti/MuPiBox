@@ -10,10 +10,11 @@ process.env.MUPIBOX_HA_DIR = dir
 const { tokenHash } = await import('./ha/ha-store')
 const { buildApp } = await import('./ha/ha-api')
 after(() => rmSync(dir, { recursive: true, force: true }))
-const read = 'classic-ha-read-token-0123456789', parent = 'classic-ha-parent-token-0123456789'
+const read = 'classic-ha-read-token-0123456789', parent = 'classic-ha-parent-token-0123456789', settingsToken = 'classic-ha-settings-token-0123456789'
 writeFileSync(path.join(dir, 'clients.json'), JSON.stringify([
   { client_id: 'read-client', client_name: 'read', token_sha256: tokenHash(read), scopes: ['read', 'control'], paired_at: '' },
   { client_id: 'parent-client', client_name: 'parent', token_sha256: tokenHash(parent), scopes: ['read', 'control', 'parental_control'], paired_at: '' },
+  { client_id: 'settings-client', client_name: 'settings', token_sha256: tokenHash(settingsToken), scopes: ['read', 'control', 'parental_settings', 'user_profile_control'], paired_at: '' },
 ]))
 writeFileSync(path.join(dir, 'device.json'), JSON.stringify({ device_id: '00000000-0000-4000-8000-000000000000' }))
 const budget = new AppTimeBudget(path.join(dir, 'budget.json'), () => ({ enabled: true, limitMinutes: 30 }))
@@ -44,5 +45,29 @@ describe('Classic HA app-time security', () => {
     assert.ok(!state.body.capabilities.includes('parental_app_time'))
     assert.ok((await request(app).get('/api/ha/v1/info').set('Authorization', `Bearer ${read}`)).body.capabilities.includes('parental_app_time'))
     assert.equal((await request(old).post(route).set('Authorization', `Bearer ${parent}`).send({ action: 'reset_games_today', minutes: 0 })).status, 503)
+  })
+})
+
+describe('Classic HA settings and profile scope', () => {
+  it('only changes one validated weekday with parental permission', async () => {
+    const limits = { mon: 30, tue: 45, wed: 30, thu: 30, fri: 30, sat: 60, sun: 60 }
+    const configured = buildApp({ ...deps, appTime: budget, appTimeLimits: () => limits, setAppTimeLimit: async (day, minutes) => { limits[day] = minutes } })
+    const url = '/api/ha/v1/parental/app-time/settings'
+    const send = (token: string, body: unknown) => request(configured).post(url).set('Authorization', `Bearer ${token}`).send(body as object)
+    assert.equal((await send(read, { weekday: 'mon', minutes: 0 })).status, 403)
+    assert.equal((await send(parent, { weekday: 'mon', minutes: 0 })).status, 403)
+    for (const body of [{ weekday: 'today', minutes: 15 }, { weekday: 'mon', minutes: -1 }, { weekday: 'mon', minutes: 1441 }, { weekday: 'mon', minutes: true }, { weekday: 'mon', minutes: 30, enabled: true }]) {
+      assert.equal((await send(settingsToken, body)).status, 400)
+    }
+    assert.equal(limits.mon, 30)
+    assert.equal((await send(settingsToken, { weekday: 'mon', minutes: 0 })).status, 200)
+    assert.equal(limits.mon, 0)
+    assert.equal(limits.tue, 45)
+    const info = await request(configured).get('/api/ha/v1/info').set('Authorization', `Bearer ${read}`)
+    assert.ok(info.body.capabilities.includes('parental_app_time_settings'))
+    assert.ok(info.body.capabilities.includes('users_select'))
+    assert.equal((await request(configured).post('/api/ha/v1/users/select').set('Authorization', `Bearer ${read}`).send({ user_id: 'main' })).status, 403)
+    assert.equal((await request(configured).post('/api/ha/v1/users/select').set('Authorization', `Bearer ${parent}`).send({})).status, 403)
+    assert.equal((await request(configured).post('/api/ha/v1/users/select').set('Authorization', `Bearer ${settingsToken}`).send({})).status, 400)
   })
 })

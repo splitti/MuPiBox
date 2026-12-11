@@ -1275,6 +1275,16 @@ const haDeps = {
   resumeFile: activeresumeFile,
   monitorFile,
   appTime: appTimeActivity,
+  appTimeLimits: () => appTimeSettings().limitsMinutes,
+  setAppTimeLimit: async (weekday: keyof ReturnType<typeof appTimeSettings>['limitsMinutes'], minutes: number) => {
+    await updateMupiboxConfig((cfg) => {
+      const current = cfg.appTimeLimit === undefined ? defaultAppTimeSettings() : parseAppTimeSettings(cfg.appTimeLimit)
+      if (!current) throw new Error('Invalid app time configuration')
+      if (current.limitsMinutes[weekday] === minutes) return false
+      current.limitsMinutes[weekday] = minutes
+      cfg.appTimeLimit = current
+    })
+  },
 }
 registerHaDisplayRoute(app)
 const haRouter = express.Router()
