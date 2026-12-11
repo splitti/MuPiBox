@@ -18712,31 +18712,67 @@ function extFormMount(sheet, e, fields, saved, redraw) {
     const box = sheet.querySelector(`[data-xchecklist="${index}"]`)
     if (!box) return
     let timer = 0
-    let busy = false
+    let pending = 0 // (ticks on their way)
+    let ticks = 0 // (ticks done - an answer asked for before the last one shows the lines from before it)
+    let loading = false
+    let again = false
     let shown = null
+    const fill = (line, row) => {
+      line.querySelector('.ext-check-text b').textContent = String(row.label ?? '').slice(0, 200)
+      let sub = line.querySelector('.ext-check-text small')
+      if (row.sub && !sub) {
+        sub = document.createElement('small')
+        line.querySelector('.ext-check-text').append(sub)
+      }
+      if (sub && !row.sub) sub.remove()
+      else if (sub) sub.textContent = String(row.sub).slice(0, 200)
+    }
     const draw = async () => {
       if (!box.isConnected) return clearInterval(timer)
+      // (one question at a time: a slow box does not get three at once; asked again meanwhile - after a tick or a button - once more after it)
+      if (loading) {
+        again = true
+        return
+      }
+      loading = true
+      const asked = ticks
+      try {
+        await drawNow(asked)
+      } finally {
+        loading = false
+        if (again) {
+          again = false
+          void draw()
+        }
+      }
+    }
+    const drawNow = async (asked) => {
       const r = await api(item.state, { timeoutMs: 8000 })
       if (!box.isConnected) return clearInterval(timer)
-      // (a tick is on its way: the lines stay as they are until it is done)
-      if (busy) return
+      // (a tick is on its way, or one was done while this was asked: the lines stay as they are - the next answer has it)
+      if (pending || asked !== ticks) return
       const rows = r.ok && Array.isArray(r.body?.rows) ? r.body.rows.slice(0, 300) : null
+      // (one answer missing - a phone on a weak network: the lines that are shown stay)
+      if (!rows && box.querySelector('.ext-check-row')) return
       const title = r.ok && typeof r.body?.title === 'string' ? r.body.title.slice(0, 200) : ''
       // (nothing changed: the lines are not drawn again - the scroll position and a box in use stay)
       const sig = JSON.stringify([rows, title])
       if (sig === shown) return
       shown = sig
-      // (the same lines, only ticks or the title changed: the boxes are set where they are - no jump of the list or of the page)
+      // (the same lines, only ticks, texts or the title changed: set where they are - no jump of the list or of the page)
       const lines = [...box.querySelectorAll('.ext-check-row')]
       if (rows && lines.length === rows.length && lines.every((line, i) => line.dataset.id === String(rows[i].id))) {
         const head = box.querySelector('.ext-checks-title')
         if (head) head.textContent = title
-        lines.forEach((line, i) => {
-          const input = line.querySelector('input')
-          input.checked = rows[i].checked === true
-          input.disabled = false
-        })
-        return
+        if (Boolean(head) === Boolean(title)) {
+          lines.forEach((line, i) => {
+            const input = line.querySelector('input')
+            input.checked = rows[i].checked === true
+            input.disabled = false
+            fill(line, rows[i])
+          })
+          return
+        }
       }
       const keep = box.querySelector('.ext-checks-rows')?.scrollTop ?? 0
       box.textContent = ''
@@ -18782,13 +18818,14 @@ function extFormMount(sheet, e, fields, saved, redraw) {
           text.append(sub)
         }
         input.onchange = async () => {
-          busy = true
+          pending++
           input.disabled = true
           const done = await api(item.post, { method: 'POST', body: { id: String(row.id), checked: input.checked }, timeoutMs: 15000 })
-          busy = false
+          pending--
+          ticks++
           if (!done.ok || done.body?.ok === false) toast(typeof done.body?.message === 'string' ? tr(done.body.message.slice(0, 120)) : tr('Hat nicht geklappt'), 'info')
           shown = null
-          draw()
+          if (!pending) void draw()
         }
         line.append(input, text)
         list.append(line)

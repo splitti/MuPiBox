@@ -1,10 +1,10 @@
 # Installera och hantera
 
-Sidan **Inställningar › System › Tillägg** visar de installerade tilläggen som kort och efter dem vad katalogen i övrigt erbjuder. Den nås bara med föräldrarnas inloggning.
+Sidan **Inställningar › Tillägg** visar de installerade tilläggen som kort och efter dem vad katalogen i övrigt erbjuder. Den nås bara med föräldrarnas inloggning.
 
 ## Installera från katalogen
 
-1. Öppna **Inställningar › System › Tillägg**. Boxen hämtar katalogen från internet (GitHub).
+1. Öppna **Inställningar › Tillägg**. Boxen hämtar katalogen från internet (GitHub).
 2. Tryck på **Installera** vid det tillägg du vill ha.
 3. Appen visar **vad tillägget ställer in på boxen** (till exempel åtkomsträttigheter för en enhet, en tjänst eller ett paket) och **vad det behöver** (portar, GPIO-stift, tjänster). Bekräfta.
 
@@ -60,7 +60,7 @@ Efter uppdateringen är boxen dock en annan: kanske tar den inte längre emot ti
 - Stiften och portarna som den behöver hålls inte av boxen eller ett annat tillägg. Vill två tillägg ha samma sak ger det senast installerade vika.
 - Dess program går att starta, och det har inte fått boxen att krascha flera gånger i rad.
 
-Klarar ett tillägg inte kontrollen **stänger boxen av det** och noterar orsaken. Allt annat fortsätter. Nästa gång du öppnar appen visas ett meddelande, och på tilläggets kort under **Inställningar › System › Tillägg** står en gul ruta med orsaken (under den, inom parentes, den tekniska raden som du kan skicka vidare vid ett felmeddelande).
+Klarar ett tillägg inte kontrollen **stänger boxen av det** och noterar orsaken. Allt annat fortsätter. Nästa gång du öppnar appen visas ett meddelande, och på tilläggets kort under **Inställningar › Tillägg** står en gul ruta med orsaken (under den, inom parentes, den tekniska raden som du kan skicka vidare vid ett felmeddelande).
 
 Det här kan du göra:
 

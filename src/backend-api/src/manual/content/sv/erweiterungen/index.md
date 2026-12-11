@@ -1,6 +1,6 @@
 # Tillägg
 
-Sedan MuPiBox 5.1 går det att installera **tillägg** i efterhand: extrafunktioner som inte varje box behöver. Boxen är komplett även utan dem. De installeras, slås på och av och tas bort i appen under **Inställningar › System › Tillägg**.
+Sedan MuPiBox 5.1 går det att installera **tillägg** i efterhand: extrafunktioner som inte varje box behöver. Boxen är komplett även utan dem. De installeras, slås på och av och tas bort i appen under **Inställningar › Tillägg**.
 
 | Sida | Innehåll |
 | --- | --- |

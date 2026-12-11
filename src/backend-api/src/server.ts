@@ -82,7 +82,7 @@ import { episodeKey, MAX_KEEP, type OfflineEpisode, PodcastOffline } from './pod
 import { setFeedHeadReader } from './podcast-search'
 import { EpisodeState, episodeStateSettings } from './episode-state'
 import { FeedPoller } from './feed-poll'
-import { checkFeedsAtStart } from './feed-start-check'
+import { checkFeedsAtStart, feedCheck } from './feed-start-check'
 import { HEARD_KEY, HeardStore, heardSettings } from './heard'
 import { feedItems, listOf, locateIn, neighbourOf, type Located, type PodcastEntry } from './episode-neighbour'
 import { tileKeyOfRow } from './app-api/tile-key'
@@ -1045,6 +1045,9 @@ function feedFailureOf(error: unknown): FeedFailure {
 // One fetch per feed at a time: the display, the app, the offline sync and the warm-up asking for the same feed
 // (with no cache yet) share it instead of each downloading and writing it
 const rssRefreshRuns = new Map<string, Promise<any>>()
+// (a feed whose answer was older than the copy kept: since when - after six hours the newest episode counts as taken down)
+const rssRejectedSince = new Map<string, number>()
+const rssStaleAcceptMs = 6 * 60 * 60 * 1000
 function refreshRssCache(rssUrl: string, cacheKey: string): Promise<any> {
   let running = rssRefreshRuns.get(cacheKey)
   if (!running) {
@@ -1106,6 +1109,18 @@ async function refreshRssCacheNow(rssUrl: string, cacheKey: string): Promise<any
     const xml = got.body.toString('utf8')
     feed = parseRssFeedFast(xml) ?? parseRssFull(xml)
   }
+  // (an answer without episodes - a login page of a hotspot, a server in trouble - or one older than the copy kept - a stale
+  // cache in front of the server - does not replace the copy: it is a failed fetch, the copy is shown on and the start check
+  // and the regular fetch try again; a podcast whose newest episode was really taken down is taken after rssStaleAcceptMs)
+  if (previousFeed) {
+    const verdict = feedCheck(previousFeed, feed)
+    if (!verdict.ok) {
+      const since = rssRejectedSince.get(cacheKey) ?? Date.now()
+      rssRejectedSince.set(cacheKey, since)
+      if (verdict.why.startsWith('no episodes') || Date.now() - since < rssStaleAcceptMs) throw new Error(`feed answer not taken: ${verdict.why}`)
+    }
+  }
+  rssRejectedSince.delete(cacheKey)
   const keepValidators = () => {
     if (fetchedValidators?.etag || fetchedValidators?.lastModified) rssValidators.set(cacheKey, fetchedValidators)
     else rssValidators.delete(cacheKey)
@@ -1167,7 +1182,11 @@ async function libraryFeeds(): Promise<string[]> {
   return (libraries.flat() as { type?: string; id?: unknown }[]).filter((e) => e?.type === 'rss' && typeof e.id === 'string').map((e) => e.id as string)
 }
 const cachedFeedOf = async (feed: string): Promise<unknown> => JSON.parse(await readFile(rssCacheFilePath(rssCacheKeyFor(feed)), 'utf8'))
-const refreshFeedNow = (feed: string): Promise<unknown> => {
+const refreshFeedNow = async (feed: string): Promise<unknown> => {
+  // (no network: not asked - a hanging name lookup costs every feed the whole timeout; and a podcast taken out of the library
+  // while a round runs is not fetched again: its copy and cover would come back after they were removed)
+  if (boxOffline()) throw new Error('the box is offline')
+  if (!(await libraryFeeds()).includes(feed)) throw new Error('no longer in the library')
   const key = rssCacheKeyFor(feed)
   rssLastRefresh.set(key, Date.now())
   return refreshRssCache(feed, key)
@@ -2448,6 +2467,7 @@ async function nasIndexWalk(folder: string, version: string | undefined, depth: 
     }
   }
   const facts: NasFolderFacts = {
+    f: NAS_FACTS_FORMAT,
     v: version,
     audio,
     container,
@@ -6257,7 +6277,10 @@ interface NasFolderFacts {
   track?: string | null // without an own picture: its first MP3 / FLAC, whose embedded picture can be the cover (null: none)
   trackV?: string // that file's ETag/date
   at: number
+  f?: number // the format of these facts (NAS_FACTS_FORMAT): older ones are read again once
 }
+// (2: .opus counts as audio - a folder of Opus files was kept as "no audio", and an .ogg album without a track for its cover)
+const NAS_FACTS_FORMAT = 2
 const nasFolderIndexFile = path.join(CACHE_DIR, 'nas-folders.json')
 let nasFolderIndex: Record<string, NasFolderFacts> = (() => {
   try {
@@ -6302,10 +6325,11 @@ async function nasFolderFacts(folderPath: string, version?: string): Promise<Nas
   const key = normalizeNasPath(folderPath)
   const known = nasFolderIndex[key]
   // (an album without a picture read before the box looked at the first audio file: read again once)
-  if (known && version !== undefined && known.v === version && (known.own || !known.audio || known.track !== undefined)) return known
+  if (known && version !== undefined && known.v === version && known.f === NAS_FACTS_FORMAT && (known.own || !known.audio || known.track !== undefined)) return known
   const files = await nasListFiles(folderPath)
   const own = pickCoverImage(files)
   const facts: NasFolderFacts = {
+    f: NAS_FACTS_FORMAT,
     v: version,
     audio: nasHasAudio(files),
     container: await folderIsContainer(files, nasListFiles),
@@ -7383,6 +7407,7 @@ async function nasFolderEntries(folderPath: string, asTiles = false): Promise<{ 
   if (nasHasAudio(files) && subfolders.some((sub) => factsOf.get(sub.path)?.audio || factsOf.get(sub.path)?.container)) {
     const own = pickCoverImage(files)
     const ownFacts: NasFolderFacts = {
+      f: NAS_FACTS_FORMAT,
       audio: true,
       container: false,
       own: own?.path,

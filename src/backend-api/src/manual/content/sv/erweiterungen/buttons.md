@@ -121,5 +121,5 @@ Albumet startar som ett tryck på dess ruta på displayen (spelarsidan, lyssning
 - Förbinder knappen verkligen det valda stiftet med **GND**? Appen visar numret på stiftlisten inom parentes.
 - Reagerar en pekmodul (TTP223) först vid släppet, eller fortsätter ”högre” när fingret är borta? Slå då på **Aktiv vid HIGH**.
 - Vid en **dubbelknapp** måste båda stiften vara valda och olika.
-- Är tillägget påslaget under **Inställningar › System › Tillägg**?
+- Är tillägget påslaget under **Inställningar › Tillägg**?
 - Spelas just inget gör **Nästa spår**, **Föregående spår** och **Börja om från början** ingenting.

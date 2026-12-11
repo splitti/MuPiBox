@@ -5,7 +5,7 @@ The extension **USB CD drive** plays **audio CDs** from a CD drive connected to 
 ## What you need
 
 - an external CD or DVD drive with a USB connection. Some drives need more power than a USB port of the Raspberry Pi supplies: in that case use a drive with its own power supply or a powered USB hub
-- the extension, [installed](installieren.md) under **Settings › System › Extensions**
+- the extension, [installed](installieren.md) under **Settings › Extensions**
 
 When it is installed, the box sets up access to the drive (an access rule and the group `cdrom`) and fetches the programs for ripping. The app shows that beforehand. Afterwards the settings are on a page **Settings › USB CD drive**, with the cards **Titles and cover**, **Format and quality** and **Rip a CD**.
 
@@ -52,4 +52,4 @@ The files are named "01 Title.mp3" and carry title, artist, album, genre, year a
 
 - Does the drive spin up? If not, it may be getting too little power (see above).
 - The tab **CD** only appears for pure **audio CDs**, not for data CDs with MP3 files and not for mixed CDs (audio and data). Copy such files into the library ([Your own audiobooks and music](../inhalte/lokale-medien.md)).
-- Is the extension switched on under **Settings › System › Extensions**?
+- Is the extension switched on under **Settings › Extensions**?

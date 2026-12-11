@@ -121,5 +121,5 @@ Das Album startet wie ein Tipp auf seine Kachel im Display (Player-Seite, Hörze
 - Verbindet der Taster den gewählten Pin wirklich mit **GND**? Die App zeigt die Nummer auf der Stiftleiste in Klammern.
 - Reagiert ein Touch-Modul (TTP223) erst beim Loslassen, oder läuft „lauter“ nach dem Wegnehmen des Fingers weiter? Dann den Schalter **Aktiv bei HIGH** einschalten.
 - Bei einem **Doppeltaster** müssen beide Pins gewählt und verschieden sein.
-- Ist die Erweiterung unter **Einstellungen › System › Erweiterungen** eingeschaltet?
+- Ist die Erweiterung unter **Einstellungen › Erweiterungen** eingeschaltet?
 - Spielt gerade nichts, tun **Nächster Titel**, **Vorheriger Titel** und **Von vorn beginnen** nichts.

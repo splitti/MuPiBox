@@ -161,10 +161,12 @@ async function readOgg(read: Reader): Promise<EmbeddedPicture | undefined> {
   let size = 0
   let comments: Buffer | undefined
   for (let pages = 0; pages < MAX_OGG_PAGES && !comments; pages++) {
-    const head = await read(offset, offset + 26)
+    // (the header and the segment table in one read - on a NAS every read is a request of its own; a page without
+    // segments asks for no range of its own, "bytes=27-26" is no range)
+    const head = await read(offset, offset + 27 + 255 - 1)
     if (head.length < 27 || head.toString('latin1', 0, 4) !== 'OggS') return undefined
     const segments = head[26]
-    const table = await read(offset + 27, offset + 27 + segments - 1)
+    const table = head.subarray(27, 27 + segments)
     if (table.length < segments) return undefined
     const bodyLength = table.reduce((sum, n) => sum + n, 0)
     const body = bodyLength > 0 ? await read(offset + 27 + segments, offset + 27 + segments + bodyLength - 1) : Buffer.alloc(0)

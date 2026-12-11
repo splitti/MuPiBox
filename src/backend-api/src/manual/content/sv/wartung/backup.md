@@ -15,7 +15,7 @@ Tryck vid den typ du vill ha på **Ladda ner**. Filen hamnar på din dator eller
 
 Tryck under **Återställ** på **Välj säkerhetskopia-fil**, välj filen och tryck på **Återställ säkerhetskopia**. Det går med säkerhetskopior från den här appen och från det tidigare admingränssnittet (till och med MuPiBox 5.0). Därefter startar boxen om.
 
-Själva tilläggen finns inte i säkerhetskopian, bara deras inställningar. Saknas tillägg på boxen efter återställningen nämner appen dem: Installera dem på nytt under **Inställningar › System › Tillägg**, deras inställningar finns då redan. En säkerhetskopia från MuPiBox 5.1 går inte att återställa på en box med 5.0; uppdatera boxen först.
+Själva tilläggen finns inte i säkerhetskopian, bara deras inställningar. Saknas tillägg på boxen efter återställningen nämner appen dem: Installera dem på nytt under **Inställningar › Tillägg**, deras inställningar finns då redan. En säkerhetskopia från MuPiBox 5.1 går inte att återställa på en box med 5.0; uppdatera boxen först.
 
 > [!WARNING]
 > Återställningen **skriver över** de aktuella inställningarna och biblioteket. Den är tänkt som en väg tillbaka när något är trasigt, och inte som en ändring under drift.

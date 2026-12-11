@@ -2,7 +2,7 @@
 
 Tillägget **Media-Control** ersätter knapparna i spelaren med **en rund kontroll**: volym, spårbyte och spela/paus ligger på en enda skiva, och en ring runt den fylls efterhand som spåret spelas. Det ställer inte in något på boxen och behöver inget tillbehör. Är det av är de vanliga knapparna tillbaka.
 
-Efter [installationen](installieren.md) står inställningarna i detaljerna på dess kort under **Inställningar › System › Tillägg**.
+Efter [installationen](installieren.md) står inställningarna i detaljerna på dess kort under **Inställningar › Tillägg**.
 
 ## Hanteringen
 

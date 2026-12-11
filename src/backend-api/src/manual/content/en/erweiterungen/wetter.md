@@ -4,7 +4,7 @@ The extension **Weather** shows the weather of a place as **dials** on the displ
 
 ## Setting it up
 
-1. Install the extension under **Settings › System › Extensions** ([Installing and managing](installieren.md)).
+1. Install the extension under **Settings › Extensions** ([Installing and managing](installieren.md)).
 2. Under **Settings**, open the page **Weather** and search for the name of your place under **Place**. Tap a result.
 
 Once a place is chosen, the display shows the tab **Weather** at the top. A tap on it opens the dials: always two side by side, and a swipe brings the next ones. The back button in the title bar closes them again.
@@ -88,4 +88,4 @@ The dials are drawn by the **SteelSeries** library, and the names of the frames 
 
 - Is a **place** chosen? Without one there is no **Weather** tab.
 - The place search and the values need the internet.
-- Is the extension switched on under **Settings › System › Extensions**?
+- Is the extension switched on under **Settings › Extensions**?

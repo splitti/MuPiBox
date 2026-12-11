@@ -6,7 +6,7 @@ There are no bets, no ads, no links to the internet and no pictures of players, 
 
 ## Setting it up
 
-1. Install the extension under **Settings › System › Extensions** ([Installing and managing](installieren.md)).
+1. Install the extension under **Settings › Extensions** ([Installing and managing](installieren.md)).
 2. Open the details of its card and choose the **League**: its matchday and its table are on the display.
 3. Under **My clubs**, search for a club. A tap on **＋ Name** follows it. Up to five clubs are possible, national teams like **Deutschland** (Germany) too.
 
@@ -72,7 +72,7 @@ The **crests** are protected by copyright. The box fetches them only for its own
 
 ## If nothing appears
 
-- Is the extension switched on under **Settings › System › Extensions**?
+- Is the extension switched on under **Settings › Extensions**?
 - The results and the club search need the internet.
 - With **football-data.org** chosen as the source but no key saved yet, there is no tab, and the club search finds nothing.
 - During the summer break and between the rounds of the cup the matchday can be empty.

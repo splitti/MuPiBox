@@ -4,7 +4,7 @@ The extension **Phone stream** lets a **phone, tablet or laptop** play its music
 
 ## What you need
 
-- the extension, [installed](installieren.md) under **Settings › System › Extensions**
+- the extension, [installed](installieren.md) under **Settings › Extensions**
 - Bluetooth on the box (the Raspberry Pi 4 and 5 have it built in)
 
 The box keeps its behaviour for Bluetooth headphones ([Bluetooth](../hardware/bluetooth.md)): the phone is a **sender**, the headphones a **receiver**; both can be connected at the same time.

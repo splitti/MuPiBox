@@ -1,8 +1,28 @@
 <h3>DEV 5.1.6 - changes compared to 5.1.5</h3>
+<b>App</b>
+</ul>
+<ul id='ulnews' class='ulnews'>
+<li id='linews' class='linews'>"Erweiterungen" has its own entry in the side bar of the app (it was a page under Settings › System); the settings pages of the installed extensions stand under it. On a phone, which has no side bar, the extensions are the first card of the settings, the five tabs at the bottom stay as they are.</li>
+<li id='linews' class='linews'>Choosing a cover: Open Library (books and audiobooks, which the music catalogues rarely have) is searched as a fourth service beside iTunes, Deezer and Spotify.</li>
+</ul>
+<b>Sound</b>
+</ul>
+<ul id='ulnews' class='ulnews'>
+<li id='linews' class='linews'>Opus files (.opus) are played like MP3, FLAC and the others: they show in the local library, in the NAS and in uploads, and their cover is read from the file (Opus and Ogg Vorbis, as it was for MP3 and FLAC). NAS folders are looked at once more after the update, so that a folder holding only Opus files shows up at once.</li>
+</ul>
+<b>Podcasts</b>
+</ul>
+<ul id='ulnews' class='ulnews'>
+<li id='linews' class='linews'>After the box has started, every podcast of the library (all users) is fetched anew and checked: it must have episodes and its newest one must not be older than the copy kept. A podcast that fails - the network is often not stable right after the start - is tried again, five attempts within three minutes; before, there was one attempt, and the newest episode only showed once somebody opened the podcast. The result is in the server log ("podcast check at start").</li>
+<li id='linews' class='linews'>While the box runs, every podcast of the library is fetched again every 15 minutes (30 minutes for a server that gives no ETag), so that a new episode shows in the lists of the display a few minutes after it came out, without anybody opening the podcast. A feed that did not change costs next to nothing (a conditional request: the server answers "not modified" instead of sending several MB again); a feed that fails waits 15, 30, 60 minutes; without internet nothing is fetched. For a podcast kept on the SD card the new episode is downloaded at once instead of at the next hourly round.</li>
+<li id='linews' class='linews'>An answer of a podcast server without episodes (a login page of a hotspot, a server in trouble) or one older than the copy on the box no longer replaces the list: the copy stays and the box asks again later. An episode that was really taken down goes from the list after six hours.</li>
+</ul>
 <b>Extensions</b>
 </ul>
 <ul id='ulnews' class='ulnews'>
-<li id='linews' class='linews'>New extension "Handy-Stream" (phone stream): a phone, tablet or laptop paired over Bluetooth plays its music through the speaker of the box. While it is connected, the display shows the tab "Handy" with a player page (cover, title, progress, keys, shuffle and repeat, the volume of the box and of the phone, in the look of the player page of every theme, also with the round knob of the Media-Control); the box pauses its own playback when the phone starts, and the phone pauses when an album of the box starts (both can be switched off). Pairing: the button "Handy koppeln" in the settings, or a hardware button with the new action "(Handy-Stream) Handy koppeln" (Buttons &amp; GPIO Input 1.9.0). A phone sends no cover over Bluetooth, so the box asks the internet once for each album: Apple (iTunes), Sveriges Radio and the ARD Audiothek, each can be switched off and the order chosen, and one source of your own can be entered in the settings (https only, pictures only from the server you name; the guide is in the manual: Extensions › Handy-Stream: Coversuche). With a patched Bluetooth service (tools/bluez-browse) the page also shows the phone's queue (Android); a tap on a track plays it. The settings of the extension have a page of their own under Settings › System. Only devices that send sound are accepted while pairing is open: a keyboard or a mouse that pairs is removed again.</li>
+<li id='linews' class='linews'>New extension "Handy-Stream" (phone stream): a phone, tablet or laptop paired over Bluetooth plays its music through the speaker of the box. While it is connected, the display shows the tab "Handy" with a player page (cover, title, progress, keys, shuffle and repeat, the volume of the box and of the phone, in the look of the player page of every theme, also with the round knob of the Media-Control); the box pauses its own playback when the phone starts, and the phone pauses when an album of the box starts (both can be switched off). Pairing: the button "Handy koppeln" in the settings, or a hardware button with the new action "(Handy-Stream) Handy koppeln" (Buttons &amp; GPIO Input 1.9.0). A phone sends no cover over Bluetooth, so the box asks the internet once for each album: Apple (iTunes), Sveriges Radio and the ARD Audiothek, each can be switched off and the order chosen, and one source of your own can be entered in the settings (https only, pictures only from the server you name; the guide is in the manual: Extensions › Handy-Stream: Coversuche). With a patched Bluetooth service (tools/bluez-browse) the page also shows the phone's queue (Android); a tap on a track plays it. The settings of the extension have a page of their own under Erweiterungen. Only devices that send sound are accepted while pairing is open: a keyboard or a mouse that pairs is removed again.</li>
+<li id='linews' class='linews'>"USB-CD-Laufwerk" 1.1.5: a status box "Laufwerk und CD" at the top of the page; an enhanced CD (audio and data tracks) plays and rips its audio tracks; the names written on the CD (CD-Text) are taken first, before Discogs and MusicBrainz are asked; a cover for a disc without one comes from Open Library or Google Books (with your own key); a picture can be dragged from the computer onto the cover of the rip dialog. Fixed: the rip used MP3 / 320 kbit/s whatever format was set.</li>
+<li id='linews' class='linews'>For extension authors (hostApi 23): a "checklist" item (lines with a checkbox, from a route of the extension), a Speichern button beside a single field ("saveBeside"), and a form that can be sent with Enter.</li>
 </ul>
 <h3>DEV 5.1.5 - changes compared to 5.1.4</h3>
 <b>Display</b>
@@ -15,13 +35,6 @@
 </ul>
 <ul id='ulnews' class='ulnews'>
 <li id='linews' class='linews'>MuPiHAT: the warning sound while the battery is low can be chosen on the Volume page (card "Ausschalten"): every minute as before, every 5 minutes, only once (again after the next charge) or off. The box still switches itself off safely when the battery is empty.</li>
-<li id='linews' class='linews'>Opus files (.opus) are played like MP3, FLAC and the others: they show in the local library, in the NAS and in uploads, and their cover is read from the file (Opus and Ogg Vorbis, as it was for MP3 and FLAC).</li>
-</ul>
-<b>Podcasts</b>
-</ul>
-<ul id='ulnews' class='ulnews'>
-<li id='linews' class='linews'>After the box has started, every podcast of the library (all users) is fetched anew and checked: it must have episodes and its newest one must not be older than the copy kept. A podcast that fails - the network is often not stable right after the start - is tried again, five attempts within three minutes; before, there was one attempt, and the newest episode only showed once somebody opened the podcast. The result is in the server log ("podcast check at start").</li>
-<li id='linews' class='linews'>While the box runs, every podcast of the library is fetched again every 15 minutes (30 minutes for a server that gives no ETag), so that a new episode shows in the lists of the display a few minutes after it came out, without anybody opening the podcast. A feed that did not change costs next to nothing (a conditional request: the server answers "not modified" instead of sending several MB again); a feed that fails waits 15, 30, 60 minutes; without internet nothing is fetched. For a podcast kept on the SD card the new episode is downloaded at once instead of at the next hourly round.</li>
 </ul>
 <b>Extensions</b>
 </ul>

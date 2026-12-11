@@ -1,6 +1,6 @@
 # Erweiterungen
 
-Seit MuPiBox 5.1 lassen sich **Erweiterungen** nachinstallieren: Zusatzfunktionen, die nicht jede Box braucht. Die Box bleibt ohne sie vollständig. Installiert, ein- und ausgeschaltet und entfernt werden sie in der App unter **Einstellungen › System › Erweiterungen**.
+Seit MuPiBox 5.1 lassen sich **Erweiterungen** nachinstallieren: Zusatzfunktionen, die nicht jede Box braucht. Die Box bleibt ohne sie vollständig. Installiert, ein- und ausgeschaltet und entfernt werden sie in der App unter **Einstellungen › Erweiterungen**.
 
 | Seite | Inhalt |
 | --- | --- |

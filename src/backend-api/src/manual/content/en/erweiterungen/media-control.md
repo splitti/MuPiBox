@@ -2,7 +2,7 @@
 
 The extension **Media control** replaces the keys of the player with **one round control**: volume, track change and play/pause are on one disc, and a ring around it fills as the track plays. It sets up nothing on the box and needs no accessories. When it is off, the normal keys are back.
 
-After [installing](installieren.md) it, its settings are in the details of its card under **Settings › System › Extensions**.
+After [installing](installieren.md) it, its settings are in the details of its card under **Settings › Extensions**.
 
 ## How to use it
 

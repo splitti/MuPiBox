@@ -1,6 +1,6 @@
 # Extensions
 
-Since MuPiBox 5.1 you can add **extensions**: extra functions that not every box needs. The box is complete without them. You install them, switch them on and off and remove them in the app under **Settings › System › Extensions**.
+Since MuPiBox 5.1 you can add **extensions**: extra functions that not every box needs. The box is complete without them. You install them, switch them on and off and remove them in the app under **Settings › Extensions**.
 
 | Page | Content |
 | --- | --- |

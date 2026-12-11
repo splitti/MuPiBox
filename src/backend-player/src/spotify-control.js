@@ -528,12 +528,8 @@ player.on('time_pos', checkSilence)
 player.on('filename', (val) => {
   log.debug('track name is', val)
   if (!currentMeta.currentTrackname && currentMeta.currentPlayer !== 'spotify' && !albumNow()) {
-    currentMeta.currentTrackname = val
-      .split('.mp3')[0]
-      .split('.flac')[0]
-      .split('.wma')[0]
-      .split('.wav')[0]
-      .split('.m4a')[0]
+    // (the ending of the file only - "Song.opus" is shown as "Song", a ".mp3" inside a name stays)
+    currentMeta.currentTrackname = String(val).replace(/\.(mp3|flac|wma|wav|m4a|ogg|opus)$/i, '')
   }
 })
 player.on('track-change', () => player.getProps(['filename']))

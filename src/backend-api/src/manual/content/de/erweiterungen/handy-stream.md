@@ -4,7 +4,7 @@ Die Erweiterung **Handy-Stream** lässt ein **Handy, Tablet oder Notebook** sein
 
 ## Was du brauchst
 
-- die Erweiterung, [installiert](installieren.md) unter **Einstellungen › System › Erweiterungen**
+- die Erweiterung, [installiert](installieren.md) unter **Einstellungen › Erweiterungen**
 - Bluetooth an der Box (der Raspberry Pi 4 und 5 haben es eingebaut)
 
 Die Box behält ihr Verhalten für Bluetooth-Kopfhörer ([Bluetooth](../hardware/bluetooth.md)): Das Handy ist ein **Sender**, der Kopfhörer ein **Empfänger**; beide können gleichzeitig verbunden sein.

@@ -121,5 +121,5 @@ The album starts as a tap on its tile on the display does (player page, listenin
 - Does the button really connect the chosen pin to **GND**? The app shows the number on the header in brackets.
 - Does a touch module (TTP223) only react when you let go, or does "louder" keep going after the finger is gone? Then switch on **Active high**.
 - For a **twin button** both pins must be chosen and different.
-- Is the extension switched on under **Settings › System › Extensions**?
+- Is the extension switched on under **Settings › Extensions**?
 - While nothing is playing, **Next track**, **Previous track** and **Start from the beginning** do nothing.

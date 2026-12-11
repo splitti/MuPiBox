@@ -2,7 +2,7 @@
 
 Tillägget **Klockan i sidhuvudet** visar klockan överst på displayen, till höger om batteriindikatorn. Det ställer inte in något på boxen och behöver inget tillbehör.
 
-Efter [installationen](installieren.md) står inställningarna i detaljerna på dess kort under **Inställningar › System › Tillägg**:
+Efter [installationen](installieren.md) står inställningarna i detaljerna på dess kort under **Inställningar › Tillägg**:
 
 | Inställning | Verkan |
 | --- | --- |

@@ -4,7 +4,7 @@ Tillägget **Mobilströmning** låter en **mobil, platta eller bärbar dator** s
 
 ## Det här behöver du
 
-- tillägget, [installerat](installieren.md) under **Inställningar › System › Tillägg**
+- tillägget, [installerat](installieren.md) under **Inställningar › Tillägg**
 - Bluetooth på boxen (Raspberry Pi 4 och 5 har det inbyggt)
 
 Boxen beter sig som förut med Bluetooth-hörlurar ([Bluetooth](../hardware/bluetooth.md)): mobilen är en **sändare**, hörlurarna en **mottagare**; båda kan vara anslutna samtidigt.

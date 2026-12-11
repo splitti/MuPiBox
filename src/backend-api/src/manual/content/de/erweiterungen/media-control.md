@@ -2,7 +2,7 @@
 
 Die Erweiterung **Media-Control** ersetzt die Tasten im Player durch **einen runden Bedienknopf**: Lautstärke, Titelwechsel und Play/Pause liegen auf einer Scheibe, und ein Ring darum füllt sich mit dem Titel. Sie richtet auf der Box nichts ein und braucht kein Zubehör. Ist sie aus, sind die normalen Tasten wieder da.
 
-Nach der [Installation](installieren.md) stehen ihre Einstellungen in den Details ihrer Karte unter **Einstellungen › System › Erweiterungen**.
+Nach der [Installation](installieren.md) stehen ihre Einstellungen in den Details ihrer Karte unter **Einstellungen › Erweiterungen**.
 
 ## Die Bedienung
 

@@ -1,10 +1,10 @@
 # Installieren und verwalten
 
-Die Seite **Einstellungen › System › Erweiterungen** zeigt die installierten Erweiterungen als Karten und dahinter, was der Katalog sonst noch bietet. Sie ist nur mit der Anmeldung der Eltern erreichbar.
+Die Seite **Einstellungen › Erweiterungen** zeigt die installierten Erweiterungen als Karten und dahinter, was der Katalog sonst noch bietet. Sie ist nur mit der Anmeldung der Eltern erreichbar.
 
 ## Aus dem Katalog installieren
 
-1. Öffne **Einstellungen › System › Erweiterungen**. Die Box holt den Katalog aus dem Internet (GitHub).
+1. Öffne **Einstellungen › Erweiterungen**. Die Box holt den Katalog aus dem Internet (GitHub).
 2. Tippe bei der gewünschten Erweiterung auf **Installieren**.
 3. Die App zeigt, **was die Erweiterung auf der Box einrichtet** (zum Beispiel Zugriffsrechte für ein Gerät, einen Dienst oder ein Paket) und **was sie braucht** (Ports, GPIO-Pins, Dienste). Bestätige.
 
@@ -60,7 +60,7 @@ Die Box ist nach dem Update aber eine andere: Vielleicht nimmt sie die Beschreib
 - Die Pins und Ports, die sie braucht, hält nicht die Box oder eine andere Erweiterung. Wollen zwei Erweiterungen dasselbe, gibt die zuletzt installierte nach.
 - Ihr Programm lässt sich starten, und sie hat die Box nicht mehrmals kurz hintereinander zum Absturz gebracht.
 
-Besteht eine Erweiterung die Prüfung nicht, **schaltet die Box sie aus** und merkt sich den Grund. Alles andere läuft weiter. Beim nächsten Öffnen der App erscheint ein Hinweis, und auf der Karte der Erweiterung unter **Einstellungen › System › Erweiterungen** steht ein gelber Kasten mit der Ursache (darunter in Klammern die technische Zeile, die du bei einer Fehlermeldung weitergeben kannst).
+Besteht eine Erweiterung die Prüfung nicht, **schaltet die Box sie aus** und merkt sich den Grund. Alles andere läuft weiter. Beim nächsten Öffnen der App erscheint ein Hinweis, und auf der Karte der Erweiterung unter **Einstellungen › Erweiterungen** steht ein gelber Kasten mit der Ursache (darunter in Klammern die technische Zeile, die du bei einer Fehlermeldung weitergeben kannst).
 
 Was du tun kannst:
 

@@ -4,7 +4,7 @@ Tillägget **Väder** visar vädret på en ort som **mätare** på displayen: te
 
 ## Ställa in
 
-1. Installera tillägget under **Inställningar › System › Tillägg** ([Installera och hantera](installieren.md)).
+1. Installera tillägget under **Inställningar › Tillägg** ([Installera och hantera](installieren.md)).
 2. Öppna sidan **Väder** under **Inställningar** och sök under **Ort** efter namnet på din ort. Tryck på en träff.
 
 Är en ort vald visar displayen fliken **Väder** överst. Ett tryck på den öppnar mätarna: alltid två bredvid varandra, och med svepning kommer du till nästa. Tillbaka-knappen i titellisten stänger dem igen.
@@ -88,4 +88,4 @@ Mätarna ritas av biblioteket **SteelSeries**, och namnen på ramar och bakgrund
 
 - Är en **ort** vald? Utan ort finns inte fliken **Väder**.
 - Ortssökningen och värdena behöver internet.
-- Är tillägget påslaget under **Inställningar › System › Tillägg**?
+- Är tillägget påslaget under **Inställningar › Tillägg**?
