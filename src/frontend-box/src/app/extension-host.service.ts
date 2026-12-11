@@ -6,6 +6,7 @@ import { environment } from 'src/environments/environment'
 import { CoverFlipService } from './cover-flip.service'
 import type { Media } from './media'
 import { UsersService } from './users/users.service'
+import { DisplayTextsService } from './display-texts.service'
 
 /** A tab an extension adds after the categories of the home page: no list, a tap runs `onSelect`. */
 export interface ExtensionTab {
@@ -146,6 +147,7 @@ export class ExtensionHostService {
   private readonly router = inject(Router)
   private readonly coverFlip = inject(CoverFlipService)
   private readonly users = inject(UsersService)
+  private readonly texts = inject(DisplayTextsService)
   private readonly noResumeFolders = new Set<string>()
   private started = false
 
@@ -189,10 +191,33 @@ export class ExtensionHostService {
   }
 
   private overlayClose: (() => void) | null = null
+  private overlayAttempt = 0
+
+  private async appTimeActivity(action: 'open' | 'tick' | 'close', id: string, session?: string): Promise<{ allowed: boolean; session?: string; reason?: string } | null> {
+    try {
+      const response = await fetch(`${environment.backend.apiUrl}/app-time/activity`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action, id, session }), signal: AbortSignal.timeout(3500),
+      })
+      if (!response.ok) return null
+      const result = await response.json()
+      return typeof result?.allowed === 'boolean' ? result : null
+    } catch { return null }
+  }
 
   /** Opens an extension's full-screen page; the back button (or `close`) takes it away again. */
   openOverlay(id: string, page: OverlayPage): void {
     this.closeOverlay()
+    void this.beginOverlay(id, page, this.overlayAttempt)
+  }
+
+  private async beginOverlay(id: string, page: OverlayPage, attempt: number): Promise<void> {
+    const admission = await this.appTimeActivity('open', id)
+    const session = admission?.allowed ? admission.session : undefined
+    if (attempt !== this.overlayAttempt) {
+      if (session) void this.appTimeActivity('close', id, session)
+      return
+    }
     const root = document.createElement('div')
     root.dataset['extOverlay'] = id
     root.style.cssText =
@@ -213,16 +238,53 @@ export class ExtensionHostService {
     content.style.cssText = 'flex:1;min-height:0;position:relative;overflow:hidden'
     root.append(bar, content)
     document.body.append(root)
-    const cleanup = this.guard(id, 'overlay', () => page.mount(content))
+    const showBlocked = (reason?: string) => {
+      content.replaceChildren()
+      const notice = document.createElement('p')
+      notice.style.cssText = 'display:grid;place-items:center;height:100%;margin:0;padding:24px;text-align:center;box-sizing:border-box;font-size:1.5rem'
+      notice.textContent = this.texts.text(reason === 'game_daily_limit' ? 'appTimeExhausted' : 'appTimeUnavailable')
+      content.append(notice)
+    }
+    let cleanup = admission?.allowed ? this.guard(id, 'overlay', () => page.mount(content)) : undefined
+    if (!admission?.allowed) showBlocked(admission?.reason)
+    let timer: ReturnType<typeof setTimeout> | undefined
+    let stopped = false
+    const visibility = () => { if (document.hidden) this.closeOverlay() }
+    const stop = () => {
+      if (stopped) return
+      stopped = true
+      clearTimeout(timer)
+      document.removeEventListener('visibilitychange', visibility)
+      if (typeof cleanup === 'function') this.guard(id, 'overlay', cleanup)
+      cleanup = undefined
+      if (session) void this.appTimeActivity('close', id, session)
+    }
     this.overlayClose = () => {
       this.overlayClose = null
-      if (typeof cleanup === 'function') this.guard(id, 'overlay', cleanup)
+      stop()
       root.remove()
+    }
+    if (session) {
+      const tick = async () => {
+        if (stopped) return
+        const result = await this.appTimeActivity('tick', id, session)
+        if (stopped) return
+        if (!result?.allowed || result.session !== session) {
+          stop()
+          showBlocked(result?.reason)
+          return
+        }
+        timer = setTimeout(tick, 2000)
+      }
+      document.addEventListener('visibilitychange', visibility)
+      if (document.hidden) this.closeOverlay()
+      else timer = setTimeout(tick, 2000)
     }
     back.onclick = () => this.closeOverlay()
   }
 
   closeOverlay(): void {
+    this.overlayAttempt++
     this.overlayClose?.()
   }
 

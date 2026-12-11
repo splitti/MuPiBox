@@ -1987,7 +1987,7 @@ function errorText(r, fallback = 'Das hat nicht geklappt') {
 
 /* Spielzeit: ring, instant actions, sleep timer, daily limits, quiet rules */
 
-const caps = { config: null, status: null, sleep: null, listened: null, photos: null }
+const caps = { config: null, status: null, sleep: null, listened: null, photos: null, appTime: null }
 
 async function saveCaps(body, done = 'Gespeichert') {
   // (the values on the page are another user's than the one chosen now - his page is still loading: nothing sent, a
@@ -2016,14 +2016,16 @@ async function listenedToday() {
 async function loadCaps() {
   // (the user shown when it began: another chosen meanwhile - his page reads his own, this answer is not kept)
   const user = libView.shown
-  const [cfg, st, sleep, power, photos] = await Promise.all([
+  const [cfg, st, sleep, power, photos, appTime] = await Promise.all([
     api(`${API}/caps-config`, { user }),
     api('/api/playtime', { user }),
     api(`${API}/sleeptimer`),
     api(`${API}/power-config`),
     api(`${API}/photos/settings`, { user }),
+    api(`${API}/app-time`),
   ])
   if (user !== libView.shown) return
+  caps.appTime = appTime.ok ? appTime.body : null
   // (the picture time's card: only while the photo display is on)
   if (photos.ok && photos.body?.settings?.enabled) setPhotoTimeValues(photos.body.settings)
   else caps.photos = null
@@ -2056,7 +2058,7 @@ async function refreshPlaytime() {
   if (!hero) return
   // (the user shown when it began - another chosen meanwhile: his page reads his own, this answer is dropped)
   const user = libView.shown
-  const [st, sleep] = await Promise.all([api('/api/playtime', { user }), api(`${API}/sleeptimer`)])
+  const [st, sleep, appTime] = await Promise.all([api('/api/playtime', { user }), api(`${API}/sleeptimer`), api(`${API}/app-time`)])
   if (user !== libView.shown) return
   if (st.ok) caps.status = st.body
   caps.sleep = sleep.body?.active ? sleep.body : null
@@ -2065,6 +2067,8 @@ async function refreshPlaytime() {
   drawSleep()
   drawPhotoTime()
   drawTileTime()
+  if (appTime.ok) caps.appTime = appTime.body
+  drawAppTimeStatus()
 }
 
 // The ring of today: minutes left of the limit, plus what else holds the box right now
@@ -2184,6 +2188,60 @@ function setPhotoTimeValues(s) {
   DAY_KEYS.forEach((d, i) => state.values.set(`phl${i}`, Number(s.dailyMinutes?.[d] ?? 20)))
   state.values.set('phWarn', labelOf(PHOTO_WARN, s.warnMinutes, 5))
   state.values.set('phIdle', labelOf(PHOTO_IDLE, s.idlePauseSeconds, 120))
+}
+
+function appTimeSection() {
+  return { title: 'App-Spielzeit', help: 'Boxweites, eigenes Tageslimit für ausgewählte Vollbild-Erweiterungen. Hörzeit und Bildzeit bleiben getrennt. 0 Minuten bedeutet unbegrenzt.', items: [{ type: 'html', html: '<div id="app-time-card"></div>' }] }
+}
+function drawAppTimeStatus() {
+  const node = $('#app-time-status')
+  if (!node) return
+  const v = caps.appTime?.state
+  if (!v) { node.textContent = tr('Status nicht verfügbar'); return }
+  const used = Math.floor(v.used_seconds_today / 60)
+  const left = v.remaining_seconds_today === null ? tr('Unbegrenzt') : `${Math.ceil(v.remaining_seconds_today / 60)} min`
+  node.textContent = `${tr('Heute verbraucht')}: ${used} min · ${tr('Verbleibend')}: ${left} · ${tr('Bonuszeit')}: ${v.extension_minutes} min`
+}
+function mountAppTime(root) {
+  const card = $('#app-time-card', root)
+  const cfg = caps.appTime?.settings
+  if (!card || !cfg) return
+  const apps = new Map((caps.appTime.apps ?? []).map((a) => [a.id, a.name]))
+  for (const id of cfg.apps) if (!apps.has(id)) apps.set(id, id)
+  card.innerHTML = `<p class="ring-line" id="app-time-status"></p>
+    <div class="row"><span class="lbl"><b>${esc(tr('Eigenes App-Tageslimit'))}</b></span><label class="switch"><input id="app-time-enabled" type="checkbox" ${cfg.enabled ? 'checked' : ''}><span></span></label></div>
+    <p class="help">${esc(tr('Nur ausgewählte Vollbild-Apps werden gezählt. Nicht-Spiele wie Uhr oder NFC bitte nicht auswählen.'))}</p>
+    ${[...apps].map(([id, name]) => `<label class="row"><span class="lbl">${esc(name)}</span><input type="checkbox" data-app-time-id="${esc(id)}" ${cfg.apps.includes(id) ? 'checked' : ''}></label>`).join('') || `<p class="help">${esc(tr('Keine Erweiterungen mit Display installiert.'))}</p>`}
+    <div class="row"><span class="lbl"><b>${esc(tr('Tageslimit in Minuten'))}</b></span></div>
+    ${DAY_KEYS.map((day, i) => `<label class="row"><span class="lbl">${esc(tr(DAY_LONG[i]))}</span><input class="input" style="width:90px" type="number" min="0" max="1440" step="1" data-app-time-day="${day}" value="${esc(cfg.limitsMinutes[day])}"></label>`).join('')}
+    <div class="btns"><button type="button" class="btn primary" id="app-time-save">${esc(tr('Speichern'))}</button></div>
+    <div class="btns"><button type="button" class="btn" data-app-time-add="15">+15 min</button><button type="button" class="btn" data-app-time-add="30">+30 min</button><button type="button" class="btn" data-app-time-add="0">${esc(tr('Zurücksetzen'))}</button></div>`
+  drawAppTimeStatus()
+  const refresh = async () => {
+    const r = await api(`${API}/app-time`)
+    if (r.ok) { caps.appTime = r.body; drawAppTimeStatus() }
+  }
+  const save = $('#app-time-save', card)
+  save.onclick = async () => {
+    const enabled = $('#app-time-enabled', card).checked
+    const apps = [...card.querySelectorAll('[data-app-time-id]:checked')].map((e) => e.dataset.appTimeId)
+    const inputs = [...card.querySelectorAll('[data-app-time-day]')]
+    if (inputs.some((e) => e.value === '' || !e.checkValidity()) || (enabled && !apps.length)) { toast('Bitte gültige Minuten und mindestens eine App auswählen', 'info'); return }
+    const limitsMinutes = Object.fromEntries(inputs.map((e) => [e.dataset.appTimeDay, Number(e.value)]))
+    save.disabled = true
+    const r = await api(`${API}/app-time`, { method: 'POST', body: { enabled, apps, limitsMinutes } })
+    save.disabled = false
+    toast(r.ok ? 'Gespeichert' : errorText(r), r.ok ? 'ok' : 'info')
+    if (r.ok) { caps.appTime = r.body; drawAppTimeStatus() }
+  }
+  for (const b of card.querySelectorAll('[data-app-time-add]')) b.onclick = async () => {
+    const minutes = Number(b.dataset.appTimeAdd)
+    b.disabled = true
+    const r = await api(`${API}/app-time/action`, { method: 'POST', body: { action: minutes ? 'extend_games_today' : 'reset_games_today', minutes } })
+    b.disabled = false
+    toast(r.ok ? 'Gespeichert' : errorText(r), r.ok ? 'ok' : 'info')
+    if (r.ok) await refresh()
+  }
 }
 
 function photoTimeSection() {
@@ -19932,6 +19990,7 @@ const CONTROLLERS = {
       // the tiles with a day's limit (5.1) after the daily limits
       const at = list.findIndex((sec) => sec.title === 'Tageslimits')
       list.splice(at < 0 ? list.length : at + 1, 0, tileTimeSection())
+      if (caps.appTime) list.splice(at < 0 ? list.length : at + 1, 0, appTimeSection())
       if (!caps.photos) return list
       // the picture time after the daily limits; the quiet times say that they hold the photos too
       list.splice(at < 0 ? list.length : at + 1, 0, photoTimeSection())
@@ -19942,6 +20001,7 @@ const CONTROLLERS = {
       drawSleep()
       drawPhotoTime()
       drawTileTime()
+      mountAppTime(root)
       $('#tile-time', root)?.addEventListener('click', (e) => {
         const b = e.target.closest('[data-tx], [data-tf]')
         if (!b) return
