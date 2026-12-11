@@ -4865,5 +4865,21 @@
  "Fasse eine Quelle am Griff an und schiebe sie an eine andere Stelle. Was weiter oben steht, wird zuerst gefragt. „Eigene Quelle“ ist die Quelle, die du darunter einträgst; sind ihre Felder leer, wird sie übersprungen.": "Tag fat i en kilde i grebet og flyt den til et andet sted. Det, der står højere oppe, spørges først. “Egen kilde” er den kilde, du angiver nedenfor; er dens felter tomme, springes den over.",
  "Eine eigene Quelle; sind alle Felder leer, zählt sie nicht. In der Adresse stehen {artist}, {album} oder {title} für das, was das Handy meldet. Der Pfad zum Bild ist der Weg zur Bildadresse in der JSON-Antwort, z. B. results.0.image. Bilder werden nur vom angegebenen Server geladen. Mehr steht in der Anleitung zu den Cover-Quellen im Handbuch.": "Én egen kilde; er alle felter tomme, tæller den ikke. I adressen står {artist}, {album} eller {title} for det, telefonen melder. Stien til billedet er vejen til billedets adresse i JSON-svaret, f.eks. results.0.image. Billeder hentes kun fra den angivne server. Mere i vejledningen til coverkilderne i håndbogen.",
  "Woher die Box das Cover nimmt, wenn das Handy keins mitschickt. Die Quellen werden der Reihe nach gefragt, die erste mit Treffer gewinnt. Wie eine Quelle aufgebaut ist und wie man sie ausprobiert, steht in der": "Hvor boksen henter coveret fra, når telefonen ikke sender noget. Kilderne spørges efter hinanden; den første med et hit vinder. Hvordan en kilde er bygget op, og hvordan man afprøver den, står i",
- "Anleitung zu den Cover-Quellen": "Vejledningen til coverkilderne"
+ "Anleitung zu den Cover-Quellen": "Vejledningen til coverkilderne",
+ "{}: {} min · {}: {} · {}: {} min": "{}: {} min · {}: {} · {}: {} min",
+ "+30 min": "+30 min",
+ "App-Spielzeit": "Spilletid i apps",
+ "App-Spielzeit verlängern und zurücksetzen": "Forlænge og nulstille spilletid i apps",
+ "App-Spielzeitlimits ändern": "Ændre grænser for spilletid i apps",
+ "Bibliothek neu einlesen": "Indlæse biblioteket igen",
+ "Bitte gültige Minuten und mindestens eine App auswählen": "Angiv gyldige minutter og vælg mindst én app",
+ "Bonuszeit": "Bonustid",
+ "Boxweites, eigenes Tageslimit für ausgewählte Vollbild-Erweiterungen. Hörzeit und Bildzeit bleiben getrennt. 0 Minuten bedeutet unbegrenzt.": "En egen daglig grænse for valgte fuldskærmsudvidelser, for hele boksen. Lyttetid og billedtid er adskilt. 0 minutter betyder ubegrænset.",
+ "Eigenes App-Tageslimit": "Egen daglig grænse for apps",
+ "Heute verbraucht": "Brugt i dag",
+ "Keine Erweiterungen mit Display installiert.": "Ingen udvidelser med skærmside installeret.",
+ "Nur ausgewählte Vollbild-Apps werden gezählt. Nicht-Spiele wie Uhr oder NFC bitte nicht auswählen.": "Kun de valgte fuldskærmsapps tælles med. Vælg ikke apps, der ikke er spil, som uret eller NFC.",
+ "Status nicht verfügbar": "Status ikke tilgængelig",
+ "Tageslimit in Minuten": "Daglig grænse i minutter",
+ "Verbleibend": "Tilbage"
 }

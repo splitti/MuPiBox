@@ -4865,5 +4865,21 @@
  "Fasse eine Quelle am Griff an und schiebe sie an eine andere Stelle. Was weiter oben steht, wird zuerst gefragt. „Eigene Quelle“ ist die Quelle, die du darunter einträgst; sind ihre Felder leer, wird sie übersprungen.": "Chwyć źródło za uchwyt i przesuń je w inne miejsce. To, co jest wyżej, jest pytane pierwsze. „Własne źródło” to źródło wpisane poniżej; jeśli jego pola są puste, jest pomijane.",
  "Eine eigene Quelle; sind alle Felder leer, zählt sie nicht. In der Adresse stehen {artist}, {album} oder {title} für das, was das Handy meldet. Der Pfad zum Bild ist der Weg zur Bildadresse in der JSON-Antwort, z. B. results.0.image. Bilder werden nur vom angegebenen Server geladen. Mehr steht in der Anleitung zu den Cover-Quellen im Handbuch.": "Jedno własne źródło; jeśli wszystkie pola są puste, się nie liczy. W adresie {artist}, {album} lub {title} oznaczają to, co zgłasza telefon. Ścieżka do obrazu to droga do adresu obrazu w odpowiedzi JSON, np. results.0.image. Obrazy są ładowane tylko z podanego serwera. Więcej w przewodniku po źródłach okładek w podręczniku.",
  "Woher die Box das Cover nimmt, wenn das Handy keins mitschickt. Die Quellen werden der Reihe nach gefragt, die erste mit Treffer gewinnt. Wie eine Quelle aufgebaut ist und wie man sie ausprobiert, steht in der": "Skąd box bierze okładkę, gdy telefon jej nie wysyła. Źródła są pytane po kolei; wygrywa pierwsze, które coś znajdzie. Jak zbudowane jest źródło i jak je wypróbować, opisano w",
- "Anleitung zu den Cover-Quellen": "Przewodniku po źródłach okładek"
+ "Anleitung zu den Cover-Quellen": "Przewodniku po źródłach okładek",
+ "{}: {} min · {}: {} · {}: {} min": "{}: {} min · {}: {} · {}: {} min",
+ "+30 min": "+30 min",
+ "App-Spielzeit": "Czas gry w aplikacjach",
+ "App-Spielzeit verlängern und zurücksetzen": "Przedłużanie i zerowanie czasu gry w aplikacjach",
+ "App-Spielzeitlimits ändern": "Zmiana limitów czasu gry w aplikacjach",
+ "Bibliothek neu einlesen": "Ponowne wczytanie biblioteki",
+ "Bitte gültige Minuten und mindestens eine App auswählen": "Podaj prawidłowe minuty i wybierz co najmniej jedną aplikację",
+ "Bonuszeit": "Czas dodatkowy",
+ "Boxweites, eigenes Tageslimit für ausgewählte Vollbild-Erweiterungen. Hörzeit und Bildzeit bleiben getrennt. 0 Minuten bedeutet unbegrenzt.": "Własny dzienny limit dla wybranych rozszerzeń pełnoekranowych, dla całego boksu. Czas słuchania i czas zdjęć pozostają osobno. 0 minut oznacza bez limitu.",
+ "Eigenes App-Tageslimit": "Własny dzienny limit dla aplikacji",
+ "Heute verbraucht": "Wykorzystano dziś",
+ "Keine Erweiterungen mit Display installiert.": "Brak zainstalowanych rozszerzeń ze stroną na wyświetlaczu.",
+ "Nur ausgewählte Vollbild-Apps werden gezählt. Nicht-Spiele wie Uhr oder NFC bitte nicht auswählen.": "Liczone są tylko wybrane aplikacje pełnoekranowe. Nie wybieraj aplikacji, które nie są grami, jak zegar czy NFC.",
+ "Status nicht verfügbar": "Stan niedostępny",
+ "Tageslimit in Minuten": "Dzienny limit w minutach",
+ "Verbleibend": "Pozostało"
 }

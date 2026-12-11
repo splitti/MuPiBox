@@ -1329,13 +1329,30 @@ async function appTimeQuietBlocked(): Promise<boolean> {
   const now = Date.now()
   if (Number(cfg.playbackOverride?.forceBlockUntil ?? 0) > now) return true
   if (Number(cfg.playbackOverride?.allowUntil ?? 0) > now) return false
+  // (the display off - by its timer or the screen saver - while a game is open: the child has gone, the game's time
+  // stops; the app is closed and asks again when it is opened)
+  if (await appTimeDisplayOff()) return true
   if (!cfg.quietHours?.enabled) return false
+  // (the player writes playtime.json anew every second, without a rename: a read in that moment finds it empty or cut
+  // off - the answer of the last good read holds for a few seconds then, instead of closing the game)
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const value = JSON.parse(await fs.promises.readFile(playtimeFile, 'utf8')) as { quiet?: { inWindow?: unknown; state?: string } }
+      if (typeof value.quiet?.inWindow !== 'boolean') return true
+      appTimeQuietSeen = { blocked: value.quiet.inWindow || value.quiet.state === 'blocked', at: Date.now() }
+      return appTimeQuietSeen.blocked
+    } catch {
+      await new Promise((resolve) => setTimeout(resolve, 100))
+    }
+  }
+  return appTimeQuietSeen && Date.now() - appTimeQuietSeen.at < 10000 ? appTimeQuietSeen.blocked : true
+}
+let appTimeQuietSeen: { blocked: boolean; at: number } | null = null
+async function appTimeDisplayOff(): Promise<boolean> {
   try {
-    const value = JSON.parse(await fs.promises.readFile(playtimeFile, 'utf8')) as { quiet?: { inWindow?: unknown; state?: string } }
-    if (typeof value.quiet?.inWindow !== 'boolean') return true
-    return value.quiet.inWindow || value.quiet.state === 'blocked'
+    return (JSON.parse(await fs.promises.readFile(monitorFile, 'utf8')) as { monitor?: unknown }).monitor === 'Off'
   } catch {
-    return true
+    return false
   }
 }
 const appTimeBudget = new AppTimeBudget(path.join(DATA_DIR, 'app-time-checkpoint.json'), () => appTimePolicy(appTimeSettings(), new Date()))
@@ -1390,13 +1407,26 @@ haRouter.get('/app-time', requireSession, async (_req, res) => {
 haRouter.post('/app-time', requireSession, requireCsrf, async (req, res) => {
   const next = parseAppTimeSettings(req.body)
   if (!next || (next.enabled && !next.apps.length)) { res.status(400).json({ error: 'invalid_value' }); return }
+  // (the days the page loaded: a day the parent did not touch keeps what Home Assistant may have set meanwhile)
+  const base = parseAppTimeSettings({ enabled: false, apps: [], limitsMinutes: (req.body as { baseLimits?: unknown })?.baseLimits })?.limitsMinutes
   try {
-    const previous = appTimeSettings()
+    // (a section that cannot be read any more is overwritten by the page instead of blocking it for good)
+    const stored = () => { try { return appTimeSettings() } catch { return defaultAppTimeSettings() } }
+    const previous = stored()
     const known = new Set((await appTimeDisplayExtensions()).map((a) => a.id))
     if (next.apps.some((id) => !known.has(id) && !previous.apps.includes(id))) { res.status(400).json({ error: 'unknown_app' }); return }
-    await updateMupiboxConfig((cfg) => { cfg.appTimeLimit = next })
-    if (previous.enabled !== next.enabled || JSON.stringify(previous.apps) !== JSON.stringify(next.apps)) reloadDisplay()
-    res.json({ settings: next, state: await appTimeActivity.state(), apps: await appTimeDisplayExtensions() })
+    let saved = next
+    await updateMupiboxConfig((cfg) => {
+      const current = (cfg.appTimeLimit === undefined ? null : parseAppTimeSettings(cfg.appTimeLimit)) ?? defaultAppTimeSettings()
+      const limitsMinutes = { ...next.limitsMinutes }
+      if (base) for (const day of Object.keys(limitsMinutes) as (keyof typeof limitsMinutes)[]) if (limitsMinutes[day] === base[day]) limitsMinutes[day] = current.limitsMinutes[day]
+      saved = { ...next, limitsMinutes }
+      // (nothing changed: the config is not written - a save is a write to the SD card with its copies)
+      if (cfg.appTimeLimit !== undefined && JSON.stringify(parseAppTimeSettings(cfg.appTimeLimit)) === JSON.stringify(saved)) return false
+      cfg.appTimeLimit = saved
+    })
+    if (previous.enabled !== saved.enabled || JSON.stringify(previous.apps) !== JSON.stringify(saved.apps)) reloadDisplay()
+    res.json({ settings: saved, state: await appTimeActivity.state(), apps: await appTimeDisplayExtensions() })
   } catch {
     res.status(503).json({ error: 'temporarily_unavailable' })
   }

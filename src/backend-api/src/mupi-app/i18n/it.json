@@ -4865,5 +4865,21 @@
  "Fasse eine Quelle am Griff an und schiebe sie an eine andere Stelle. Was weiter oben steht, wird zuerst gefragt. „Eigene Quelle“ ist die Quelle, die du darunter einträgst; sind ihre Felder leer, wird sie übersprungen.": "Afferra una fonte dalla maniglia e spostala in un altro punto. Ciò che sta più in alto viene interrogato per primo. «Fonte personale» è la fonte che inserisci qui sotto; se i suoi campi sono vuoti, viene saltata.",
  "Eine eigene Quelle; sind alle Felder leer, zählt sie nicht. In der Adresse stehen {artist}, {album} oder {title} für das, was das Handy meldet. Der Pfad zum Bild ist der Weg zur Bildadresse in der JSON-Antwort, z. B. results.0.image. Bilder werden nur vom angegebenen Server geladen. Mehr steht in der Anleitung zu den Cover-Quellen im Handbuch.": "Una fonte personale; se tutti i campi sono vuoti, non conta. Nell’indirizzo, {artist}, {album} o {title} stanno per ciò che indica il telefono. Il percorso dell’immagine è la via verso l’indirizzo dell’immagine nella risposta JSON, ad es. results.0.image. Le immagini vengono caricate solo dal server indicato. Altro nella guida alle fonti delle copertine nel manuale.",
  "Woher die Box das Cover nimmt, wenn das Handy keins mitschickt. Die Quellen werden der Reihe nach gefragt, die erste mit Treffer gewinnt. Wie eine Quelle aufgebaut ist und wie man sie ausprobiert, steht in der": "Da dove la box prende la copertina quando il telefono non ne invia. Le fonti vengono interrogate una dopo l’altra; vince la prima che trova qualcosa. Come è fatta una fonte e come provarla è spiegato nella",
- "Anleitung zu den Cover-Quellen": "Guida alle fonti delle copertine"
+ "Anleitung zu den Cover-Quellen": "Guida alle fonti delle copertine",
+ "{}: {} min · {}: {} · {}: {} min": "{}: {} min · {}: {} · {}: {} min",
+ "+30 min": "+30 min",
+ "App-Spielzeit": "Tempo di gioco delle app",
+ "App-Spielzeit verlängern und zurücksetzen": "Estendere e azzerare il tempo di gioco delle app",
+ "App-Spielzeitlimits ändern": "Modificare i limiti di tempo di gioco delle app",
+ "Bibliothek neu einlesen": "Rileggere la libreria",
+ "Bitte gültige Minuten und mindestens eine App auswählen": "Inserisci minuti validi e scegli almeno un’app",
+ "Bonuszeit": "Tempo bonus",
+ "Boxweites, eigenes Tageslimit für ausgewählte Vollbild-Erweiterungen. Hörzeit und Bildzeit bleiben getrennt. 0 Minuten bedeutet unbegrenzt.": "Un limite giornaliero proprio per le estensioni a schermo intero scelte, per tutto il box. Il tempo di ascolto e quello delle immagini restano separati. 0 minuti significa illimitato.",
+ "Eigenes App-Tageslimit": "Limite giornaliero proprio per le app",
+ "Heute verbraucht": "Usato oggi",
+ "Keine Erweiterungen mit Display installiert.": "Nessuna estensione con pagina sul display installata.",
+ "Nur ausgewählte Vollbild-Apps werden gezählt. Nicht-Spiele wie Uhr oder NFC bitte nicht auswählen.": "Vengono contate solo le app a schermo intero scelte. Non scegliere app che non sono giochi, come l’orologio o l’NFC.",
+ "Status nicht verfügbar": "Stato non disponibile",
+ "Tageslimit in Minuten": "Limite giornaliero in minuti",
+ "Verbleibend": "Rimanente"
 }

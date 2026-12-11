@@ -12,7 +12,7 @@ Under **Settings › Services › Home Assistant** switch on **Allow Home Assist
 ## Pairing
 
 1. In Home Assistant add the **MuPiBox** integration. The box shows up by itself; otherwise enter the address the app shows.
-2. Home Assistant asks for the box's **key**. In the app tap **Copy key** under **Pair** and paste it into Home Assistant. The additional rights can be chosen there too (**messages and announcements**, **restart and switch off**).
+2. Home Assistant asks for the box's **key**. In the app tap **Copy key** under **Pair** and paste it into Home Assistant. The additional rights can be chosen there too (**messages and announcements**, **restart and switch off**, **extend and reset app play time**, **change app play time limits**, **switch users**, **read the library again**, **restart the display**). A right the box does not have (restarting the display on a box without a display, say) is left out, the others hold.
 3. In the app tap **Allow pairing (60 s)**, then **Submit** in Home Assistant.
 4. If Home Assistant chose more than showing and controlling, the display asks first: **Allow all** or **Only show and control**.
 5. The display shows a **six-digit code** and the rights Home Assistant gets. Enter the code in Home Assistant.
@@ -30,7 +30,9 @@ The code is shown only on the box's display, so whoever enters it has the box in
 - **Restart and switch off** (right "restart and switch off"): the box restarts or shuts down, as with the button in the app.
 - **Power-off timer** (right "restart and switch off"): Home Assistant sets the box's [sleep timer](../spielzeit/schlaftimer.md), replaces it or stops it (0 minutes), up to 720 minutes. It is the same timer as in the app and in Telegram: whoever sets it where, all see the same time left. Home Assistant sees the time left and the end with the right to show alone as well. From version 5.0.12 of the box, with the integration from the version that knows the timer.
 
-- **Several users**: with [several users](../bedienung/mehrere-benutzer.md) on, the box reports which child is listening, and Home Assistant can switch, without a PIN like the app. The integration shows this once it knows this part of the interface.
+- **Several users**: with [several users](../bedienung/mehrere-benutzer.md) on, the box reports which child is listening. With the right "switch users" Home Assistant can switch, without a PIN like the app. From 5.1.6 the right "control" alone is no longer enough for this.
+- **App play time**: Home Assistant shows today's [app play time](../spielzeit/app-spielzeit.md) (used, left, daily limit, bonus time, whether the limit is on and whether the time is used up). With the right "extend and reset app play time" there are the buttons +15 min, +30 min and reset, with "change app play time limits" the minutes per weekday. Switching it on and off and choosing the apps are done in the app only. The box counts the time, Home Assistant only shows its state.
+- **Read the library again** and **restart the display** (a right each): Home Assistant has the box read the folders of the SD card again or restart what the display shows. Neither works while a pairing is open.
 
 During a quiet time the box shows no messages and speaks no announcements.
 
@@ -43,5 +45,6 @@ Under **Paired** the app lists every Home Assistant with its rights. **Remove** 
 - The volume from Home Assistant keeps to the box's maximum, with headphones to the limit for headphones.
 - Listening time and quiet times apply to Home Assistant too. If playback is blocked, Home Assistant cannot start anything either.
 - If the box's IP address or name changes, the pairing stays: the box's key does not change with it.
-- A pairing from before without the right "restart and switch off" does not get it afterwards. For Home Assistant to set the timer, remove the pairing and pair again with this right.
+- A pairing from before does not get new rights afterwards. For Home Assistant to set the timer or give bonus time, for example, choose the rights again under **Configure**.
+- The bonus time buttons do not belong on a dashboard the child uses: whoever sees the dashboard can press them.
 - For developers: the interface is described in the [shared API contract](https://github.com/splitti/MuPiBox-homeassistant/blob/main/docs/classic-api-contract.md).

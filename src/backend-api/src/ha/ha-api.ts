@@ -978,12 +978,16 @@ export function buildApp(deps: HaDeps): Express {
     const requested = Array.isArray(body.requested_scopes) ? body.requested_scopes : ['read', 'control']
     if (!requested.every((s) => typeof s === 'string' && (SCOPES as string[]).includes(s))) return fail(res, 400, 'invalid_value', 'Unknown scope')
     const granted = BASIC.filter((s) => requested.includes(s))
-    const extra = EXTRA.filter((s) => requested.includes(s))
-    if (requested.includes('parental_control') && !deps.appTime) return fail(res, 400, 'invalid_value', 'App time is not supported by this firmware')
-    if (requested.includes('library_refresh') && !deps.refreshLibrary) return fail(res,400,'invalid_value','Library refresh unavailable')
-    if (requested.includes('ui_restart') && (!deps.restartUI || (deps.getMupiboxConfig()?.mupibox as {headless?:unknown}|undefined)?.headless===true)) return fail(res,400,'invalid_value','Display restart unavailable')
-    if (requested.includes('parental_settings') && (!deps.appTime || !deps.appTimeLimits || !deps.setAppTimeLimit)) return fail(res, 400, 'invalid_value', 'App time settings unavailable')
-    if (requested.includes('user_profile_control') && !deps.appTime) return fail(res, 400, 'invalid_value', 'Parent profile selection unavailable')
+    // (an optional right this box cannot give - no app time, a box without display - is left out instead of refusing the
+    // whole pairing: the client is told the rights it really got, as the contract wants)
+    const headless = (deps.getMupiboxConfig()?.mupibox as { headless?: unknown } | undefined)?.headless === true
+    const unavailable = new Set<Scope>([
+      ...(deps.appTime ? [] : (['parental_control', 'user_profile_control'] as Scope[])),
+      ...(deps.appTime && deps.appTimeLimits && deps.setAppTimeLimit ? [] : (['parental_settings'] as Scope[])),
+      ...(deps.refreshLibrary ? [] : (['library_refresh'] as Scope[])),
+      ...(deps.restartUI && !headless ? [] : (['ui_restart'] as Scope[])),
+    ])
+    const extra = EXTRA.filter((s) => requested.includes(s) && !unavailable.has(s))
     if (!granted.length) return fail(res, 400, 'invalid_value', 'None of the requested scopes can be granted')
     if (pendingAlive()) return fail(res, 409, 'pairing_in_progress', 'Another pairing is waiting for its code')
     if (windowUntil <= Date.now()) return fail(res, 403, 'pairing_not_enabled', 'Open the pairing in the MuPiBox app first (Settings › Home Assistant)')

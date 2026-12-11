@@ -4865,5 +4865,21 @@
  "Fasse eine Quelle am Griff an und schiebe sie an eine andere Stelle. Was weiter oben steht, wird zuerst gefragt. „Eigene Quelle“ ist die Quelle, die du darunter einträgst; sind ihre Felder leer, wird sie übersprungen.": "Pak een bron bij de greep vast en schuif hem naar een andere plek. Wat hoger staat, wordt eerst gevraagd. “Eigen bron” is de bron die je hieronder invoert; als de velden leeg zijn, wordt hij overgeslagen.",
  "Eine eigene Quelle; sind alle Felder leer, zählt sie nicht. In der Adresse stehen {artist}, {album} oder {title} für das, was das Handy meldet. Der Pfad zum Bild ist der Weg zur Bildadresse in der JSON-Antwort, z. B. results.0.image. Bilder werden nur vom angegebenen Server geladen. Mehr steht in der Anleitung zu den Cover-Quellen im Handbuch.": "Eén eigen bron; als alle velden leeg zijn, telt hij niet. In het adres staan {artist}, {album} of {title} voor wat de telefoon meldt. Het pad naar de afbeelding is de weg naar het adres van de afbeelding in het JSON-antwoord, bijv. results.0.image. Afbeeldingen worden alleen van de opgegeven server geladen. Meer in de handleiding voor de coverbronnen in het handboek.",
  "Woher die Box das Cover nimmt, wenn das Handy keins mitschickt. Die Quellen werden der Reihe nach gefragt, die erste mit Treffer gewinnt. Wie eine Quelle aufgebaut ist und wie man sie ausprobiert, steht in der": "Waar de box de cover vandaan haalt als de telefoon er geen meestuurt. De bronnen worden na elkaar gevraagd; de eerste met een treffer wint. Hoe een bron is opgebouwd en hoe je hem uitprobeert, staat in de",
- "Anleitung zu den Cover-Quellen": "Handleiding voor de coverbronnen"
+ "Anleitung zu den Cover-Quellen": "Handleiding voor de coverbronnen",
+ "{}: {} min · {}: {} · {}: {} min": "{}: {} min · {}: {} · {}: {} min",
+ "+30 min": "+30 min",
+ "App-Spielzeit": "App-speeltijd",
+ "App-Spielzeit verlängern und zurücksetzen": "App-speeltijd verlengen en resetten",
+ "App-Spielzeitlimits ändern": "Limieten voor app-speeltijd wijzigen",
+ "Bibliothek neu einlesen": "Bibliotheek opnieuw inlezen",
+ "Bitte gültige Minuten und mindestens eine App auswählen": "Vul geldige minuten in en kies minstens één app",
+ "Bonuszeit": "Bonustijd",
+ "Boxweites, eigenes Tageslimit für ausgewählte Vollbild-Erweiterungen. Hörzeit und Bildzeit bleiben getrennt. 0 Minuten bedeutet unbegrenzt.": "Een eigen daglimiet voor gekozen schermvullende extensies, voor de hele box. Luistertijd en beeldtijd blijven apart. 0 minuten betekent onbeperkt.",
+ "Eigenes App-Tageslimit": "Eigen daglimiet voor apps",
+ "Heute verbraucht": "Vandaag gebruikt",
+ "Keine Erweiterungen mit Display installiert.": "Geen extensies met een schermpagina geïnstalleerd.",
+ "Nur ausgewählte Vollbild-Apps werden gezählt. Nicht-Spiele wie Uhr oder NFC bitte nicht auswählen.": "Alleen de gekozen schermvullende apps worden geteld. Kies geen apps die geen spel zijn, zoals de klok of NFC.",
+ "Status nicht verfügbar": "Status niet beschikbaar",
+ "Tageslimit in Minuten": "Daglimiet in minuten",
+ "Verbleibend": "Over"
 }

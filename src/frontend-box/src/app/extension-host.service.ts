@@ -212,8 +212,14 @@ export class ExtensionHostService {
   }
 
   private async beginOverlay(id: string, page: OverlayPage, attempt: number): Promise<void> {
-    const admission = await this.appTimeActivity('open', id)
-    const session = admission?.allowed ? admission.session : undefined
+    let admission = await this.appTimeActivity('open', id)
+    // (no answer - the server restarts, a Pi 3 busy with a scan: once more; still none, the page opens and asks again while
+    // it is open, so that the clock, NFC and every app without a limit do not hang on the server, and a limited one is
+    // counted - or closed - as soon as the server answers)
+    if (!admission && attempt === this.overlayAttempt) admission = await this.appTimeActivity('open', id)
+    const unanswered = !admission
+    if (unanswered) admission = { allowed: true }
+    let session = admission?.allowed ? admission.session : undefined
     if (attempt !== this.overlayAttempt) {
       if (session) void this.appTimeActivity('close', id, session)
       return
@@ -264,16 +270,33 @@ export class ExtensionHostService {
       stop()
       root.remove()
     }
-    if (session) {
+    if (session || unanswered) {
+      let missed = 0
       const tick = async () => {
         if (stopped) return
-        const result = await this.appTimeActivity('tick', id, session)
+        // (opened without an answer: ask for the admission until one comes - an app without a limit then runs on alone)
+        const result = session ? await this.appTimeActivity('tick', id, session) : await this.appTimeActivity('open', id)
         if (stopped) return
+        if (!session && result?.allowed) {
+          if (!result.session) return
+          session = result.session
+        }
+        // (one request without an answer is no end - the server ends a session itself after 8 s without one)
+        if (!result && missed++ < 1) {
+          timer = setTimeout(tick, 2000)
+          return
+        }
         if (!result?.allowed || result.session !== session) {
+          // (still unanswered: nothing is known against the app, it stays open and is asked again)
+          if (!result && !session) {
+            timer = setTimeout(tick, 2000)
+            return
+          }
           stop()
           showBlocked(result?.reason)
           return
         }
+        missed = 0
         timer = setTimeout(tick, 2000)
       }
       document.addEventListener('visibilitychange', visibility)

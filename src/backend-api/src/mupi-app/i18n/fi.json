@@ -4865,5 +4865,21 @@
  "Fasse eine Quelle am Griff an und schiebe sie an eine andere Stelle. Was weiter oben steht, wird zuerst gefragt. „Eigene Quelle“ ist die Quelle, die du darunter einträgst; sind ihre Felder leer, wird sie übersprungen.": "Tartu lähteeseen kahvasta ja siirrä se toiseen kohtaan. Ylempänä oleva kysytään ensin. ”Oma lähde” on alle täyttämäsi lähde; jos sen kentät ovat tyhjiä, se ohitetaan.",
  "Eine eigene Quelle; sind alle Felder leer, zählt sie nicht. In der Adresse stehen {artist}, {album} oder {title} für das, was das Handy meldet. Der Pfad zum Bild ist der Weg zur Bildadresse in der JSON-Antwort, z. B. results.0.image. Bilder werden nur vom angegebenen Server geladen. Mehr steht in der Anleitung zu den Cover-Quellen im Handbuch.": "Yksi oma lähde; jos kaikki kentät ovat tyhjiä, sitä ei lasketa. Osoitteessa {artist}, {album} tai {title} tarkoittaa sitä, mitä puhelin ilmoittaa. Kuvan polku on tie kuvan osoitteeseen JSON-vastauksessa, esim. results.0.image. Kuvat ladataan vain annetulta palvelimelta. Lisää käsikirjan kansilähteiden oppaassa.",
  "Woher die Box das Cover nimmt, wenn das Handy keins mitschickt. Die Quellen werden der Reihe nach gefragt, die erste mit Treffer gewinnt. Wie eine Quelle aufgebaut ist und wie man sie ausprobiert, steht in der": "Mistä laatikko hakee kansikuvan, kun puhelin ei lähetä sitä. Lähteiltä kysytään yksi kerrallaan; ensimmäinen osuma voittaa. Lähteen rakenne ja sen kokeilu on kuvattu",
- "Anleitung zu den Cover-Quellen": "Kansilähteiden oppaassa"
+ "Anleitung zu den Cover-Quellen": "Kansilähteiden oppaassa",
+ "{}: {} min · {}: {} · {}: {} min": "{}: {} min · {}: {} · {}: {} min",
+ "+30 min": "+30 min",
+ "App-Spielzeit": "Sovellusten peliaika",
+ "App-Spielzeit verlängern und zurücksetzen": "Sovellusten peliajan pidentäminen ja nollaus",
+ "App-Spielzeitlimits ändern": "Sovellusten peliajan rajojen muuttaminen",
+ "Bibliothek neu einlesen": "Kirjaston lukeminen uudelleen",
+ "Bitte gültige Minuten und mindestens eine App auswählen": "Anna kelvolliset minuutit ja valitse vähintään yksi sovellus",
+ "Bonuszeit": "Lisäaika",
+ "Boxweites, eigenes Tageslimit für ausgewählte Vollbild-Erweiterungen. Hörzeit und Bildzeit bleiben getrennt. 0 Minuten bedeutet unbegrenzt.": "Oma päivärajoitus valituille koko näytön laajennuksille, koko laitteelle. Kuunteluaika ja kuva-aika pysyvät erillään. 0 minuuttia tarkoittaa rajatonta.",
+ "Eigenes App-Tageslimit": "Sovellusten oma päiväraja",
+ "Heute verbraucht": "Käytetty tänään",
+ "Keine Erweiterungen mit Display installiert.": "Näyttösivullisia laajennuksia ei ole asennettu.",
+ "Nur ausgewählte Vollbild-Apps werden gezählt. Nicht-Spiele wie Uhr oder NFC bitte nicht auswählen.": "Vain valitut koko näytön sovellukset lasketaan. Älä valitse sovelluksia, jotka eivät ole pelejä, kuten kelloa tai NFC:tä.",
+ "Status nicht verfügbar": "Tila ei saatavilla",
+ "Tageslimit in Minuten": "Päiväraja minuutteina",
+ "Verbleibend": "Jäljellä"
 }

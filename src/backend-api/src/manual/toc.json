@@ -214,6 +214,14 @@
         }
       },
       {
+        "id": "app-spielzeit",
+        "title": {
+          "de": "App-Spielzeit",
+          "en": "App play time",
+          "sv": "Speltid i appar"
+        }
+      },
+      {
         "id": "ruhezeiten",
         "title": {
           "de": "Ruhezeiten",

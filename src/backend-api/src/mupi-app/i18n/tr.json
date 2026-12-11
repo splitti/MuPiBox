@@ -4865,5 +4865,21 @@
  "Fasse eine Quelle am Griff an und schiebe sie an eine andere Stelle. Was weiter oben steht, wird zuerst gefragt. „Eigene Quelle“ ist die Quelle, die du darunter einträgst; sind ihre Felder leer, wird sie übersprungen.": "Bir kaynağı tutamağından tut ve başka bir yere taşı. Daha üstte olana önce sorulur. “Kendi kaynak”, aşağıya girdiğin kaynaktır; alanları boşsa atlanır.",
  "Eine eigene Quelle; sind alle Felder leer, zählt sie nicht. In der Adresse stehen {artist}, {album} oder {title} für das, was das Handy meldet. Der Pfad zum Bild ist der Weg zur Bildadresse in der JSON-Antwort, z. B. results.0.image. Bilder werden nur vom angegebenen Server geladen. Mehr steht in der Anleitung zu den Cover-Quellen im Handbuch.": "Bir kendi kaynak; tüm alanlar boşsa sayılmaz. Adreste {artist}, {album} veya {title}, telefonun bildirdiği şeyi temsil eder. Resmin yolu, JSON yanıtındaki resim adresine giden yoldur, örn. results.0.image. Resimler yalnızca belirtilen sunucudan yüklenir. Daha fazlası kılavuzdaki kapak kaynakları rehberinde.",
  "Woher die Box das Cover nimmt, wenn das Handy keins mitschickt. Die Quellen werden der Reihe nach gefragt, die erste mit Treffer gewinnt. Wie eine Quelle aufgebaut ist und wie man sie ausprobiert, steht in der": "Telefon kapak göndermediğinde kutunun kapağı nereden aldığı. Kaynaklara sırayla sorulur; sonuç bulan ilk kaynak kazanır. Bir kaynağın nasıl kurulduğu ve nasıl denendiği şurada anlatılır:",
- "Anleitung zu den Cover-Quellen": "Kapak kaynakları kılavuzu"
+ "Anleitung zu den Cover-Quellen": "Kapak kaynakları kılavuzu",
+ "{}: {} min · {}: {} · {}: {} min": "{}: {} min · {}: {} · {}: {} min",
+ "+30 min": "+30 min",
+ "App-Spielzeit": "Uygulama oyun süresi",
+ "App-Spielzeit verlängern und zurücksetzen": "Uygulama oyun süresini uzatma ve sıfırlama",
+ "App-Spielzeitlimits ändern": "Uygulama oyun süresi sınırlarını değiştirme",
+ "Bibliothek neu einlesen": "Kitaplığı yeniden okuma",
+ "Bitte gültige Minuten und mindestens eine App auswählen": "Geçerli dakika girin ve en az bir uygulama seçin",
+ "Bonuszeit": "Ek süre",
+ "Boxweites, eigenes Tageslimit für ausgewählte Vollbild-Erweiterungen. Hörzeit und Bildzeit bleiben getrennt. 0 Minuten bedeutet unbegrenzt.": "Seçilen tam ekran uzantılar için kutunun tamamında geçerli ayrı bir günlük sınır. Dinleme süresi ve resim süresi ayrı kalır. 0 dakika sınırsız demektir.",
+ "Eigenes App-Tageslimit": "Uygulamalar için ayrı günlük sınır",
+ "Heute verbraucht": "Bugün kullanılan",
+ "Keine Erweiterungen mit Display installiert.": "Ekran sayfası olan uzantı yüklü değil.",
+ "Nur ausgewählte Vollbild-Apps werden gezählt. Nicht-Spiele wie Uhr oder NFC bitte nicht auswählen.": "Yalnızca seçilen tam ekran uygulamalar sayılır. Saat veya NFC gibi oyun olmayan uygulamaları seçmeyin.",
+ "Status nicht verfügbar": "Durum kullanılamıyor",
+ "Tageslimit in Minuten": "Dakika cinsinden günlük sınır",
+ "Verbleibend": "Kalan"
 }

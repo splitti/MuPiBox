@@ -4998,5 +4998,21 @@
  "iTunes, Deezer, Spotify und Open Library sind gerade nicht erreichbar.": "iTunes, Deezer, Spotify and Open Library cannot be reached at the moment.",
  "Hat der Name der CD kein Cover mitgebracht (CD-Text), sucht die Box es unter dem Albumnamen bei den Büchern von Open Library – gedacht für Hörbücher. Ohne Anmeldung.": "If the names of the CD came without a cover (CD-Text), the box looks for one under the album name among the books of Open Library – meant for audiobooks. No sign-in.",
  "Bild hierher ziehen oder antippen": "Drag a picture here or tap",
- "Die Box liest zuerst immer den CD-Text von der CD (Albumname und Titel, ohne Internet; manche CDs tragen ihn selbst). Hat die CD welche, fragt die Box keinen Dienst nach den Namen; nur ein fehlendes Cover wird noch gesucht. Ist die Suche im Internet an, fragt sie zusätzlich die Dienste unten.": "The box always reads the CD-Text from the disc first (album name and titles, no internet; some discs carry it themselves). If the disc has one, the box asks no service for the names; only a missing cover is still looked for. If the internet search is on, it also asks the services below."
+ "Die Box liest zuerst immer den CD-Text von der CD (Albumname und Titel, ohne Internet; manche CDs tragen ihn selbst). Hat die CD welche, fragt die Box keinen Dienst nach den Namen; nur ein fehlendes Cover wird noch gesucht. Ist die Suche im Internet an, fragt sie zusätzlich die Dienste unten.": "The box always reads the CD-Text from the disc first (album name and titles, no internet; some discs carry it themselves). If the disc has one, the box asks no service for the names; only a missing cover is still looked for. If the internet search is on, it also asks the services below.",
+ "{}: {} min · {}: {} · {}: {} min": "{}: {} min · {}: {} · {}: {} min",
+ "+30 min": "+30 min",
+ "App-Spielzeit": "App play time",
+ "App-Spielzeit verlängern und zurücksetzen": "Extend and reset app play time",
+ "App-Spielzeitlimits ändern": "Change app play time limits",
+ "Bibliothek neu einlesen": "Read the library again",
+ "Bitte gültige Minuten und mindestens eine App auswählen": "Please enter valid minutes and choose at least one app",
+ "Bonuszeit": "Bonus time",
+ "Boxweites, eigenes Tageslimit für ausgewählte Vollbild-Erweiterungen. Hörzeit und Bildzeit bleiben getrennt. 0 Minuten bedeutet unbegrenzt.": "A daily limit of its own for chosen full-screen extensions, for the whole box. Listening time and picture time stay separate. 0 minutes means unlimited.",
+ "Eigenes App-Tageslimit": "Own daily limit for apps",
+ "Heute verbraucht": "Used today",
+ "Keine Erweiterungen mit Display installiert.": "No extensions with a display page installed.",
+ "Nur ausgewählte Vollbild-Apps werden gezählt. Nicht-Spiele wie Uhr oder NFC bitte nicht auswählen.": "Only the chosen full-screen apps are counted. Please do not choose apps that are not games, such as the clock or NFC.",
+ "Status nicht verfügbar": "Status not available",
+ "Tageslimit in Minuten": "Daily limit in minutes",
+ "Verbleibend": "Left"
 }

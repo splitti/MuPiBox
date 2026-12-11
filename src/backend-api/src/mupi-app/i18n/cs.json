@@ -4865,5 +4865,21 @@
  "Fasse eine Quelle am Griff an und schiebe sie an eine andere Stelle. Was weiter oben steht, wird zuerst gefragt. „Eigene Quelle“ ist die Quelle, die du darunter einträgst; sind ihre Felder leer, wird sie übersprungen.": "Uchop zdroj za držadlo a přesuň ho na jiné místo. Co je výš, se ptá jako první. „Vlastní zdroj“ je zdroj, který zadáš níže; jsou-li jeho pole prázdná, přeskočí se.",
  "Eine eigene Quelle; sind alle Felder leer, zählt sie nicht. In der Adresse stehen {artist}, {album} oder {title} für das, was das Handy meldet. Der Pfad zum Bild ist der Weg zur Bildadresse in der JSON-Antwort, z. B. results.0.image. Bilder werden nur vom angegebenen Server geladen. Mehr steht in der Anleitung zu den Cover-Quellen im Handbuch.": "Jeden vlastní zdroj; jsou-li všechna pole prázdná, nepočítá se. V adrese {artist}, {album} nebo {title} znamenají to, co telefon hlásí. Cesta k obrázku je cesta k adrese obrázku v odpovědi JSON, např. results.0.image. Obrázky se načítají jen ze zadaného serveru. Více v průvodci zdroji obalů v příručce.",
  "Woher die Box das Cover nimmt, wenn das Handy keins mitschickt. Die Quellen werden der Reihe nach gefragt, die erste mit Treffer gewinnt. Wie eine Quelle aufgebaut ist und wie man sie ausprobiert, steht in der": "Odkud box bere obal, když ho telefon neposílá. Zdroje se ptají jeden po druhém; vyhrává první, který něco najde. Jak je zdroj postaven a jak ho vyzkoušet, je popsáno v",
- "Anleitung zu den Cover-Quellen": "Průvodci zdroji obalů"
+ "Anleitung zu den Cover-Quellen": "Průvodci zdroji obalů",
+ "{}: {} min · {}: {} · {}: {} min": "{}: {} min · {}: {} · {}: {} min",
+ "+30 min": "+30 min",
+ "App-Spielzeit": "Čas her v aplikacích",
+ "App-Spielzeit verlängern und zurücksetzen": "Prodloužit a vynulovat čas her v aplikacích",
+ "App-Spielzeitlimits ändern": "Měnit limity času her v aplikacích",
+ "Bibliothek neu einlesen": "Znovu načíst knihovnu",
+ "Bitte gültige Minuten und mindestens eine App auswählen": "Zadej platné minuty a vyber aspoň jednu aplikaci",
+ "Bonuszeit": "Bonusový čas",
+ "Boxweites, eigenes Tageslimit für ausgewählte Vollbild-Erweiterungen. Hörzeit und Bildzeit bleiben getrennt. 0 Minuten bedeutet unbegrenzt.": "Vlastní denní limit pro vybraná rozšíření na celou obrazovku, pro celý box. Čas poslechu a čas obrázků zůstávají zvlášť. 0 minut znamená bez omezení.",
+ "Eigenes App-Tageslimit": "Vlastní denní limit pro aplikace",
+ "Heute verbraucht": "Dnes spotřebováno",
+ "Keine Erweiterungen mit Display installiert.": "Není nainstalováno žádné rozšíření se stránkou na displeji.",
+ "Nur ausgewählte Vollbild-Apps werden gezählt. Nicht-Spiele wie Uhr oder NFC bitte nicht auswählen.": "Počítají se jen vybrané aplikace na celou obrazovku. Nevybírej aplikace, které nejsou hry, jako hodiny nebo NFC.",
+ "Status nicht verfügbar": "Stav není k dispozici",
+ "Tageslimit in Minuten": "Denní limit v minutách",
+ "Verbleibend": "Zbývá"
 }

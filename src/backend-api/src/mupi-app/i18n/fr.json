@@ -4865,5 +4865,21 @@
  "Fasse eine Quelle am Griff an und schiebe sie an eine andere Stelle. Was weiter oben steht, wird zuerst gefragt. „Eigene Quelle“ ist die Quelle, die du darunter einträgst; sind ihre Felder leer, wird sie übersprungen.": "Saisis une source par sa poignée et déplace-la à un autre endroit. Ce qui est plus haut est interrogé en premier. « Source personnelle » est la source que tu saisis ci-dessous ; si ses champs sont vides, elle est ignorée.",
  "Eine eigene Quelle; sind alle Felder leer, zählt sie nicht. In der Adresse stehen {artist}, {album} oder {title} für das, was das Handy meldet. Der Pfad zum Bild ist der Weg zur Bildadresse in der JSON-Antwort, z. B. results.0.image. Bilder werden nur vom angegebenen Server geladen. Mehr steht in der Anleitung zu den Cover-Quellen im Handbuch.": "Une source personnelle ; si tous les champs sont vides, elle ne compte pas. Dans l’adresse, {artist}, {album} ou {title} représentent ce que le téléphone indique. Le chemin de l’image est le chemin vers l’adresse de l’image dans la réponse JSON, p. ex. results.0.image. Les images ne sont chargées que depuis le serveur indiqué. Plus dans le guide des sources de pochettes du manuel.",
  "Woher die Box das Cover nimmt, wenn das Handy keins mitschickt. Die Quellen werden der Reihe nach gefragt, die erste mit Treffer gewinnt. Wie eine Quelle aufgebaut ist und wie man sie ausprobiert, steht in der": "D’où la box prend la pochette quand le téléphone n’en envoie pas. Les sources sont interrogées l’une après l’autre ; la première qui trouve l’emporte. La structure d’une source et la façon de l’essayer sont décrites dans le",
- "Anleitung zu den Cover-Quellen": "Guide des sources de pochettes"
+ "Anleitung zu den Cover-Quellen": "Guide des sources de pochettes",
+ "{}: {} min · {}: {} · {}: {} min": "{}: {} min · {}: {} · {}: {} min",
+ "+30 min": "+30 min",
+ "App-Spielzeit": "Temps de jeu des applis",
+ "App-Spielzeit verlängern und zurücksetzen": "Prolonger et réinitialiser le temps de jeu des applis",
+ "App-Spielzeitlimits ändern": "Modifier les limites de temps de jeu des applis",
+ "Bibliothek neu einlesen": "Relire la bibliothèque",
+ "Bitte gültige Minuten und mindestens eine App auswählen": "Indique des minutes valides et choisis au moins une appli",
+ "Bonuszeit": "Temps bonus",
+ "Boxweites, eigenes Tageslimit für ausgewählte Vollbild-Erweiterungen. Hörzeit und Bildzeit bleiben getrennt. 0 Minuten bedeutet unbegrenzt.": "Une limite quotidienne propre aux extensions plein écran choisies, pour toute la box. Le temps d’écoute et le temps d’images restent séparés. 0 minute signifie illimité.",
+ "Eigenes App-Tageslimit": "Limite quotidienne propre aux applis",
+ "Heute verbraucht": "Utilisé aujourd’hui",
+ "Keine Erweiterungen mit Display installiert.": "Aucune extension avec page d’écran installée.",
+ "Nur ausgewählte Vollbild-Apps werden gezählt. Nicht-Spiele wie Uhr oder NFC bitte nicht auswählen.": "Seules les applis plein écran choisies sont comptées. Ne choisis pas les applis qui ne sont pas des jeux, comme l’horloge ou le NFC.",
+ "Status nicht verfügbar": "État indisponible",
+ "Tageslimit in Minuten": "Limite quotidienne en minutes",
+ "Verbleibend": "Restant"
 }

@@ -2229,7 +2229,7 @@ function mountAppTime(root) {
     if (inputs.some((e) => e.value === '' || !e.checkValidity()) || (enabled && !apps.length)) { toast('Bitte gültige Minuten und mindestens eine App auswählen', 'info'); return }
     const limitsMinutes = Object.fromEntries(inputs.map((e) => [e.dataset.appTimeDay, Number(e.value)]))
     save.disabled = true
-    const r = await api(`${API}/app-time`, { method: 'POST', body: { enabled, apps, limitsMinutes } })
+    const r = await api(`${API}/app-time`, { method: 'POST', body: { enabled, apps, limitsMinutes, baseLimits: caps.appTime?.settings?.limitsMinutes } })
     save.disabled = false
     toast(r.ok ? 'Gespeichert' : errorText(r), r.ok ? 'ok' : 'info')
     if (r.ok) { caps.appTime = r.body; drawAppTimeStatus() }
@@ -13554,7 +13554,8 @@ function haTop() {
     <div class="field"><label>Schlüssel der Box</label><p class="mono-block ha-key" id="ha-key" translate="no">${esc(d.fingerprint ?? '')}</p><div class="btns"><button class="btn" id="ha-copy">Schlüssel kopieren</button></div><small>Home Assistant fragt beim Koppeln nach diesem Schlüssel. Er beweist, dass Home Assistant mit dieser Box spricht – nie einen Schlüssel aus einer anderen Quelle einfügen.</small></div>
     <div class="btns"><button class="btn primary" id="ha-pair" ${left ? 'disabled' : ''}>${left ? `<span id="ha-left">Offen … noch ${left} s</span>` : 'Koppeln erlauben (60 s)'}</button>${left ? '<button class="btn" id="ha-pair-stop">Beenden</button>' : ''}</div></section>`
   const clients = d.clients ?? []
-  const scopeText = (list) => (list ?? []).map((x) => (x === 'read' ? 'Anzeigen' : x === 'control' ? 'Steuern' : x === 'notify' ? 'Nachrichten und Ansagen' : x === 'power' ? 'Neu starten & Ausschalten' : x)).join(' · ')
+  const SCOPE_NAMES = { read: 'Anzeigen', control: 'Steuern', notify: 'Nachrichten und Ansagen', power: 'Neu starten & Ausschalten', parental_control: 'App-Spielzeit verlängern und zurücksetzen', parental_settings: 'App-Spielzeitlimits ändern', user_profile_control: 'Benutzer wechseln', library_refresh: 'Bibliothek neu einlesen', ui_restart: 'Display neu starten' }
+  const scopeText = (list) => (list ?? []).map((x) => SCOPE_NAMES[x] ?? x).join(' · ')
   const paired = `<section class="card" data-col="1"><h2>Gekoppelt</h2>${
     clients.length
       ? `<div class="rows">${clients

@@ -4865,5 +4865,21 @@
  "Fasse eine Quelle am Griff an und schiebe sie an eine andere Stelle. Was weiter oben steht, wird zuerst gefragt. „Eigene Quelle“ ist die Quelle, die du darunter einträgst; sind ihre Felder leer, wird sie übersprungen.": "Πιάσε μια πηγή από τη λαβή και μετακίνησέ την σε άλλη θέση. Ό,τι είναι πιο πάνω ρωτιέται πρώτο. Η «Δική σας πηγή» είναι η πηγή που εισάγεις παρακάτω· αν τα πεδία της είναι κενά, παραλείπεται.",
  "Eine eigene Quelle; sind alle Felder leer, zählt sie nicht. In der Adresse stehen {artist}, {album} oder {title} für das, was das Handy meldet. Der Pfad zum Bild ist der Weg zur Bildadresse in der JSON-Antwort, z. B. results.0.image. Bilder werden nur vom angegebenen Server geladen. Mehr steht in der Anleitung zu den Cover-Quellen im Handbuch.": "Μία δική σας πηγή· αν όλα τα πεδία είναι κενά, δεν μετράει. Στη διεύθυνση, τα {artist}, {album} ή {title} σημαίνουν ό,τι αναφέρει το κινητό. Η διαδρομή προς την εικόνα είναι ο δρόμος προς τη διεύθυνση της εικόνας στην απάντηση JSON, π.χ. results.0.image. Οι εικόνες φορτώνονται μόνο από τον αναφερόμενο διακομιστή. Περισσότερα στον οδηγό για τις πηγές εξωφύλλων στο εγχειρίδιο.",
  "Woher die Box das Cover nimmt, wenn das Handy keins mitschickt. Die Quellen werden der Reihe nach gefragt, die erste mit Treffer gewinnt. Wie eine Quelle aufgebaut ist und wie man sie ausprobiert, steht in der": "Από πού παίρνει το box το εξώφυλλο όταν το κινητό δεν στέλνει. Οι πηγές ρωτιούνται η μία μετά την άλλη· κερδίζει η πρώτη που θα βρει κάτι. Πώς είναι δομημένη μια πηγή και πώς δοκιμάζεται περιγράφεται στον",
- "Anleitung zu den Cover-Quellen": "Οδηγό για τις πηγές εξωφύλλων"
+ "Anleitung zu den Cover-Quellen": "Οδηγό για τις πηγές εξωφύλλων",
+ "{}: {} min · {}: {} · {}: {} min": "{}: {} min · {}: {} · {}: {} min",
+ "+30 min": "+30 min",
+ "App-Spielzeit": "Χρόνος παιχνιδιού εφαρμογών",
+ "App-Spielzeit verlängern und zurücksetzen": "Παράταση και μηδενισμός χρόνου παιχνιδιού εφαρμογών",
+ "App-Spielzeitlimits ändern": "Αλλαγή ορίων χρόνου παιχνιδιού εφαρμογών",
+ "Bibliothek neu einlesen": "Επανανάγνωση βιβλιοθήκης",
+ "Bitte gültige Minuten und mindestens eine App auswählen": "Δώσε έγκυρα λεπτά και διάλεξε τουλάχιστον μία εφαρμογή",
+ "Bonuszeit": "Επιπλέον χρόνος",
+ "Boxweites, eigenes Tageslimit für ausgewählte Vollbild-Erweiterungen. Hörzeit und Bildzeit bleiben getrennt. 0 Minuten bedeutet unbegrenzt.": "Δικό του ημερήσιο όριο για επιλεγμένες επεκτάσεις πλήρους οθόνης, για όλο το κουτί. Ο χρόνος ακρόασης και ο χρόνος εικόνων μένουν χωριστά. 0 λεπτά σημαίνει απεριόριστα.",
+ "Eigenes App-Tageslimit": "Δικό τους ημερήσιο όριο για εφαρμογές",
+ "Heute verbraucht": "Χρησιμοποιήθηκε σήμερα",
+ "Keine Erweiterungen mit Display installiert.": "Δεν υπάρχουν εγκατεστημένες επεκτάσεις με σελίδα οθόνης.",
+ "Nur ausgewählte Vollbild-Apps werden gezählt. Nicht-Spiele wie Uhr oder NFC bitte nicht auswählen.": "Μετρούν μόνο οι επιλεγμένες εφαρμογές πλήρους οθόνης. Μην επιλέγεις εφαρμογές που δεν είναι παιχνίδια, όπως το ρολόι ή το NFC.",
+ "Status nicht verfügbar": "Η κατάσταση δεν είναι διαθέσιμη",
+ "Tageslimit in Minuten": "Ημερήσιο όριο σε λεπτά",
+ "Verbleibend": "Απομένει"
 }

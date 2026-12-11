@@ -4865,5 +4865,21 @@
  "Fasse eine Quelle am Griff an und schiebe sie an eine andere Stelle. Was weiter oben steht, wird zuerst gefragt. „Eigene Quelle“ ist die Quelle, die du darunter einträgst; sind ihre Felder leer, wird sie übersprungen.": "Ta tag i en källa i handtaget och flytta den till en annan plats. Det som står högre upp frågas först. ”Egen källa” är källan du anger nedanför; är dess fält tomma hoppas den över.",
  "Eine eigene Quelle; sind alle Felder leer, zählt sie nicht. In der Adresse stehen {artist}, {album} oder {title} für das, was das Handy meldet. Der Pfad zum Bild ist der Weg zur Bildadresse in der JSON-Antwort, z. B. results.0.image. Bilder werden nur vom angegebenen Server geladen. Mehr steht in der Anleitung zu den Cover-Quellen im Handbuch.": "En egen källa; är alla fält tomma räknas den inte. I adressen står {artist}, {album} eller {title} för det telefonen anger. Sökvägen till bilden är vägen till bildens adress i JSON-svaret, t.ex. results.0.image. Bilder hämtas bara från den angivna servern. Mer i guiden till omslagskällorna i handboken.",
  "Woher die Box das Cover nimmt, wenn das Handy keins mitschickt. Die Quellen werden der Reihe nach gefragt, die erste mit Treffer gewinnt. Wie eine Quelle aufgebaut ist und wie man sie ausprobiert, steht in der": "Varifrån boxen hämtar omslaget när telefonen inte skickar något. Källorna frågas i tur och ordning, den första med träff vinner. Hur en källa är uppbyggd och hur man provar den står i",
- "Anleitung zu den Cover-Quellen": "Guiden till omslagskällorna"
+ "Anleitung zu den Cover-Quellen": "Guiden till omslagskällorna",
+ "{}: {} min · {}: {} · {}: {} min": "{}: {} min · {}: {} · {}: {} min",
+ "+30 min": "+30 min",
+ "App-Spielzeit": "Speltid i appar",
+ "App-Spielzeit verlängern und zurücksetzen": "Förlänga och nollställa speltid i appar",
+ "App-Spielzeitlimits ändern": "Ändra gränser för speltid i appar",
+ "Bibliothek neu einlesen": "Läsa in biblioteket på nytt",
+ "Bitte gültige Minuten und mindestens eine App auswählen": "Ange giltiga minuter och välj minst en app",
+ "Bonuszeit": "Bonustid",
+ "Boxweites, eigenes Tageslimit für ausgewählte Vollbild-Erweiterungen. Hörzeit und Bildzeit bleiben getrennt. 0 Minuten bedeutet unbegrenzt.": "En egen daglig gräns för valda helskärmstillägg, för hela boxen. Lyssningstid och bildtid hålls isär. 0 minuter betyder obegränsat.",
+ "Eigenes App-Tageslimit": "Egen daglig gräns för appar",
+ "Heute verbraucht": "Använt i dag",
+ "Keine Erweiterungen mit Display installiert.": "Inga tillägg med skärmsida installerade.",
+ "Nur ausgewählte Vollbild-Apps werden gezählt. Nicht-Spiele wie Uhr oder NFC bitte nicht auswählen.": "Bara de valda helskärmsapparna räknas. Välj inte appar som inte är spel, som klockan eller NFC.",
+ "Status nicht verfügbar": "Status inte tillgänglig",
+ "Tageslimit in Minuten": "Daglig gräns i minuter",
+ "Verbleibend": "Kvar"
 }

@@ -4865,5 +4865,21 @@
  "Fasse eine Quelle am Griff an und schiebe sie an eine andere Stelle. Was weiter oben steht, wird zuerst gefragt. „Eigene Quelle“ ist die Quelle, die du darunter einträgst; sind ihre Felder leer, wird sie übersprungen.": "Возьми источник за ручку и перетащи его на другое место. То, что выше, опрашивается первым. «Собственный источник» — это источник, который ты вводишь ниже; если его поля пусты, он пропускается.",
  "Eine eigene Quelle; sind alle Felder leer, zählt sie nicht. In der Adresse stehen {artist}, {album} oder {title} für das, was das Handy meldet. Der Pfad zum Bild ist der Weg zur Bildadresse in der JSON-Antwort, z. B. results.0.image. Bilder werden nur vom angegebenen Server geladen. Mehr steht in der Anleitung zu den Cover-Quellen im Handbuch.": "Один собственный источник; если все поля пусты, он не считается. В адресе {artist}, {album} или {title} означают то, что сообщает телефон. Путь к изображению — это путь к адресу изображения в ответе JSON, напр. results.0.image. Изображения загружаются только с указанного сервера. Подробнее в руководстве по источникам обложек в справочнике.",
  "Woher die Box das Cover nimmt, wenn das Handy keins mitschickt. Die Quellen werden der Reihe nach gefragt, die erste mit Treffer gewinnt. Wie eine Quelle aufgebaut ist und wie man sie ausprobiert, steht in der": "Откуда бокс берёт обложку, когда телефон её не присылает. Источники опрашиваются по очереди; побеждает первый, где что-то нашлось. Как устроен источник и как его проверить, описано в",
- "Anleitung zu den Cover-Quellen": "Руководстве по источникам обложек"
+ "Anleitung zu den Cover-Quellen": "Руководстве по источникам обложек",
+ "{}: {} min · {}: {} · {}: {} min": "{}: {} min · {}: {} · {}: {} min",
+ "+30 min": "+30 min",
+ "App-Spielzeit": "Игровое время приложений",
+ "App-Spielzeit verlängern und zurücksetzen": "Продлевать и сбрасывать игровое время приложений",
+ "App-Spielzeitlimits ändern": "Менять лимиты игрового времени приложений",
+ "Bibliothek neu einlesen": "Перечитать библиотеку",
+ "Bitte gültige Minuten und mindestens eine App auswählen": "Укажите корректные минуты и выберите хотя бы одно приложение",
+ "Bonuszeit": "Дополнительное время",
+ "Boxweites, eigenes Tageslimit für ausgewählte Vollbild-Erweiterungen. Hörzeit und Bildzeit bleiben getrennt. 0 Minuten bedeutet unbegrenzt.": "Собственный дневной лимит для выбранных полноэкранных расширений, на весь бокс. Время прослушивания и время фото считаются отдельно. 0 минут — без ограничений.",
+ "Eigenes App-Tageslimit": "Собственный дневной лимит для приложений",
+ "Heute verbraucht": "Использовано сегодня",
+ "Keine Erweiterungen mit Display installiert.": "Нет установленных расширений со страницей на экране.",
+ "Nur ausgewählte Vollbild-Apps werden gezählt. Nicht-Spiele wie Uhr oder NFC bitte nicht auswählen.": "Считаются только выбранные полноэкранные приложения. Не выбирайте приложения, которые не являются играми, например часы или NFC.",
+ "Status nicht verfügbar": "Состояние недоступно",
+ "Tageslimit in Minuten": "Дневной лимит в минутах",
+ "Verbleibend": "Осталось"
 }
