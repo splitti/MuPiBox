@@ -6824,7 +6824,7 @@ async function addLink(page) {
 
 /* Vom Gerät hochladen */
 
-const UP_AUDIO = /\.(mp3|flac|wav|wma|ogg|m4a)$/i
+const UP_AUDIO = /\.(mp3|flac|wav|wma|ogg|opus|m4a)$/i
 const UP_IMAGE = /\.(jpe?g|jfif|png|webp)$/i
 // items: {file, top, sub} - top is the chosen folder's name ('' for single files), sub the path below it
 const up = { cat: 'audiobook', artist: '', album: '', items: [], cover: null, skipped: 0, free: null, reserve: 0, running: false, xhr: null, cancelled: false, artists: [], albums: [] }
@@ -6848,7 +6848,7 @@ function uploadTop() {
       <p class="help" id="u-where" style="margin:0"></p></section>`,
     `<section class="card"><h2>Dateien</h2>
       <div class="btns"><button class="btn" id="u-files">${icon('music', 18)}Titel wählen</button><button class="btn" id="u-folder">${icon('folder', 18)}Ordner wählen</button><button class="btn" id="u-coverbtn">${icon('image', 18)}Cover wählen</button></div>
-      <input type="file" id="u-in-files" multiple accept="audio/*,.mp3,.flac,.wav,.wma,.ogg,.m4a,image/*" hidden>
+      <input type="file" id="u-in-files" multiple accept="audio/*,.mp3,.flac,.wav,.wma,.ogg,.opus,.m4a,image/*" hidden>
       <input type="file" id="u-in-folder" webkitdirectory multiple hidden>
       <input type="file" id="u-in-cover" accept="image/*,.jpg,.jpeg,.jfif,.png,.webp" hidden>
       <div class="drop" id="u-drop">Oder Dateien und Ordner hierher ziehen.</div>

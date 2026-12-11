@@ -15,6 +15,7 @@
 </ul>
 <ul id='ulnews' class='ulnews'>
 <li id='linews' class='linews'>MuPiHAT: the warning sound while the battery is low can be chosen on the Volume page (card "Ausschalten"): every minute as before, every 5 minutes, only once (again after the next charge) or off. The box still switches itself off safely when the battery is empty.</li>
+<li id='linews' class='linews'>Opus files (.opus) are played like MP3, FLAC and the others: they show in the local library, in the NAS and in uploads, and their cover is read from the file (Opus and Ogg Vorbis, as it was for MP3 and FLAC).</li>
 </ul>
 <b>Podcasts</b>
 </ul>
