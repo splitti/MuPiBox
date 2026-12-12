@@ -87,11 +87,39 @@ export function activate(api) {
     content.append(root)
     let dead = false
 
+    // The shelf looks like the library of the box: round covers with the ring and the shadow of the theme, the title in a pill below.
+    // The values are read from a tile of the library behind this page (the theme's own), with the pink look as the fallback.
+    function themeLook() {
+      const look = {}
+      const ring = document.querySelector('.circle-card')
+      if (ring) {
+        const c = getComputedStyle(ring)
+        look['--ih-ring-w'] = c.borderTopWidth
+        look['--ih-ring-c'] = c.borderTopColor
+        look['--ih-ring-sh'] = c.boxShadow
+        const pill = ring.closest('swiper-slide')?.querySelector('.title-row ion-card')
+        if (pill) {
+          const p = getComputedStyle(pill)
+          look['--ih-pill-bg'] = p.backgroundColor
+          look['--ih-pill-sh'] = p.boxShadow
+          look['--ih-pill-br'] = p.borderRadius
+        }
+        const title = ring.closest('swiper-slide')?.querySelector('.title-row ion-card-title')
+        if (title) {
+          const f = getComputedStyle(title)
+          look['--ih-pill-c'] = f.color
+          look['--ih-pill-font'] = f.fontFamily
+          look['--ih-pill-fs'] = f.fontSize
+        }
+      }
+      return look
+    }
+
     async function load() {
-      scroll.replaceChildren(el('h1', 'ih-head', t.heading), el('div', 'ih-note', t.loading))
+      scroll.replaceChildren(el('div', 'ih-note', t.loading))
       const answer = await api.fetchApi('/plays')
       if (dead) return
-      scroll.replaceChildren(el('h1', 'ih-head', t.heading))
+      scroll.replaceChildren()
       if (!answer?.ok) {
         scroll.append(el('div', 'ih-note', t.noConnection))
         const again = el('button', 'ih-pill', t.retry)
@@ -103,19 +131,42 @@ export function activate(api) {
         scroll.append(row)
         return
       }
-      const grid = el('div', 'ih-grid')
+      for (const [key, value] of Object.entries(themeLook())) root.style.setProperty(key, value)
+      // (the covers take the height that is there, at most as big as in the library)
+      root.style.setProperty('--ih-d', `${Math.max(120, Math.min(236, (content.clientHeight || 420) - 150))}px`)
+      const shelf = el('div', 'ih-shelf')
       for (const play of answer.plays) {
-        const card = el('button', 'ih-card')
-        card.type = 'button'
-        card.setAttribute('aria-label', play.title)
-        if (play.cover ?? play.titleImage) card.style.backgroundImage = `url("${coverSrc(play)}")`
-        if (play.badge) card.append(el('span', 'ih-badge', play.badge))
-        if (play.language && play.language !== 'Deutsch') card.append(el('span', 'ih-lang', play.language))
-        card.append(el('b', '', play.title))
-        card.onclick = () => ctx.go('detail', { play })
-        grid.append(card)
+        const tile = el('button', 'ih-tile')
+        tile.type = 'button'
+        tile.setAttribute('aria-label', play.title)
+        const ring = el('span', 'ih-ring')
+        if (play.cover ?? play.titleImage) {
+          const picture = el('img')
+          picture.src = coverSrc(play)
+          picture.alt = ''
+          ring.append(picture)
+        }
+        const pill = el('span', 'ih-titlepill')
+        pill.append(el('span', '', play.title))
+        tile.append(ring, pill)
+        tile.onclick = () => ctx.go('detail', { play })
+        shelf.append(tile)
       }
-      scroll.append(grid, el('p', 'ih-credit', t.credit))
+      // (a thin bar under the shelf shows where it is, when there is more than the screen holds)
+      const track = el('div', 'ih-track')
+      const thumb = el('div', 'ih-thumb')
+      track.append(thumb)
+      const syncTrack = () => {
+        const more = shelf.scrollWidth > shelf.clientWidth + 2
+        track.style.visibility = more ? 'visible' : 'hidden'
+        if (!more) return
+        const share = shelf.clientWidth / shelf.scrollWidth
+        thumb.style.width = `${share * 100}%`
+        thumb.style.marginLeft = `${(shelf.scrollLeft / shelf.scrollWidth) * 100}%`
+      }
+      shelf.addEventListener('scroll', syncTrack, { passive: true })
+      scroll.append(shelf, track)
+      setTimeout(syncTrack, 0)
     }
     load()
     return () => {
