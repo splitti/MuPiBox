@@ -41,9 +41,9 @@ export const CSS = `
 .ih-bells{position:absolute;left:68px;top:58px;z-index:2;display:flex;align-items:center;gap:6px;opacity:.9;font-weight:700}
 .ih-bells.ring{animation:ih-ring .9s ease}
 @keyframes ih-ring{0%,100%{transform:rotate(0)}20%{transform:rotate(-18deg)}40%{transform:rotate(16deg)}60%{transform:rotate(-10deg)}80%{transform:rotate(6deg)}}
-.ih-stage{position:absolute;left:5%;right:5%;top:19%;bottom:20%;display:flex;flex-direction:column;justify-content:center;gap:clamp(8px,2vh,16px);overflow-y:auto}
-.ih-q,.ih-c{position:relative;width:88%;padding:clamp(12px,2.8vh,20px) clamp(18px,3vw,30px);border-radius:999px;text-align:center;font-size:clamp(14px,3vh,19px);line-height:1.25;animation:ih-in .45s ease both}
-.ih-q{align-self:center;width:100%;background:#000;color:#fff;box-shadow:0 4px 18px rgba(0,0,0,.45)}
+.ih-stage{position:absolute;left:5%;right:5%;top:20%;bottom:84px;display:flex;flex-direction:column;justify-content:flex-end;gap:clamp(6px,1.5vh,12px);overflow-y:auto}
+.ih-q,.ih-c{position:relative;width:fit-content;max-width:88%;padding:clamp(9px,2vh,14px) clamp(20px,2.6vw,32px);border-radius:999px;text-align:center;font-size:clamp(16px,3.9vh,24px);line-height:1.25;animation:ih-in .45s ease both}
+.ih-q{align-self:center;background:#000;color:#fff;box-shadow:0 4px 18px rgba(0,0,0,.45)}
 .ih-c{border:0;background:#def5ec;color:#0a0a0c;font-weight:500;display:block}
 .ih-c:active{background:#c4e8da}
 .ih-c.l{align-self:flex-start}
