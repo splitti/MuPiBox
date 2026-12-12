@@ -255,7 +255,7 @@ test('a picture is placed so the scene\'s focus point is in the middle, as far a
 const mkdtemp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'mpx-ih-'))
 
 /** A box with a fake content server; `calls` lists what was asked for. */
-function setup({ down = false, media = null, changed = () => {}, volume = 10, cap = 100, deaf = false } = {}) {
+function setup({ down = false, media = null, changed = () => {}, volume = 10, cap = 100, deaf = false, settings = { pauseMusic: false } } = {}) {
   let boxVolume = volume
   const dataDir = mkdtemp()
   const routes = {}
@@ -284,7 +284,7 @@ function setup({ down = false, media = null, changed = () => {}, volume = 10, ca
   const host = {
     dataDir,
     log: { warn() {}, info() {} },
-    settings: () => ({ pauseMusic: false }),
+    settings: () => settings,
     deps: { fetch: fetchFake, addresses: () => ['192.168.1.2'], sleep: async () => {} },
     ...(media ? { paths: { media }, libraryChanged: changed } : {}),
     route: (method, sub, handler) => {
@@ -443,6 +443,19 @@ test('each play becomes an album folder with its cover; only its own folders are
   const other = setup({ media: own })
   assert.deepEqual((await other.call('/sync')).body.albums, {})
   assert.deepEqual(fs.readdirSync(path.join(own, 'audiobook', path.basename(folder))), ['mine.mp3'])
+})
+
+test('placement tab: no albums in the library, the ones made before go; placement library: the tab is left to the albums', async () => {
+  const media = mkdtemp()
+  const first = setup({ media })
+  const made = Object.keys((await first.call('/sync')).body.albums)
+  assert.equal(made.length, 1)
+  assert.ok(fs.existsSync(path.join(media, made[0])))
+  const tabbed = setup({ media, settings: { pauseMusic: false, placement: 'tab' } })
+  const answer = await tabbed.call('/sync')
+  assert.deepEqual(answer.body.albums, {})
+  assert.equal(fs.existsSync(path.join(media, made[0])), false, 'the folder of this extension is removed')
+  assert.equal((await tabbed.call('/state')).body.placement, 'tab')
 })
 
 // ---- the volume of the box (the keys of the player page) ---------------------------------------------------------------------------

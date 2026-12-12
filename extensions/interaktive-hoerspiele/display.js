@@ -321,7 +321,8 @@ export function activate(api) {
       lang = state.lang
       t = textsFor(lang)
     }
-    tab(state?.available === true)
+    // (placement "library": the plays are albums of the library, no tab of their own)
+    tab(state?.available === true && state?.placement !== 'library')
   }
   tab(false)
   refresh()

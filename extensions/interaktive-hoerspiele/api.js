@@ -253,8 +253,10 @@ exports.activate = (host) => {
   async function syncAlbums() {
     const media = host.paths?.media
     if (!media) return
-    const plays = await getPlays()
-    if (plays.length === 0) return
+    // (placement "tab": no albums in the library - the ones this extension made are taken away below)
+    const wanted = (await settings()).placement !== 'tab'
+    const plays = wanted ? await getPlays() : []
+    if (wanted && plays.length === 0) return
     const root = path.join(media, CATEGORY)
     const next = {}
     const nextThumbs = {}
@@ -306,6 +308,14 @@ exports.activate = (host) => {
   setTimeout(syncSafely, 15 * 1000).unref?.()
   setInterval(syncSafely, PLAYS_FRESH_MS).unref?.()
 
+  // (a change of the setting is taken up within seconds: the albums come or go without a restart)
+  let lastPlacement
+  setInterval(async () => {
+    const now = (await settings()).placement
+    if (lastPlacement !== undefined && now !== lastPlacement) await syncSafely()
+    lastPlacement = now
+  }, 10 * 1000).unref?.()
+
   // (the box itself may ask for the albums to be made now, e.g. after a change of the list)
   host.route('get', '/sync', async (req, res) => {
     if (!fromBox(req)) return res.status(403).json({ ok: false, error: 'box_only' })
@@ -313,10 +323,10 @@ exports.activate = (host) => {
     res.json({ ok: true, albums })
   })
 
-  host.route('get', '/state', (req, res) => {
+  host.route('get', '/state', async (req, res) => {
     // (the language of the box's display: the page itself always says "en", so the texts follow the box's setting)
     const config = host.config?.() ?? {}
-    res.json({ available: fromBox(req), origin: logic.ORIGIN, albums, lang: config.displayLanguage ?? config.mupibox?.ttsLanguage ?? null })
+    res.json({ available: fromBox(req), origin: logic.ORIGIN, albums, placement: (await settings()).placement ?? null, lang: config.displayLanguage ?? config.mupibox?.ttsLanguage ?? null })
   })
 
   host.route('get', '/plays', async (req, res) => {

@@ -1,7 +1,7 @@
 {
   "id": "interaktive-hoerspiele",
   "name": "Interaktive Hörspiele",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "description": "Interaktive Hörspiele zum Mitentscheiden (die Hörspiel-Abenteuer der ARD) als eigener Reiter auf dem Display, in der Aufmachung der ARD-Seite: Zurück-Pfeil und „Stelle speichern“, um später genau dort weiterzumachen. Die Geschichten werden beim Spielen von abenteuer.ard.de geladen und auf der Box zwischengespeichert.",
   "hostApi": 17,
   "resources": {},
@@ -10,12 +10,22 @@
   "icon": "icon.svg",
   "settings": {
     "pauseMusic": { "type": "boolean", "default": true },
-    "subtitles": { "type": "boolean", "default": false }
+    "subtitles": { "type": "boolean", "default": false },
+    "placement": { "type": "string", "default": "tab", "options": ["tab", "library"] }
   },
   "ui": {
     "title": "Interaktive Hörspiele",
-    "help": "Ein Reiter „Interaktive Hörspiele“ neben den Kategorien zeigt die Geschichten. Wer eine öffnet, hört zu und entscheidet per Tipp, wie es weitergeht. Der Pfeil oben links geht eine Seite zurück; „Stelle speichern“ oben rechts merkt sich die Stelle, und auf der Seite der Geschichte macht „Fortsetzen“ dort weiter. Die Hörspiele gehören der ARD: Die Box lädt sie beim ersten Hören von abenteuer.ard.de und behält sie danach, „Für offline laden“ holt eine ganze Geschichte auf einmal (mehrere hundert MB bis über 1 GB). Der Reiter erscheint nur auf dem Display der Box.",
+    "help": "Die Geschichten erscheinen als Reiter „Interaktive Hörspiele“ neben den Kategorien oder als Alben in den Hörbüchern, je nach Einstellung. Wer eine öffnet, hört zu und entscheidet per Tipp, wie es weitergeht. Der Pfeil oben links geht eine Seite zurück; „Stelle speichern“ oben rechts merkt sich die Stelle, und auf der Seite der Geschichte macht „Fortsetzen“ dort weiter. Die Hörspiele gehören der ARD: Die Box lädt sie beim ersten Hören von abenteuer.ard.de und behält sie danach, „Für offline laden“ holt eine ganze Geschichte auf einmal (mehrere hundert MB bis über 1 GB). Reiter und Alben erscheinen nur auf dem Display der Box.",
     "items": [
+      {
+        "key": "placement",
+        "label": "Wo die Hörspiele erscheinen",
+        "help": "Entweder als eigener Reiter neben den Kategorien oder als Alben in der Kategorie „Hörbücher“ (mit dem Cover als Kachel, ein Tipp öffnet die Seite des Hörspiels). Beim Wechsel zur Reiter-Ansicht entfernt die Box die Album-Ordner wieder, die sie angelegt hat; Ordner, die Sie selbst angelegt haben, bleiben unberührt.",
+        "choices": [
+          { "value": "tab", "label": "Eigener Reiter" },
+          { "value": "library", "label": "In der Kategorie Hörbücher" }
+        ]
+      },
       { "key": "pauseMusic", "label": "Musik anhalten, wenn ein Hörspiel startet" },
       { "key": "subtitles", "label": "Untertitel von Anfang an zeigen" }
     ]
