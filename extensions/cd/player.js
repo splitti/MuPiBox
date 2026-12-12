@@ -1,7 +1,7 @@
 // The CD drive, player side. An audio CD in the USB drive plays like a local album of a folder that does not exist
 // (`_audio_cd_`): the display's player page, the track list, next / previous, a tap on a track, shuffle and repeat work as for any
 // album, because the player asks this extension where the folder is a provider's (host.albums). Besides: the drive is watched
-// (cd-drive.js), what the internet knows of the disc is looked up (cd-lookup.js: Discogs, then MusicBrainz), the disc stops
+// (cd-drive.js), what the internet knows of the disc is looked up (cd-lookup.js: Discogs, then MusicBrainz; first the disc's own CD-TEXT), the disc stops
 // spinning when it is stopped, and the tray opens from the display's eject button.
 
 const fs = require('node:fs')
@@ -34,9 +34,11 @@ exports.activate = (host) => {
     info = null
     // (at once, not later: the picture of this disc may be written right below)
     fs.rmSync(COVER_FILE, { force: true })
-    if (!state.present || (host.settings.get('cdLookup', true) === false && !force) || !Array.isArray(state.lbas)) return
+    if (!state.present || !Array.isArray(state.lbas)) return
+    // (what the disc carries itself - CD-TEXT - needs no internet; "search the internet" being off keeps only that)
+    const online = host.settings.get('cdLookup', true) !== false || force
     const first = state.first ?? 1
-    const disc = { first, last: first + state.tracks - 1, lbas: state.lbas, barcode: state.mcn }
+    const disc = { first, last: first + state.tracks - 1, lbas: state.lbas, barcode: state.mcn, cdtext: state.cdtext }
     const key = musicBrainzDiscId(disc.first, disc.last, disc.lbas).replace(/[^A-Za-z0-9._-]/g, '_')
     const done = (found) => {
       if (run !== lookupRun) return false // (another disc came in meanwhile)
@@ -72,6 +74,13 @@ exports.activate = (host) => {
     if (Date.now() - (misses.get(key) ?? 0) < MISS_MS) return
     const found = await lookupDisc(disc, {
       token: String(host.settings.get('discogsToken', '')).trim(),
+      googleKey: String(host.settings.get('googleBooksKey', '')).trim(),
+      sources: {
+        discogs: online,
+        musicbrainz: online && host.settings.get('lookupMusicBrainz', true) !== false,
+        openlibrary: online && host.settings.get('lookupOpenLibrary', true) !== false,
+        googlebooks: online && host.settings.get('lookupGoogleBooks', true) !== false,
+      },
       log: (message) => host.log.debug(`lookup - ${message}`),
     })
     if (!found) {
@@ -114,13 +123,13 @@ exports.activate = (host) => {
   // what the display needs: the disc and what is known of it (the table of contents stays here)
   host.route('get', '/state', (_req, res) => {
     const { present, tracks, id, starts } = watcher.state
-    res.json({ present, tracks, id, drive: watcher.drive, ...(starts ? { starts } : {}), ...(info ? { artist: info.artist, album: info.album, source: info.source, cover: !!info.hasCover } : {}), ...(ripping() ? { ripping: true } : {}) })
+    res.json({ present, tracks, id, drive: watcher.drive, driveState: watcher.driveState, disc: watcher.disc, ...(starts ? { starts } : {}), ...(info ? { artist: info.artist, album: info.album, source: info.source, cover: !!info.hasCover } : {}), ...(ripping() ? { ripping: true } : {}) })
   })
 
   // For the ripper (api.js): the disc with its table of contents and everything the internet told about it.
   host.route('get', '/info', (_req, res) => {
-    const { present, tracks, id, first, lbas, mcn } = watcher.state
-    res.json({ present, tracks, id, first, lbas, mcn, drive: watcher.drive, ripping: ripping(), info })
+    const { present, tracks, id, first, lbas, mcn, extra } = watcher.state
+    res.json({ present, tracks, id, first, lbas, mcn, extra: !!extra, drive: watcher.drive, driveState: watcher.driveState, disc: watcher.disc, ripping: ripping(), info })
   })
 
   // The ripper takes the disc (on=1: what plays from it stops first - mpv has to let go of the drive) and keeps it (asked again every few

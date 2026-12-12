@@ -457,6 +457,14 @@ test('the two actions of the OLED display are routes of that extension: the addr
   assert.equal(source.ACTION_LABELS.screen, 'OLED-Anzeige wechseln (Voll / Mix / Kompakt)')
 })
 
+test('the phone action is the pairing route of the phone-stream extension', async () => {
+  const { calls, fetchFn } = fakeBox({ meta: {} })
+  const actions = createActions({ playerUrl: P, apiUrl: A, log: quiet, fetchFn })
+  assert.equal(await actions.do('phone'), true)
+  assert.deepEqual(calls, [`POST ${A}/api/ext/phone/pairbox`])
+  assert.equal(source.ACTION_LABELS.phone, '(Handy-Stream) Handy koppeln')
+})
+
 test('play/pause and shuffle go by what the player says; nothing playing means play', async () => {
   const paused = fakeBox({ meta: { currentPlayer: 'spotify', pause: true, shuffle: true } })
   const actions = createActions({ playerUrl: P, apiUrl: A, log: quiet, fetchFn: paused.fetchFn })

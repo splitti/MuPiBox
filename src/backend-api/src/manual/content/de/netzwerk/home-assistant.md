@@ -12,7 +12,7 @@ Unter **Einstellungen › Dienste › Home Assistant** schaltest du **Home Assis
 ## Koppeln
 
 1. In Home Assistant die Integration **MuPiBox** hinzufügen. Die Box erscheint von selbst; sonst die Adresse eingeben, die die App anzeigt.
-2. Home Assistant fragt nach dem **Schlüssel** der Box. In der App unter **Koppeln** auf **Schlüssel kopieren** tippen und ihn in Home Assistant einfügen. Dort lassen sich auch die zusätzlichen Rechte wählen (**Nachrichten und Ansagen**, **Neustart und Ausschalten**).
+2. Home Assistant fragt nach dem **Schlüssel** der Box. In der App unter **Koppeln** auf **Schlüssel kopieren** tippen und ihn in Home Assistant einfügen. Dort lassen sich auch die zusätzlichen Rechte wählen (**Nachrichten und Ansagen**, **Neustart und Ausschalten**, **App-Spielzeit verlängern und zurücksetzen**, **App-Spielzeitlimits ändern**, **Benutzer wechseln**, **Bibliothek neu einlesen**, **Display neu starten**). Ein Recht, das die Box nicht hat (etwa Display neu starten bei einer Box ohne Display), lässt sie weg, die übrigen gelten.
 3. In der App auf **Koppeln erlauben (60 s)** tippen, dann in Home Assistant auf **Weiter**.
 4. Hat Home Assistant mehr als anzeigen und steuern gewählt, fragt das Display zuerst: **Alles erlauben** oder **Nur anzeigen und steuern**.
 5. Das Display zeigt einen **sechsstelligen Code** und die Rechte, die Home Assistant bekommt. Den Code in Home Assistant eingeben.
@@ -30,7 +30,9 @@ Der Code steht nur auf dem Display der Box. Wer ihn eingibt, hat die Box also vo
 - **Neustart und Ausschalten** (Recht „Neustart und Ausschalten“): Die Box startet neu oder fährt herunter, wie mit dem Knopf in der App.
 - **Ausschalt-Timer** (Recht „Neustart und Ausschalten“): Home Assistant stellt den [Schlaftimer](../spielzeit/schlaftimer.md) der Box, ersetzt ihn oder stoppt ihn (0 Minuten), bis 720 Minuten. Es ist derselbe Timer wie in der App und bei Telegram: Wer ihn wo stellt, alle sehen dieselbe Restzeit. Die Restzeit und das Ende sieht Home Assistant auch nur mit dem Recht zum Anzeigen. Ab Version 5.0.12 der Box, mit der Integration ab der Version, die den Timer kennt.
 
-- **Mehrere Benutzer**: Sind [mehrere Benutzer](../bedienung/mehrere-benutzer.md) an, meldet die Box, welches Kind gerade hört, und Home Assistant kann wechseln, ohne PIN wie die App. Anzeigen kann das die Integration, sobald sie diesen Teil der Schnittstelle kennt.
+- **Mehrere Benutzer**: Sind [mehrere Benutzer](../bedienung/mehrere-benutzer.md) an, meldet die Box, welches Kind gerade hört. Mit dem Recht „Benutzer wechseln“ kann Home Assistant wechseln, ohne PIN wie die App. Das Recht „Steuern“ allein reicht dafür ab 5.1.6 nicht mehr.
+- **App-Spielzeit**: Home Assistant zeigt die [App-Spielzeit](../spielzeit/app-spielzeit.md) von heute (verbraucht, übrig, Tageslimit, Bonuszeit, ob das Limit an und ob die Zeit aufgebraucht ist). Mit dem Recht „App-Spielzeit verlängern und zurücksetzen“ gibt es die Knöpfe +15 min, +30 min und Zurücksetzen, mit „App-Spielzeitlimits ändern“ die Minuten je Wochentag. Ein- und ausschalten und die Auswahl der Apps gehen nur in der App. Die Box zählt die Zeit, Home Assistant zeigt nur ihren Stand.
+- **Bibliothek neu einlesen** und **Display neu starten** (je ein eigenes Recht): Home Assistant lässt die Box die Ordner der SD-Karte neu einlesen oder die Anzeige am Display neu starten. Während einer Kopplung geht beides nicht.
 
 Während einer Ruhezeit zeigt die Box keine Nachrichten und spricht keine Ansagen.
 
@@ -43,5 +45,6 @@ Die App listet unter **Gekoppelt** jedes Home Assistant mit seinen Rechten. **En
 - Die Lautstärke aus Home Assistant hält sich an das Maximum der Box, bei Kopfhörern an die Grenze für Kopfhörer.
 - Die Spielzeit und die Ruhezeiten gelten auch für Home Assistant. Ist die Wiedergabe gesperrt, startet auch Home Assistant nichts.
 - Ändern sich die IP-Adresse oder der Name der Box, bleibt die Kopplung bestehen: Der Schlüssel der Box ändert sich dabei nicht.
-- Eine Kopplung von früher ohne das Recht „Neustart und Ausschalten“ bekommt es nicht nachträglich. Soll Home Assistant den Timer stellen, entferne die Kopplung und koppele neu mit diesem Recht.
+- Eine Kopplung von früher bekommt neue Rechte nicht nachträglich. Soll Home Assistant zum Beispiel den Timer stellen oder Bonuszeit geben, wähle die Rechte unter **Konfigurieren** neu.
+- Die Knöpfe für Bonuszeit gehören nicht auf ein Dashboard, das das Kind bedient: Wer das Dashboard sieht, kann sie drücken.
 - Für Entwickler: Die Schnittstelle ist im [gemeinsamen API-Vertrag](https://github.com/splitti/MuPiBox-homeassistant/blob/main/docs/classic-api-contract.md) beschrieben.

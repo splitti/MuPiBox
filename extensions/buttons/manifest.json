@@ -1,7 +1,7 @@
 {
   "id": "buttons",
   "name": "Buttons & GPIO Input",
-  "version": "1.8.4",
+  "version": "1.9.0",
   "description": "Physische Taster an den GPIO-Pins steuern die Box: Play/Pause, Titel, Lautstärke und mehr. Mit Tastern für kurzes und langes Drücken (Dual Action) und Doppeltastern mit sechs Funktionen. Die Einstellungen stehen unter Einstellungen › Buttons & GPIO Input.",
   "hostApi": 21,
   "resources": {},
@@ -38,6 +38,7 @@
         "output",
         "address",
         "screen",
+        "phone",
         "stop",
         "shutdown"
       ],
@@ -62,6 +63,7 @@
         "output",
         "address",
         "screen",
+        "phone",
         "stop",
         "shutdown"
       ],
@@ -157,6 +159,7 @@
         "output",
         "address",
         "screen",
+        "phone",
         "stop",
         "shutdown"
       ],
@@ -181,6 +184,7 @@
         "output",
         "address",
         "screen",
+        "phone",
         "stop",
         "shutdown"
       ],
@@ -276,6 +280,7 @@
         "output",
         "address",
         "screen",
+        "phone",
         "stop",
         "shutdown"
       ],
@@ -300,6 +305,7 @@
         "output",
         "address",
         "screen",
+        "phone",
         "stop",
         "shutdown"
       ],
@@ -395,6 +401,7 @@
         "output",
         "address",
         "screen",
+        "phone",
         "stop",
         "shutdown"
       ],
@@ -419,6 +426,7 @@
         "output",
         "address",
         "screen",
+        "phone",
         "stop",
         "shutdown"
       ],
@@ -514,6 +522,7 @@
         "output",
         "address",
         "screen",
+        "phone",
         "stop",
         "shutdown"
       ],
@@ -538,6 +547,7 @@
         "output",
         "address",
         "screen",
+        "phone",
         "stop",
         "shutdown"
       ],
@@ -633,6 +643,7 @@
         "output",
         "address",
         "screen",
+        "phone",
         "stop",
         "shutdown"
       ],
@@ -657,6 +668,7 @@
         "output",
         "address",
         "screen",
+        "phone",
         "stop",
         "shutdown"
       ],
@@ -757,6 +769,7 @@
         "output",
         "address",
         "screen",
+        "phone",
         "stop",
         "shutdown"
       ],
@@ -781,6 +794,7 @@
         "output",
         "address",
         "screen",
+        "phone",
         "stop",
         "shutdown"
       ],
@@ -805,6 +819,7 @@
         "output",
         "address",
         "screen",
+        "phone",
         "stop",
         "shutdown"
       ],
@@ -829,6 +844,7 @@
         "output",
         "address",
         "screen",
+        "phone",
         "stop",
         "shutdown"
       ],
@@ -853,6 +869,7 @@
         "output",
         "address",
         "screen",
+        "phone",
         "stop",
         "shutdown"
       ],
@@ -877,6 +894,7 @@
         "output",
         "address",
         "screen",
+        "phone",
         "stop",
         "shutdown"
       ],
@@ -1045,6 +1063,7 @@
         "output",
         "address",
         "screen",
+        "phone",
         "stop",
         "shutdown"
       ],
@@ -1069,6 +1088,7 @@
         "output",
         "address",
         "screen",
+        "phone",
         "stop",
         "shutdown"
       ],
@@ -1093,6 +1113,7 @@
         "output",
         "address",
         "screen",
+        "phone",
         "stop",
         "shutdown"
       ],
@@ -1117,6 +1138,7 @@
         "output",
         "address",
         "screen",
+        "phone",
         "stop",
         "shutdown"
       ],
@@ -1141,6 +1163,7 @@
         "output",
         "address",
         "screen",
+        "phone",
         "stop",
         "shutdown"
       ],
@@ -1165,6 +1188,7 @@
         "output",
         "address",
         "screen",
+        "phone",
         "stop",
         "shutdown"
       ],
@@ -1381,6 +1405,10 @@
             "label": "OLED-Anzeige wechseln (Voll / Mix / Kompakt)"
           },
           {
+            "value": "phone",
+            "label": "(Handy-Stream) Handy koppeln"
+          },
+          {
             "value": "stop",
             "label": "Stopp"
           },
@@ -1494,6 +1522,10 @@
           {
             "value": "screen",
             "label": "OLED-Anzeige wechseln (Voll / Mix / Kompakt)"
+          },
+          {
+            "value": "phone",
+            "label": "(Handy-Stream) Handy koppeln"
           },
           {
             "value": "stop",
@@ -1661,6 +1693,10 @@
             "label": "OLED-Anzeige wechseln (Voll / Mix / Kompakt)"
           },
           {
+            "value": "phone",
+            "label": "(Handy-Stream) Handy koppeln"
+          },
+          {
             "value": "stop",
             "label": "Stopp"
           },
@@ -1774,6 +1810,10 @@
           {
             "value": "screen",
             "label": "OLED-Anzeige wechseln (Voll / Mix / Kompakt)"
+          },
+          {
+            "value": "phone",
+            "label": "(Handy-Stream) Handy koppeln"
           },
           {
             "value": "stop",
@@ -1941,6 +1981,10 @@
             "label": "OLED-Anzeige wechseln (Voll / Mix / Kompakt)"
           },
           {
+            "value": "phone",
+            "label": "(Handy-Stream) Handy koppeln"
+          },
+          {
             "value": "stop",
             "label": "Stopp"
           },
@@ -2054,6 +2098,10 @@
           {
             "value": "screen",
             "label": "OLED-Anzeige wechseln (Voll / Mix / Kompakt)"
+          },
+          {
+            "value": "phone",
+            "label": "(Handy-Stream) Handy koppeln"
           },
           {
             "value": "stop",
@@ -2221,6 +2269,10 @@
             "label": "OLED-Anzeige wechseln (Voll / Mix / Kompakt)"
           },
           {
+            "value": "phone",
+            "label": "(Handy-Stream) Handy koppeln"
+          },
+          {
             "value": "stop",
             "label": "Stopp"
           },
@@ -2334,6 +2386,10 @@
           {
             "value": "screen",
             "label": "OLED-Anzeige wechseln (Voll / Mix / Kompakt)"
+          },
+          {
+            "value": "phone",
+            "label": "(Handy-Stream) Handy koppeln"
           },
           {
             "value": "stop",
@@ -2501,6 +2557,10 @@
             "label": "OLED-Anzeige wechseln (Voll / Mix / Kompakt)"
           },
           {
+            "value": "phone",
+            "label": "(Handy-Stream) Handy koppeln"
+          },
+          {
             "value": "stop",
             "label": "Stopp"
           },
@@ -2614,6 +2674,10 @@
           {
             "value": "screen",
             "label": "OLED-Anzeige wechseln (Voll / Mix / Kompakt)"
+          },
+          {
+            "value": "phone",
+            "label": "(Handy-Stream) Handy koppeln"
           },
           {
             "value": "stop",
@@ -2781,6 +2845,10 @@
             "label": "OLED-Anzeige wechseln (Voll / Mix / Kompakt)"
           },
           {
+            "value": "phone",
+            "label": "(Handy-Stream) Handy koppeln"
+          },
+          {
             "value": "stop",
             "label": "Stopp"
           },
@@ -2894,6 +2962,10 @@
           {
             "value": "screen",
             "label": "OLED-Anzeige wechseln (Voll / Mix / Kompakt)"
+          },
+          {
+            "value": "phone",
+            "label": "(Handy-Stream) Handy koppeln"
           },
           {
             "value": "stop",
@@ -3067,6 +3139,10 @@
             "label": "OLED-Anzeige wechseln (Voll / Mix / Kompakt)"
           },
           {
+            "value": "phone",
+            "label": "(Handy-Stream) Handy koppeln"
+          },
+          {
             "value": "stop",
             "label": "Stopp"
           },
@@ -3180,6 +3256,10 @@
           {
             "value": "screen",
             "label": "OLED-Anzeige wechseln (Voll / Mix / Kompakt)"
+          },
+          {
+            "value": "phone",
+            "label": "(Handy-Stream) Handy koppeln"
           },
           {
             "value": "stop",
@@ -3297,6 +3377,10 @@
             "label": "OLED-Anzeige wechseln (Voll / Mix / Kompakt)"
           },
           {
+            "value": "phone",
+            "label": "(Handy-Stream) Handy koppeln"
+          },
+          {
             "value": "stop",
             "label": "Stopp"
           },
@@ -3410,6 +3494,10 @@
           {
             "value": "screen",
             "label": "OLED-Anzeige wechseln (Voll / Mix / Kompakt)"
+          },
+          {
+            "value": "phone",
+            "label": "(Handy-Stream) Handy koppeln"
           },
           {
             "value": "stop",
@@ -3527,6 +3615,10 @@
             "label": "OLED-Anzeige wechseln (Voll / Mix / Kompakt)"
           },
           {
+            "value": "phone",
+            "label": "(Handy-Stream) Handy koppeln"
+          },
+          {
             "value": "stop",
             "label": "Stopp"
           },
@@ -3640,6 +3732,10 @@
           {
             "value": "screen",
             "label": "OLED-Anzeige wechseln (Voll / Mix / Kompakt)"
+          },
+          {
+            "value": "phone",
+            "label": "(Handy-Stream) Handy koppeln"
           },
           {
             "value": "stop",
@@ -3812,6 +3908,10 @@
             "label": "OLED-Anzeige wechseln (Voll / Mix / Kompakt)"
           },
           {
+            "value": "phone",
+            "label": "(Handy-Stream) Handy koppeln"
+          },
+          {
             "value": "stop",
             "label": "Stopp"
           },
@@ -3925,6 +4025,10 @@
           {
             "value": "screen",
             "label": "OLED-Anzeige wechseln (Voll / Mix / Kompakt)"
+          },
+          {
+            "value": "phone",
+            "label": "(Handy-Stream) Handy koppeln"
           },
           {
             "value": "stop",
@@ -4042,6 +4146,10 @@
             "label": "OLED-Anzeige wechseln (Voll / Mix / Kompakt)"
           },
           {
+            "value": "phone",
+            "label": "(Handy-Stream) Handy koppeln"
+          },
+          {
             "value": "stop",
             "label": "Stopp"
           },
@@ -4155,6 +4263,10 @@
           {
             "value": "screen",
             "label": "OLED-Anzeige wechseln (Voll / Mix / Kompakt)"
+          },
+          {
+            "value": "phone",
+            "label": "(Handy-Stream) Handy koppeln"
           },
           {
             "value": "stop",
@@ -4272,6 +4384,10 @@
             "label": "OLED-Anzeige wechseln (Voll / Mix / Kompakt)"
           },
           {
+            "value": "phone",
+            "label": "(Handy-Stream) Handy koppeln"
+          },
+          {
             "value": "stop",
             "label": "Stopp"
           },
@@ -4385,6 +4501,10 @@
           {
             "value": "screen",
             "label": "OLED-Anzeige wechseln (Voll / Mix / Kompakt)"
+          },
+          {
+            "value": "phone",
+            "label": "(Handy-Stream) Handy koppeln"
           },
           {
             "value": "stop",

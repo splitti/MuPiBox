@@ -5,7 +5,7 @@ Tillägget **USB-CD-enhet** spelar **ljud-cd-skivor** från en cd-enhet som är 
 ## Det här behöver du
 
 - en extern cd- eller dvd-enhet med USB-anslutning. Vissa enheter behöver mer ström än en USB-port på Raspberry Pi ger: ta då en enhet med egen strömförsörjning eller en USB-hubb med nätadapter
-- tillägget, [installerat](installieren.md) under **Inställningar › System › Tillägg**
+- tillägget, [installerat](installieren.md) under **Inställningar › Tillägg**
 
 Vid installationen ställer boxen in åtkomsten till enheten (en åtkomstregel och gruppen `cdrom`) och hämtar programmen för ripning. Appen visar det i förväg. Därefter står inställningarna på en sida **Inställningar › USB-CD-enhet**, med korten **Titlar och omslag**, **Format och kvalitet** och **Rippa cd**.
 
@@ -52,4 +52,4 @@ Filerna heter ”01 Titel.mp3” och bär titel, artist, album, genre, år och s
 
 - Snurrar enheten? Om inte får den kanske för lite ström (se ovan).
 - Fliken **CD** visas bara för rena **ljud-cd-skivor**, inte för data-cd med MP3-filer och inte för blandade cd (ljud och data). Sådana filer kopierar du till biblioteket ([Egna ljudböcker och egen musik](../inhalte/lokale-medien.md)).
-- Är tillägget påslaget under **Inställningar › System › Tillägg**?
+- Är tillägget påslaget under **Inställningar › Tillägg**?

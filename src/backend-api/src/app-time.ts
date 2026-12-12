@@ -75,17 +75,22 @@ export class AppTimeBudget implements AppTimeProvider {
       try {
         raw = JSON.parse(await fs.readFile(this.file, 'utf8'))
       } catch (error) {
-        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+        // (a file cut off or garbled: handled below like a broken checkpoint)
+        if (!(error instanceof SyntaxError) && (error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+        if (error instanceof SyntaxError) raw = null
       }
       if (raw !== undefined) {
         const d = raw as Partial<Day> | null
-        if (!d || typeof d.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(d.date) || !validCounter(d.seconds) || !validCounter(d.bonus) || d.bonus > Math.floor(Number.MAX_SAFE_INTEGER / 60) - 1440) throw new Error('Invalid app time checkpoint')
-        this.current = { date: d.date, seconds: d.seconds, bonus: d.bonus }
+        // A broken checkpoint would lock every limited app and the parents' reset for good: today starts at 0 instead.
+        if (!d || typeof d.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(d.date) || !validCounter(d.seconds) || !validCounter(d.bonus) || d.bonus > Math.floor(Number.MAX_SAFE_INTEGER / 60) - 1440) console.warn('[app-time] checkpoint unreadable - today starts at 0')
+        else this.current = { date: d.date, seconds: d.seconds, bonus: d.bonus }
       }
     }
     if (!this.current || this.current.date !== date) {
-      // Do not silently restore a budget if the local wall clock went backwards.
-      if (this.current && this.current.date > date) throw new Error('App time clock moved backwards')
+      // The clock went back (a Pi without a clock chip, started before it has the time from the net): up to a day back
+      // the counters are kept - they are today's, the clock is late - so that a restart after midnight does not refill
+      // them. Further back (the clock had once jumped ahead) today starts anew, or the counters would stick to that day.
+      if (this.current && this.current.date > date && Date.parse(this.current.date) - Date.parse(date) <= 86400000) return this.current
       this.current = { date, seconds: 0, bonus: 0 }
       this.dirty = false
     }

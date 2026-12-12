@@ -69,3 +69,25 @@ describe('podcast episodes on the SD card', () => {
     assert.deepEqual(kept(), [])
   })
 })
+
+describe('podcast episodes on the SD card: asked again while a round runs', () => {
+  it('runs one more round right after instead of dropping the request', async () => {
+    let rounds = 0
+    let release: () => void = () => undefined
+    const first = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    const o = offline(async () => {
+      rounds++
+      if (rounds === 1) await first
+      return [{ feed: FEED, keep: 4 }]
+    })
+    const running = o.syncAll()
+    await new Promise((resolve) => setTimeout(resolve, 5))
+    // (a new episode found meanwhile: the request comes while the first round still runs)
+    await o.syncAll()
+    release()
+    await running
+    assert.equal(rounds, 2)
+  })
+})

@@ -2,7 +2,7 @@
 
 Die Erweiterung **Uhrzeit in der Kopfzeile** zeigt die Uhrzeit oben im Display, rechts neben der Akkuanzeige. Sie richtet auf der Box nichts ein und braucht kein Zubehör.
 
-Nach der [Installation](installieren.md) stehen ihre Einstellungen in den Details ihrer Karte unter **Einstellungen › System › Erweiterungen**:
+Nach der [Installation](installieren.md) stehen ihre Einstellungen in den Details ihrer Karte unter **Einstellungen › Erweiterungen**:
 
 | Einstellung | Wirkung |
 | --- | --- |

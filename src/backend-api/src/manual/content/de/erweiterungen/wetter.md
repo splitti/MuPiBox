@@ -4,7 +4,7 @@ Die Erweiterung **Wetter** zeigt das Wetter eines Ortes als **Messuhren** auf de
 
 ## Einrichten
 
-1. Installiere die Erweiterung unter **Einstellungen › System › Erweiterungen** ([Installieren und verwalten](installieren.md)).
+1. Installiere die Erweiterung unter **Einstellungen › Erweiterungen** ([Installieren und verwalten](installieren.md)).
 2. Öffne unter **Einstellungen** die Seite **Wetter** und suche unter **Ort** nach dem Namen deines Ortes. Tippe einen Treffer an.
 
 Ist ein Ort gewählt, zeigt das Display oben den Reiter **Wetter**. Ein Tipp darauf öffnet die Messuhren: immer zwei nebeneinander, mit Wischen kommst du zu den nächsten. Der Zurück-Knopf in der Titelleiste schließt sie wieder.
@@ -88,4 +88,4 @@ Die Uhren zeichnet die Bibliothek **SteelSeries**, und die Namen der Rahmen und 
 
 - Ist ein **Ort** gewählt? Ohne Ort gibt es den Reiter **Wetter** nicht.
 - Die Ortssuche und die Werte brauchen Internet.
-- Ist die Erweiterung unter **Einstellungen › System › Erweiterungen** eingeschaltet?
+- Ist die Erweiterung unter **Einstellungen › Erweiterungen** eingeschaltet?

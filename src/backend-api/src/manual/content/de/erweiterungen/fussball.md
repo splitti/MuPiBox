@@ -6,7 +6,7 @@ Es gibt keine Wetten, keine Werbung, keine Links ins Internet und keine Spielerb
 
 ## Einrichten
 
-1. Installiere die Erweiterung unter **Einstellungen › System › Erweiterungen** ([Installieren und verwalten](installieren.md)).
+1. Installiere die Erweiterung unter **Einstellungen › Erweiterungen** ([Installieren und verwalten](installieren.md)).
 2. Öffne die Details ihrer Karte und wähle die **Liga**: Ihr Spieltag und ihre Tabelle stehen auf dem Display.
 3. Suche unter **Meine Vereine** nach einem Verein. Ein Tipp auf **＋ Name** folgt ihm. Bis zu fünf Vereine sind möglich, auch Nationalmannschaften wie **Deutschland**.
 
@@ -72,7 +72,7 @@ Die **Wappen** sind urheberrechtlich geschützt. Die Box holt sie nur für ihr e
 
 ## Wenn nichts erscheint
 
-- Ist die Erweiterung unter **Einstellungen › System › Erweiterungen** eingeschaltet?
+- Ist die Erweiterung unter **Einstellungen › Erweiterungen** eingeschaltet?
 - Die Ergebnisse und die Vereinssuche brauchen Internet.
 - Ist **football-data.org** als Quelle gewählt, aber noch kein Schlüssel gespeichert, gibt es den Reiter nicht, und die Vereinssuche findet nichts.
 - In der Sommerpause und zwischen den Runden des Pokals kann der Spieltag leer sein.

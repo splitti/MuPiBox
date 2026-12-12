@@ -2,7 +2,7 @@
 
 The extension **Time in the header** shows the time at the top of the display, to the right of the battery indicator. It sets up nothing on the box and needs no accessories.
 
-After [installing](installieren.md) it, its settings are in the details of its card under **Settings › System › Extensions**:
+After [installing](installieren.md) it, its settings are in the details of its card under **Settings › Extensions**:
 
 | Setting | Effect |
 | --- | --- |

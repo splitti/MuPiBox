@@ -50,7 +50,11 @@ if (!process.env.MUPIBOX_EXT_DIR && process.env.NODE_ENV !== 'test' && process.e
 // 20: a `preview` item - a page of the extension drawn in a frame beside the design fields, Weather 1.12.0;
 // 21: the second choice beside a field (`extra`) may be a list of them, and one may take its choices from a route of the extension
 //     (`from`): Buttons 1.8.0 has "Album" beside the action "Album abspielen", the albums the library gave a name)
-export const HOST_API = 21
+// 22: a help text may link to a page of the manual of the box: `[name](/manual/?p=erweiterungen/seite.html)`, the name is translated
+//     (Handy-Stream 0.11.0: the guide to the cover sources); a `form` may have a `dep` (shown only while that switch is on)
+//     23: a `checklist` item - plain lines with a checkbox at the left, kept up to date while the card is open and sent back at every tick
+//     (for example the entries of a list to choose from); a tap on a button of the page makes the lists draw themselves again
+export const HOST_API = 23
 // (the catalog of the MuPiBox, in its repository: what is in it is trusted - an extension can do everything on the box; while 5.1
 // is not with splitti yet, the 5.1 branch of the fork that builds it)
 const DEFAULT_CATALOG = 'https://raw.githubusercontent.com/wowa1990/MuPiBox/upstream-v5.1-pr/extensions/catalog.json'
@@ -104,7 +108,7 @@ export interface Manifest {
   icon?: string
   // the settings page of the extension in the app, declared (no code of the extension runs in the app): a card with these fields
   // (place, adopt - hostApi 5: the settings as a page of their own under Einstellungen > System, and pages of the core shown there)
-  ui?: { title: string; heading?: string; help?: string; place?: 'system'; adopt?: string[]; items: { key: string; label: string; help?: string; dep?: string; showIf?: { key: string; is: string[] }; hideIf?: { key: string; is: string[] }; live?: string; choices?: { value: string | number; label: string; image?: string }[]; tip?: boolean; core?: string; type?: 'lookup' | 'order' | 'roster' | 'heading' | 'status' | 'action' | 'list' | 'form' | 'preview'; state?: string; post?: string; form?: string; inline?: boolean; confirm?: string; empty?: string; page?: boolean; card?: boolean; rename?: string; optional?: string; extra?: ExtraChoice | ExtraChoice[]; search?: string; list?: string; add?: string; remove?: string; select?: string; color?: string; restore?: string; addFrom?: boolean; slider?: boolean; adopt?: string[]; download?: string; upload?: string; file?: string; ext?: string; accept?: string; beside?: boolean; holder?: string; with?: number; keys?: string[] }[] }
+  ui?: { title: string; heading?: string; help?: string; place?: 'system'; adopt?: string[]; items: { key: string; label: string; help?: string; dep?: string; showIf?: { key: string; is: string[] }; hideIf?: { key: string; is: string[] }; live?: string; choices?: { value: string | number; label: string; image?: string }[]; tip?: boolean; core?: string; type?: 'lookup' | 'order' | 'roster' | 'heading' | 'status' | 'action' | 'list' | 'form' | 'preview' | 'checklist'; state?: string; post?: string; form?: string; inline?: boolean; saveBeside?: boolean; confirm?: string; empty?: string; page?: boolean; card?: boolean; rename?: string; optional?: string; extra?: ExtraChoice | ExtraChoice[]; search?: string; list?: string; add?: string; remove?: string; select?: string; color?: string; restore?: string; addFrom?: boolean; slider?: boolean; adopt?: string[]; download?: string; upload?: string; file?: string; ext?: string; accept?: string; beside?: boolean; holder?: string; with?: number; keys?: string[] }[] }
   settings?: Record<string, { type: 'boolean' | 'string' | 'number' | 'secret' | 'gpio'; default?: unknown; pattern?: string; options?: (string | number)[]; min?: number; max?: number; legacy?: string; perUser?: boolean; quiet?: boolean }>
   system?: { udev?: { name: string; file: string }[]; units?: { name: string; file: string }[]; groups?: string[]; packages?: string[] }
   /** what it needs from the box: ports, GPIO pins, services (required; {} for nothing) - tested against the box before it is installed */
@@ -652,9 +656,11 @@ export function checkManifest(m: unknown, files: Set<string>): string | null {
     const settings = x.settings ?? {}
     for (const [position, item] of ui.items.entries()) {
       // (a roster is a list of things the extension keeps itself - users, say - and needs no setting; a heading is only a line of text)
-      if (item?.type !== 'roster' && item?.type !== 'heading' && item?.type !== 'status' && item?.type !== 'action' && item?.type !== 'list' && item?.type !== 'form' && item?.type !== 'preview' && !Object.hasOwn(settings, String(item?.key))) return `ui: no such setting: ${item?.key}`
+      if (item?.type !== 'roster' && item?.type !== 'heading' && item?.type !== 'status' && item?.type !== 'action' && item?.type !== 'list' && item?.type !== 'form' && item?.type !== 'preview' && item?.type !== 'checklist' && !Object.hasOwn(settings, String(item?.key))) return `ui: no such setting: ${item?.key}`
       if (typeof item.label !== 'string' || item.label.length > 100 || (item.help !== undefined && (typeof item.help !== 'string' || item.help.length > 800))) return `ui: bad text: ${item.key}`
       if (item.tip !== undefined && (item.tip !== true || item.help === undefined)) return `ui: tip needs a help text: ${item.key}`
+      // (a text, number or secret field with its own "Speichern" button beside it; a box that does not know it has the button of the page)
+      if (item.saveBeside !== undefined && (item.saveBeside !== true || !['string', 'secret', 'number'].includes(String(settings[item.key]?.type)))) return `ui: saveBeside is true, on a text, number or secret setting: ${item.key}`
       // (a field that is shown only while a choice has one of the values named: `showIf: { key, is: [...] }`, the key a setting with
       // `options` - the fields of one of several readers, say. A box that does not know it shows the field always.)
       if (item.showIf !== undefined) {
@@ -707,6 +713,15 @@ export function checkManifest(m: unknown, files: Set<string>): string | null {
         if (typeof item.state !== 'string' || !new RegExp(`^/api/ext/${x.id}/[a-z]{1,30}$`).test(item.state)) return `ui: bad status address: ${item.label}`
         continue
       }
+      if (item.type === 'checklist') {
+        // (hostApi 23) plain lines with a checkbox at the left: the route `state` answers { title?, rows: [{ id, label, sub?, checked }] } (asked now
+        // and then while the card is open), a tick or an untick POSTs { id, checked } to the route `post`, which answers { ok, message? }
+        if (x.hostApi < 23 || item.key !== undefined || item.choices !== undefined || item.extra !== undefined || item.dep !== undefined || item.list !== undefined) return `ui: a checklist needs hostApi 23 and has no setting: ${item.label}`
+        if (typeof item.state !== 'string' || !new RegExp(`^/api/ext/${x.id}/[a-z]{1,30}$`).test(item.state)) return `ui: bad checklist address: ${item.label}`
+        if (typeof item.post !== 'string' || !new RegExp(`^/api/ext/${x.id}/[a-z]{1,30}$`).test(item.post)) return `ui: bad checklist address: ${item.label}`
+        if (item.empty !== undefined && (typeof item.empty !== 'string' || item.empty.length < 1 || item.empty.length > 160)) return `ui: bad checklist text: ${item.label}`
+        continue
+      }
       if (item.type === 'preview') {
         // (hostApi 20) a picture of what the fields above it set: an HTML page of the package (`file`) the app shows in a frame beside the
         // `with` fields before this item (a dial beside its design choices, say). The page gets the settings named in `keys` as they are now
@@ -744,7 +759,7 @@ export function checkManifest(m: unknown, files: Set<string>): string | null {
         // (hostApi 17) a button that opens a dialog the extension describes: the app asks `form` (GET) for { title, message?, fields, rows?,
         // image?, links?, submit } and POSTs what the user entered to `post` ({ values, rows }); the route answers { ok, message }.
         // Nothing is saved in the settings.
-        if (x.hostApi < 17 || item.key !== undefined || item.choices !== undefined || item.extra !== undefined || item.state !== undefined || item.dep !== undefined || item.list !== undefined) return `ui: a form needs hostApi 17 and has no setting: ${item.label}`
+        if (x.hostApi < 17 || item.key !== undefined || item.choices !== undefined || item.extra !== undefined || item.state !== undefined || (item.dep !== undefined && x.hostApi < 22) || item.list !== undefined) return `ui: a form needs hostApi 17 and has no setting: ${item.label}`
         // (`inline`: the dialog lies in the card of the page, filled in as soon as the page opens, not in a popup)
         if (item.inline !== undefined && item.inline !== true) return `ui: inline is true: ${item.label}`
         for (const part of ['form', 'post'] as const) if (typeof item[part] !== 'string' || !new RegExp(`^/api/ext/${x.id}/[a-z]{1,30}$`).test(item[part] as string)) return `ui: bad form address (${part}): ${item.label}`

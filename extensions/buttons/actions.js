@@ -74,6 +74,11 @@ function createActions({ playerUrl, apiUrl, log = console, fetchFn = fetch, star
       const response = await fetchFn(`${apiUrl}/api/ext/oled/mode`, { method: 'POST', signal: AbortSignal.timeout(4000) })
       if (!response.ok) log.warn(`[buttons] screen not changed: HTTP ${response.status}`)
     },
+    // (the Bluetooth pairing of the phone-stream extension: its route, which only the box itself may call)
+    phone: async () => {
+      const response = await fetchFn(`${apiUrl}/api/ext/phone/pairbox`, { method: 'POST', signal: AbortSignal.timeout(4000) })
+      if (!response.ok) log.warn(`[buttons] phone pairing not opened: HTTP ${response.status}`)
+    },
     output: async () => {
       const response = await fetchFn(`${apiUrl}/api/audio-output`, { signal: AbortSignal.timeout(8000) })
       if (!response.ok) return

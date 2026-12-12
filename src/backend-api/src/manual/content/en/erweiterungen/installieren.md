@@ -1,10 +1,10 @@
 # Installing and managing
 
-The page **Settings › System › Extensions** shows the installed extensions as cards and, after them, what else the catalog offers. You can only reach it when signed in as a parent.
+The page **Settings › Extensions** shows the installed extensions as cards and, after them, what else the catalog offers. You can only reach it when signed in as a parent.
 
 ## Installing from the catalog
 
-1. Open **Settings › System › Extensions**. The box fetches the catalog from the internet (GitHub).
+1. Open **Settings › Extensions**. The box fetches the catalog from the internet (GitHub).
 2. Tap **Install** on the extension you want.
 3. The app shows **what the extension sets up on the box** (for example access rights for a device, a service or a package) and **what it needs** (ports, GPIO pins, services). Confirm.
 
@@ -60,7 +60,7 @@ But after the update the box is another one: it may no longer accept the descrip
 - The pins and ports it needs are not held by the box or by another extension. If two extensions want the same, the one installed last gives way.
 - Its program can be started, and it has not crashed the box several times in a short time.
 
-If an extension fails the check, **the box switches it off** and keeps the reason. Everything else keeps running. The next time you open the app a hint appears, and the card of the extension under **Settings › System › Extensions** has a yellow box with the cause (below it, in brackets, the technical line you can pass on in a bug report).
+If an extension fails the check, **the box switches it off** and keeps the reason. Everything else keeps running. The next time you open the app a hint appears, and the card of the extension under **Settings › Extensions** has a yellow box with the cause (below it, in brackets, the technical line you can pass on in a bug report).
 
 What you can do:
 

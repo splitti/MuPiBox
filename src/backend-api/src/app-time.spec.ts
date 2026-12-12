@@ -33,7 +33,26 @@ describe('Classic independent app-time budget', () => {
       const unlimited = new AppTimeBudget(file, () => ({ enabled: true, limitMinutes: 0 }), () => now)
       assert.equal((await unlimited.state()).remaining_seconds_today, null)
       await writeFile(file, '{broken')
-      await assert.rejects(new AppTimeBudget(file, policy, () => now).state())
+      // (a broken checkpoint: today starts at 0, and a reset works - instead of a feature locked for good)
+      assert.equal((await new AppTimeBudget(file, policy, () => now).state()).used_seconds_today, 0)
+      assert.equal((await new AppTimeBudget(file, policy, () => now).apply({ action: 'reset_games_today', minutes: 0 })).used_seconds_today, 0)
+    } finally {
+      await rm(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('keeps the counters when the clock is a day late, starts anew when it is further back', async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'classic-app-time-'))
+    try {
+      const file = path.join(dir, 'budget.json')
+      const policy = () => ({ enabled: true, limitMinutes: 10 })
+      await new AppTimeBudget(file, policy, () => new Date(2026, 11, 12, 0, 5)).record(50)
+      // a restart after midnight, before the Pi has the time from the net: the clock still says yesterday
+      const late = new AppTimeBudget(file, policy, () => new Date(2026, 11, 11, 23, 40))
+      assert.equal((await late.state()).used_seconds_today, 50)
+      // the clock had once jumped ahead by weeks: today starts anew instead of sticking to that day
+      await writeFile(file, JSON.stringify({ date: '2027-01-20', seconds: 500, bonus: 0 }))
+      assert.equal((await new AppTimeBudget(file, policy, () => new Date(2026, 11, 12, 9)).state()).used_seconds_today, 0)
     } finally {
       await rm(dir, { recursive: true, force: true })
     }

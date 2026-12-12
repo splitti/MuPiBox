@@ -7,7 +7,7 @@
 const fs = require('node:fs')
 const path = require('node:path')
 
-const AUDIO = /\.(mp3|flac|wav|wma|ogg|m4a)$/i
+const AUDIO = /\.(mp3|flac|wav|wma|ogg|opus|m4a)$/i
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
 
 /** The name of a queued file as the track list shows it: without the folder, the ending and a leading track number. */

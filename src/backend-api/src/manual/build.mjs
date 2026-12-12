@@ -143,7 +143,8 @@ function markdown(src, ctx) {
     }
     // table
     if (line.includes('|') && /^\s*\|?\s*:?-{3,}/.test(lines[i + 1] ?? '')) {
-      const cells = (l) => l.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim())
+      // (a `\|` in a cell is a bar of the text, not the end of the cell)
+      const cells = (l) => l.trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map((c) => c.trim().replace(/\\\|/g, '|'))
       const head = cells(line)
       i += 2
       let rows = ''
@@ -600,7 +601,9 @@ fs.writeFileSync(
     var wanted = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language];
     for (var i = 0; i < wanted.length && !lang; i++) lang = pick(wanted[i]);
   }
-  location.replace((lang || (langs.indexOf('en') >= 0 ? 'en' : langs[0])) + '/index.html' + location.hash);
+  // a link to one page (the app's help texts: /manual/?p=erweiterungen/handy-stream-cover.html), in that language
+  var page = /^[?&]p=([a-z0-9-]+(?:[/][a-z0-9-]+)*[.]html)(?:&|$)/.exec(location.search);
+  location.replace((lang || (langs.indexOf('en') >= 0 ? 'en' : langs[0])) + '/' + (page ? page[1] : 'index.html') + location.hash);
 })();
 </script></head>
 <body>${LANGS.map((l) => `<p><a href="${l}/index.html">${esc(strings[l].languageName)}</a></p>`).join('')}</body></html>

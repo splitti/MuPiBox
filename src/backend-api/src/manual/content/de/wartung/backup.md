@@ -15,7 +15,7 @@ Tippe bei der gewünschten Art auf **Herunterladen**. Die Datei landet auf deine
 
 Tippe unter **Einspielen** auf **Backup-Datei wählen**, wähle die Datei und tippe auf **Backup einspielen**. Das geht mit Backups dieser App und des früheren Admin-Interface (bis MuPiBox 5.0). Danach startet die Box neu.
 
-Die Erweiterungen selbst stecken nicht im Backup, nur ihre Einstellungen. Fehlen nach dem Einspielen Erweiterungen auf der Box, nennt die App sie: Installiere sie unter **Einstellungen › System › Erweiterungen** neu, ihre Einstellungen sind dann schon da. Ein Backup von MuPiBox 5.1 lässt sich nicht auf einer Box mit 5.0 einspielen; aktualisiere die Box vorher.
+Die Erweiterungen selbst stecken nicht im Backup, nur ihre Einstellungen. Fehlen nach dem Einspielen Erweiterungen auf der Box, nennt die App sie: Installiere sie unter **Einstellungen › Erweiterungen** neu, ihre Einstellungen sind dann schon da. Ein Backup von MuPiBox 5.1 lässt sich nicht auf einer Box mit 5.0 einspielen; aktualisiere die Box vorher.
 
 > [!WARNING]
 > Das Einspielen **überschreibt** die aktuellen Einstellungen und die Bibliothek. Es ist als Rückweg gedacht, wenn etwas kaputt ist, und nicht als Änderung im Betrieb.

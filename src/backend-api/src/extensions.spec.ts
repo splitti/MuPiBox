@@ -402,6 +402,15 @@ describe('GPIO pins the user chooses, and a page of its own (hostApi 5)', () => 
     assert.ok(checkManifest(base({ id: 'xy', hostApi: 4, settings, ui: { title: 'T', items: Array.from({ length: 21 }, () => field) } }), files()), 'twenty before hostApi 5')
   })
 
+  it('a text, number or secret field may have its own button beside it (saveBeside)', () => {
+    const settings = { t: { type: 'string' }, k: { type: 'secret' }, n: { type: 'number' }, b: { type: 'boolean', default: false } }
+    const ok = (key: string, saveBeside: unknown) => checkManifest(manifest(settings, { items: [{ key, label: 'T', saveBeside }] }), files())
+    assert.strictEqual(ok('t', true), null)
+    assert.strictEqual(ok('k', true), null)
+    assert.strictEqual(ok('n', true), null)
+    assert.ok(ok('t', 'yes'), 'true or nothing')
+    assert.ok(ok('b', true), 'a switch has no button')
+  })
   it('a field that is shown only while a choice has one of its values (showIf)', () => {
     const settings = { reader: { type: 'string', default: 'a', options: ['a', 'b', 'c'] }, t: { type: 'string' } }
     const ok = (showIf: unknown) => checkManifest(manifest(settings, { items: [{ key: 't', label: 'T', showIf }, { type: 'heading', label: 'H', showIf }] }), files())
@@ -448,6 +457,22 @@ describe('GPIO pins the user chooses, and a page of its own (hostApi 5)', () => 
     assert.ok(checkManifest(heading({ adopt: [] }), files()))
     assert.ok(checkManifest(heading({ adopt: 'rotary' }), files()))
     assert.ok(checkManifest(manifest({}, { place: 'system', items: [{ type: 'heading', label: 'Karte', card: true, adopt: ['rotary'] }] }, 12), files()), 'a card is no page')
+  })
+})
+
+describe('a checklist (hostApi 23)', () => {
+  const manifest = (items: unknown[], hostApi = 23) => base({ id: 'xy', hostApi, settings: { t: { type: 'string' } }, ui: { title: 'T', items } })
+  const list = { type: 'checklist', label: 'Titel', state: '/api/ext/xy/rows', post: '/api/ext/xy/tick', empty: 'Nichts da.' }
+  it('a checklist names a route that tells the lines and one that takes a tick', () => {
+    assert.strictEqual(checkManifest(manifest([list, { key: 't', label: 'T' }]), files()), null)
+    assert.match(String(checkManifest(manifest([list], 22), files())), /checklist needs hostApi 23/)
+    assert.match(String(checkManifest(manifest([{ ...list, state: undefined }]), files())), /checklist address/)
+    assert.match(String(checkManifest(manifest([{ ...list, post: undefined }]), files())), /checklist address/)
+    assert.match(String(checkManifest(manifest([{ ...list, post: '/api/ext/other/tick' }]), files())), /checklist address/)
+    assert.match(String(checkManifest(manifest([{ ...list, state: '/api/ext/xy/../rows' }]), files())), /checklist address/)
+    assert.match(String(checkManifest(manifest([{ ...list, empty: '' }]), files())), /checklist text/)
+    assert.ok(checkManifest(manifest([{ ...list, key: 't' }]), files()), 'no setting')
+    assert.ok(checkManifest(manifest([{ ...list, choices: [] }]), files()))
   })
 })
 
@@ -853,6 +878,6 @@ describe('the CD extension rips (hostApi 17)', () => {
   it('has the dialog, the status and the routes of its API part', () => {
     const items = cd.ui?.items ?? []
     assert.deepStrictEqual(items.filter((i) => i.type === 'form').map((i) => [i.form, i.post]), [['/api/ext/cd/ripform', '/api/ext/cd/rip']])
-    assert.deepStrictEqual(items.filter((i) => i.type === 'status').map((i) => i.state), ['/api/ext/cd/ripstatus'])
+    assert.deepStrictEqual(items.filter((i) => i.type === 'status').map((i) => i.state), ['/api/ext/cd/drivestatus', '/api/ext/cd/ripstatus'])
   })
 })

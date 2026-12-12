@@ -26,6 +26,31 @@ function findBinary(name, dirs = String(process.env.PATH ?? '').split(path.delim
   return null
 }
 
+/** The lines of the status box: is a drive there, and is a disc in it? `info` is what the player says (player.js /info), null when it does not. */
+function driveRows(info) {
+  if (!info) return [{ label: 'Laufwerk', value: 'Der Player antwortet nicht.', tone: 'warn' }]
+  const state = info.driveState ?? (info.drive ? 'ok' : 'unknown')
+  if (state === 'unknown') return [{ label: 'Laufwerk', value: 'Wird gesucht …' }]
+  if (state === 'noaccess') return [{ label: 'Laufwerk', value: 'Erkannt, aber die Box darf es nicht lesen.', tone: 'error' }]
+  if (!['ok', 'none', 'open', 'notready'].includes(state)) {
+    return [
+      { label: 'Laufwerk', value: 'Nicht erkannt – bitte ein USB-CD-Laufwerk anschließen.', tone: 'warn' },
+      { label: 'CD', value: '–' },
+    ]
+  }
+  const rows = [{ label: 'Laufwerk', value: 'Erkannt', tone: 'ok' }]
+  if (state === 'open') rows.push({ label: 'CD', value: 'Das Fach ist offen.' })
+  else if (state === 'none') rows.push({ label: 'CD', value: 'Keine CD eingelegt.' })
+  else if (state === 'notready') rows.push({ label: 'CD', value: 'Das Laufwerk liest die CD …' })
+  else if (info.present) {
+    const name = [info.info?.artist, info.info?.album].filter(Boolean).join(' – ')
+    rows.push({ label: 'CD', value: `Audio-CD geladen: ${info.tracks} Titel${name ? ` (${name})` : ''}${info.extra ? ' – die Datenspur der CD wird übersprungen' : ''}`, tone: 'ok' })
+  } else if (info.disc === 'data') rows.push({ label: 'CD', value: 'Eine Daten-CD ist eingelegt – keine Audio-CD, sie lässt sich nicht abspielen.', tone: 'warn' })
+  else if (info.disc === 'mixed') rows.push({ label: 'CD', value: 'Eine gemischte CD ist eingelegt, deren Datenspur vor den Musikstücken liegt – sie lässt sich nicht abspielen.', tone: 'warn' })
+  else rows.push({ label: 'CD', value: 'Eine CD ist eingelegt, sie wird gelesen …' })
+  return rows
+}
+
 exports.activate = (host) => {
   host.route('get', '/cover', (_req, res) => {
     let stat
@@ -63,8 +88,9 @@ exports.activate = (host) => {
     }
   }
 
-  const settingsNow = () => {
-    const all = typeof host.settings === 'function' ? host.settings() : {}
+  // (host.settings() answers with a promise: read without waiting, the chosen format and quality were never seen - always MP3, 320)
+  const settingsNow = async () => {
+    const all = typeof host.settings === 'function' ? await host.settings() : {}
     const format = FORMATS[all?.ripFormat] ? all.ripFormat : 'mp3'
     const bitrate = BITRATES.includes(Number(all?.ripBitrate)) ? Number(all.ripBitrate) : 320
     return { format, bitrate }
@@ -78,7 +104,7 @@ exports.activate = (host) => {
   const missingText = (list) => `${list.join(' und ')} ${list.length > 1 ? 'fehlen' : 'fehlt'} auf der Box. In den Einstellungen der Box die Updates der Erweiterungen ausführen oder die Erweiterung neu einschalten.`
 
   async function formFor(disc) {
-    const settings = settingsNow()
+    const settings = await settingsNow()
     let hasCover = false
     try {
       hasCover = !!disc.info?.hasCover && fs.statSync(COVER_FILE).size > 0
@@ -135,7 +161,7 @@ exports.activate = (host) => {
       if (!disc) return res.json({ ok: false, message })
       const body = req.body ?? {}
       if (!Array.isArray(body.rows) || body.rows.length !== disc.tracks) return res.json({ ok: false, message: 'Die CD hat gewechselt – bitte den Dialog neu öffnen.' })
-      const settings = settingsNow()
+      const settings = await settingsNow()
       const parsed = parseRequest(body, { disc, settings, media, mediaCover })
       if (parsed.error) return res.json({ ok: false, message: parsed.error })
       const { plan } = parsed
@@ -193,6 +219,14 @@ exports.activate = (host) => {
     { session: true },
   )
 
+  // the status box at the top of the card: the drive and the disc in it (the app asks every few seconds while it is open)
+  host.route(
+    'get',
+    '/drivestatus',
+    async (_req, res) => res.json({ rows: driveRows(await player('/info', 2500)) }),
+    { session: true },
+  )
+
   // the lines of the card (the app asks every few seconds while it is open)
   host.route(
     'get',
@@ -239,3 +273,4 @@ exports.activate = (host) => {
 }
 
 exports._findBinary = findBinary
+exports._driveRows = driveRows

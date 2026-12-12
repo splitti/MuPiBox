@@ -6,7 +6,7 @@ Det finns inga spel, ingen reklam, inga länkar ut på internet och inga spelarb
 
 ## Ställa in
 
-1. Installera tillägget under **Inställningar › System › Tillägg** ([Installera och hantera](installieren.md)).
+1. Installera tillägget under **Inställningar › Tillägg** ([Installera och hantera](installieren.md)).
 2. Öppna detaljerna på dess kort och välj **Liga**: dess omgång och tabell står på displayen.
 3. Sök under **Mina klubbar** efter en klubb. Ett tryck på **＋ Namn** följer den. Upp till fem klubbar går bra, även landslag som **Tyskland**.
 
@@ -72,7 +72,7 @@ Längst ned på sidan står varifrån uppgifterna kommer: **Daten: OpenLigaDB (O
 
 ## Om inget visas
 
-- Är tillägget påslaget under **Inställningar › System › Tillägg**?
+- Är tillägget påslaget under **Inställningar › Tillägg**?
 - Resultaten och klubbsökningen behöver internet.
 - Är **football-data.org** vald som källa men ingen nyckel ännu sparad finns inte fliken, och klubbsökningen hittar ingenting.
 - Under sommaruppehållet och mellan cupens omgångar kan omgången vara tom.

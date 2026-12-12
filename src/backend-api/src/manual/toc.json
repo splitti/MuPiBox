@@ -214,6 +214,14 @@
         }
       },
       {
+        "id": "app-spielzeit",
+        "title": {
+          "de": "App-Spielzeit",
+          "en": "App play time",
+          "sv": "Speltid i appar"
+        }
+      },
+      {
         "id": "ruhezeiten",
         "title": {
           "de": "Ruhezeiten",
@@ -449,6 +457,22 @@
           "de": "USB-CD-Laufwerk",
           "en": "USB CD drive",
           "sv": "USB-cd-enhet"
+        }
+      },
+      {
+        "id": "handy-stream",
+        "title": {
+          "de": "Handy-Stream",
+          "en": "Phone stream",
+          "sv": "Mobilströmning"
+        }
+      },
+      {
+        "id": "handy-stream-cover",
+        "title": {
+          "de": "Handy-Stream: Coversuche",
+          "en": "Phone stream: cover search",
+          "sv": "Mobilströmning: omslagssökning"
         }
       },
       {

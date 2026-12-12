@@ -15,7 +15,7 @@ Tap **Download** next to the kind you want. The file lands on your PC or phone. 
 
 Under **Restore** tap **Choose backup file**, choose the file and tap **Restore backup**. This works with backups of this app and of the former admin interface (up to MuPiBox 5.0). Afterwards the box restarts.
 
-The extensions themselves are not in the backup, only their settings. If extensions are missing on the box after restoring, the app names them: install them again under **Settings › System › Extensions**, and their settings are already there. A backup of MuPiBox 5.1 cannot be restored on a box with 5.0; update the box first.
+The extensions themselves are not in the backup, only their settings. If extensions are missing on the box after restoring, the app names them: install them again under **Settings › Extensions**, and their settings are already there. A backup of MuPiBox 5.1 cannot be restored on a box with 5.0; update the box first.
 
 > [!WARNING]
 > Restoring **overwrites** the current settings and the library. It is meant as a way back when something is broken, not as a change during operation.

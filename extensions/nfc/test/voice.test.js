@@ -214,6 +214,8 @@ test('the day\'s limit of a tile is the box\'s own limit too: the tile of the me
   assert.equal(voice.tileKeyOf(station), 'single:other:https://r.example/s')
   assert.equal(voice.tileKeyOf(album), 'lib:audiobook/Astrid Lindgren/Pippi')
   assert.equal(voice.tileKeyOf(spotify), 'artist:audiobook:Die drei ???')
+  // an entry of the Spotify-Sync: the parents' artist and category, as the display groups it
+  assert.equal(voice.tileKeyOf({ ...spotify, artist: 'Sprecher', category: 'music', artist_override: 'Die drei ???', category_override: 'audiobook' }), 'artist:audiobook:Die drei ???')
   assert.equal(voice.tileKeyOf({ type: 'jellyfin', jellyfinKind: 'playlist', id: 'p1', category: 'music' }), 'single:music:p1')
   assert.equal(voice.tileKeyOf({ type: 'spotify', id: 'x' }), null)
   assert.equal(voice.blockedByLimits(playtime([{ key: 'artist:audiobook:Die drei ???', blocked: true }]), spotify), true)

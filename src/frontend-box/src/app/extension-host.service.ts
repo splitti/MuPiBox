@@ -120,6 +120,12 @@ export interface DisplayExtensionApi {
     noResumeFolder(folder: string): void
     /** The buttons of the player page (hostApi 18): they take the place of the normal ones while the extension is on. One at a time (the last wins). */
     controls(controls: PlayerControls): void
+    /**
+     * Fills `host` with the controls another extension gave to `controls` (the media control), driven by `handle`: for a page of the
+     * extension's own that looks like the player page (the phone). Returns what takes them away again; null when no extension has
+     * controls (the page then draws its own buttons). Not tied to a host API number: an extension asks `if (api.player.mountControls)`.
+     */
+    mountControls?(host: HTMLElement, handle: PlayerControlsHandle): (() => void) | null
   }
 }
 
@@ -205,9 +211,32 @@ export class ExtensionHostService {
     void this.beginOverlay(id, page, this.overlayAttempt)
   }
 
+  // The themes put their picture on the page (.ion-page), not on --ion-background-color: the full-screen page of an extension, a
+  // layer of its own above it, showed only a dark colour - and a light theme's dark writing on it was hard to read. The page shown
+  // now lends its background (picture, colour, the night's variant as it is at the moment).
+  private takeThemeBackground(root: HTMLElement): void {
+    const shown = document.querySelector('ion-router-outlet > .ion-page:not(.ion-page-hidden)') ?? document.querySelector('.ion-page')
+    if (!shown) return
+    const css = getComputedStyle(shown)
+    const color = css.backgroundColor
+    const hasColor = !!color && color !== 'transparent' && !/^rgba\(.*,\s*0\)$/.test(color)
+    if (css.backgroundImage === 'none' && !hasColor) return
+    if (hasColor) root.style.backgroundColor = color
+    root.style.backgroundImage = css.backgroundImage
+    root.style.backgroundSize = css.backgroundSize
+    root.style.backgroundPosition = css.backgroundPosition
+    root.style.backgroundRepeat = css.backgroundRepeat
+  }
+
   private async beginOverlay(id: string, page: OverlayPage, attempt: number): Promise<void> {
-    const admission = await this.appTimeActivity('open', id)
-    const session = admission?.allowed ? admission.session : undefined
+    let admission = await this.appTimeActivity('open', id)
+    // (no answer - the server restarts, a Pi 3 busy with a scan: once more; still none, the page opens and asks again while
+    // it is open, so that the clock, NFC and every app without a limit do not hang on the server, and a limited one is
+    // counted - or closed - as soon as the server answers)
+    if (!admission && attempt === this.overlayAttempt) admission = await this.appTimeActivity('open', id)
+    const unanswered = !admission
+    if (unanswered) admission = { allowed: true }
+    let session = admission?.allowed ? admission.session : undefined
     if (attempt !== this.overlayAttempt) {
       if (session) void this.appTimeActivity('close', id, session)
       return
@@ -216,6 +245,7 @@ export class ExtensionHostService {
     root.dataset['extOverlay'] = id
     root.style.cssText =
       'position:fixed;inset:0;z-index:100000;display:flex;flex-direction:column;box-sizing:border-box;background:var(--ion-background-color,#121212);color:var(--ion-text-color,#fff);font-family:var(--ion-font-family,inherit)'
+    this.takeThemeBackground(root)
     const bar = document.createElement('div')
     // (only the arrow in the corner: the page says what it is by itself, and the room goes to the page)
     bar.style.cssText = page.flush
@@ -258,16 +288,33 @@ export class ExtensionHostService {
       stop()
       root.remove()
     }
-    if (session) {
+    if (session || unanswered) {
+      let missed = 0
       const tick = async () => {
         if (stopped) return
-        const result = await this.appTimeActivity('tick', id, session)
+        // (opened without an answer: ask for the admission until one comes - an app without a limit then runs on alone)
+        const result = session ? await this.appTimeActivity('tick', id, session) : await this.appTimeActivity('open', id)
         if (stopped) return
+        if (!session && result?.allowed) {
+          if (!result.session) return
+          session = result.session
+        }
+        // (one request without an answer is no end - the server ends a session itself after 8 s without one)
+        if (!result && missed++ < 1) {
+          timer = setTimeout(tick, 2000)
+          return
+        }
         if (!result?.allowed || result.session !== session) {
+          // (still unanswered: nothing is known against the app, it stays open and is asked again)
+          if (!result && !session) {
+            timer = setTimeout(tick, 2000)
+            return
+          }
           stop()
           showBlocked(result?.reason)
           return
         }
+        missed = 0
         timer = setTimeout(tick, 2000)
       }
       document.addEventListener('visibilitychange', visibility)
@@ -378,6 +425,10 @@ export class ExtensionHostService {
         },
         noResumeFolder: (folder) => void this.noResumeFolders.add(folder),
         controls: (controls) => this.playerControls.set({ id, controls }),
+        mountControls: (host, handle) => {
+          const entry = this.playerControls()
+          return entry ? this.mountControls(entry, host, handle) : null
+        },
       },
     }
   }

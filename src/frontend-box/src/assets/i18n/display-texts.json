@@ -47,8 +47,8 @@
         "haScopeParentalControl": "extend and reset app play time",
         "haScopeParentalSettings": "change persistent app time limits",
         "haScopeUserProfileControl": "switch user profiles without local PIN",
-        "haScopeLibraryRefresh": "Refresh local media library",
-        "haScopeUIRestart": "Restart display interface",
+        "haScopeLibraryRefresh": "refresh the local media library",
+        "haScopeUIRestart": "restart the display",
         "appTimeExhausted": "App play time is over for today.",
         "appTimeUnavailable": "This app is not available right now.",
         "haAllowAll": "Allow all",
@@ -331,7 +331,14 @@
         "usersPinLocked": "Trop d’essais. Réessaie dans {s} s.",
         "usersCurrent": "écoute",
         "usersNotHere": "Ce n'est pas dans la bibliothèque de {name}.",
-        "usersDot": "Utilisateur : {name}"
+        "usersDot": "Utilisateur : {name}",
+        "haScopeParentalControl": "prolonger et réinitialiser le temps de jeu des applis",
+        "haScopeParentalSettings": "modifier les limites de temps de jeu des applis",
+        "haScopeUserProfileControl": "changer d’utilisateur sans PIN sur la box",
+        "haScopeLibraryRefresh": "relire la bibliothèque",
+        "haScopeUIRestart": "redémarrer l’affichage",
+        "appTimeExhausted": "Le temps de jeu des applis est épuisé pour aujourd’hui.",
+        "appTimeUnavailable": "Cette appli n’est pas disponible pour le moment."
       }
     },
     "es": {
@@ -428,7 +435,14 @@
         "usersPinLocked": "Demasiados intentos. Inténtalo en {s} s.",
         "usersCurrent": "escuchando",
         "usersNotHere": "Eso no está en la biblioteca de {name}.",
-        "usersDot": "Usuario: {name}"
+        "usersDot": "Usuario: {name}",
+        "haScopeParentalControl": "ampliar y restablecer el tiempo de juego de apps",
+        "haScopeParentalSettings": "cambiar los límites de tiempo de juego de apps",
+        "haScopeUserProfileControl": "cambiar de usuario sin PIN en la caja",
+        "haScopeLibraryRefresh": "volver a leer la biblioteca",
+        "haScopeUIRestart": "reiniciar la pantalla",
+        "appTimeExhausted": "El tiempo de juego de apps se ha agotado por hoy.",
+        "appTimeUnavailable": "Esta app no está disponible ahora."
       }
     },
     "it": {
@@ -525,7 +539,14 @@
         "usersPinLocked": "Troppi tentativi. Riprova tra {s} s.",
         "usersCurrent": "sta ascoltando",
         "usersNotHere": "Non è nella libreria di {name}.",
-        "usersDot": "Utente: {name}"
+        "usersDot": "Utente: {name}",
+        "haScopeParentalControl": "estendere e azzerare il tempo di gioco delle app",
+        "haScopeParentalSettings": "modificare i limiti di tempo di gioco delle app",
+        "haScopeUserProfileControl": "cambiare utente senza PIN sul box",
+        "haScopeLibraryRefresh": "rileggere la libreria",
+        "haScopeUIRestart": "riavviare il display",
+        "appTimeExhausted": "Il tempo di gioco delle app è finito per oggi.",
+        "appTimeUnavailable": "Questa app non è disponibile adesso."
       }
     },
     "nl": {
@@ -622,7 +643,14 @@
         "usersPinLocked": "Te veel pogingen. Opnieuw over {s} s.",
         "usersCurrent": "luistert nu",
         "usersNotHere": "Dat staat niet in de bibliotheek van {name}.",
-        "usersDot": "Gebruiker: {name}"
+        "usersDot": "Gebruiker: {name}",
+        "haScopeParentalControl": "app-speeltijd verlengen en resetten",
+        "haScopeParentalSettings": "limieten voor app-speeltijd wijzigen",
+        "haScopeUserProfileControl": "van gebruiker wisselen zonder pincode op de box",
+        "haScopeLibraryRefresh": "bibliotheek opnieuw inlezen",
+        "haScopeUIRestart": "het scherm opnieuw starten",
+        "appTimeExhausted": "De app-speeltijd is voor vandaag op.",
+        "appTimeUnavailable": "Deze app is nu niet beschikbaar."
       }
     },
     "sv": {
@@ -719,7 +747,14 @@
         "usersPinLocked": "För många försök. Försök igen om {s} s.",
         "usersCurrent": "lyssnar nu",
         "usersNotHere": "Det finns inte i biblioteket för {name}.",
-        "usersDot": "Användare: {name}"
+        "usersDot": "Användare: {name}",
+        "haScopeParentalControl": "förlänga och nollställa speltid i appar",
+        "haScopeParentalSettings": "ändra gränser för speltid i appar",
+        "haScopeUserProfileControl": "byta användare utan PIN på boxen",
+        "haScopeLibraryRefresh": "läsa in biblioteket på nytt",
+        "haScopeUIRestart": "starta om skärmen",
+        "appTimeExhausted": "Speltiden i appar är slut för i dag.",
+        "appTimeUnavailable": "Den här appen är inte tillgänglig just nu."
       }
     },
     "da": {
@@ -816,7 +851,14 @@
         "usersPinLocked": "For mange forsøg. Prøv igen om {s} s.",
         "usersCurrent": "lytter nu",
         "usersNotHere": "Det er ikke i biblioteket for {name}.",
-        "usersDot": "Bruger: {name}"
+        "usersDot": "Bruger: {name}",
+        "haScopeParentalControl": "forlænge og nulstille spilletid i apps",
+        "haScopeParentalSettings": "ændre grænser for spilletid i apps",
+        "haScopeUserProfileControl": "skifte bruger uden PIN på boksen",
+        "haScopeLibraryRefresh": "indlæse biblioteket igen",
+        "haScopeUIRestart": "genstarte skærmen",
+        "appTimeExhausted": "Spilletiden i apps er brugt op for i dag.",
+        "appTimeUnavailable": "Denne app er ikke tilgængelig lige nu."
       }
     },
     "nb": {
@@ -913,7 +955,14 @@
         "usersPinLocked": "For mange forsøk. Prøv igjen om {s} s.",
         "usersCurrent": "lytter nå",
         "usersNotHere": "Det er ikke i biblioteket til {name}.",
-        "usersDot": "Bruker: {name}"
+        "usersDot": "Bruker: {name}",
+        "haScopeParentalControl": "forlenge og nullstille spilletid i apper",
+        "haScopeParentalSettings": "endre grenser for spilletid i apper",
+        "haScopeUserProfileControl": "bytte bruker uten PIN på boksen",
+        "haScopeLibraryRefresh": "lese inn biblioteket på nytt",
+        "haScopeUIRestart": "starte skjermen på nytt",
+        "appTimeExhausted": "Spilletiden i apper er brukt opp for i dag.",
+        "appTimeUnavailable": "Denne appen er ikke tilgjengelig akkurat nå."
       }
     },
     "fi": {
@@ -1010,7 +1059,14 @@
         "usersPinLocked": "Liian monta yritystä. Yritä {s} s päästä.",
         "usersCurrent": "kuuntelee nyt",
         "usersNotHere": "Se ei ole käyttäjän {name} kirjastossa.",
-        "usersDot": "Käyttäjä: {name}"
+        "usersDot": "Käyttäjä: {name}",
+        "haScopeParentalControl": "pidentää ja nollata sovellusten peliaikaa",
+        "haScopeParentalSettings": "muuttaa sovellusten peliajan rajoja",
+        "haScopeUserProfileControl": "vaihtaa käyttäjää ilman laitteen PIN-koodia",
+        "haScopeLibraryRefresh": "lukea kirjaston uudelleen",
+        "haScopeUIRestart": "käynnistää näytön uudelleen",
+        "appTimeExhausted": "Sovellusten peliaika on käytetty tältä päivältä.",
+        "appTimeUnavailable": "Tämä sovellus ei ole nyt käytettävissä."
       }
     },
     "pl": {
@@ -1107,7 +1163,14 @@
         "usersPinLocked": "Za dużo prób. Spróbuj za {s} s.",
         "usersCurrent": "słucha teraz",
         "usersNotHere": "Tego nie ma w bibliotece: {name}.",
-        "usersDot": "Użytkownik: {name}"
+        "usersDot": "Użytkownik: {name}",
+        "haScopeParentalControl": "przedłużać i zerować czas gry w aplikacjach",
+        "haScopeParentalSettings": "zmieniać limity czasu gry w aplikacjach",
+        "haScopeUserProfileControl": "zmieniać użytkownika bez PIN-u na boksie",
+        "haScopeLibraryRefresh": "ponownie wczytać bibliotekę",
+        "haScopeUIRestart": "ponownie uruchomić wyświetlacz",
+        "appTimeExhausted": "Czas gry w aplikacjach na dziś się skończył.",
+        "appTimeUnavailable": "Ta aplikacja jest teraz niedostępna."
       }
     },
     "pt": {
@@ -1204,7 +1267,14 @@
         "usersPinLocked": "Demasiadas tentativas. Tenta daqui a {s} s.",
         "usersCurrent": "a ouvir",
         "usersNotHere": "Isso não está na biblioteca de {name}.",
-        "usersDot": "Utilizador: {name}"
+        "usersDot": "Utilizador: {name}",
+        "haScopeParentalControl": "prolongar e repor o tempo de jogo das apps",
+        "haScopeParentalSettings": "alterar os limites de tempo de jogo das apps",
+        "haScopeUserProfileControl": "trocar de utilizador sem PIN na caixa",
+        "haScopeLibraryRefresh": "voltar a ler a biblioteca",
+        "haScopeUIRestart": "reiniciar o ecrã",
+        "appTimeExhausted": "O tempo de jogo das apps acabou por hoje.",
+        "appTimeUnavailable": "Esta app não está disponível agora."
       }
     },
     "tr": {
@@ -1301,7 +1371,14 @@
         "usersPinLocked": "Çok fazla deneme. {s} sn sonra tekrar dene.",
         "usersCurrent": "şu an dinliyor",
         "usersNotHere": "Bu, {name} kitaplığında yok.",
-        "usersDot": "Kullanıcı: {name}"
+        "usersDot": "Kullanıcı: {name}",
+        "haScopeParentalControl": "uygulama oyun süresini uzatmak ve sıfırlamak",
+        "haScopeParentalSettings": "uygulama oyun süresi sınırlarını değiştirmek",
+        "haScopeUserProfileControl": "kutuda PIN olmadan kullanıcı değiştirmek",
+        "haScopeLibraryRefresh": "kitaplığı yeniden okumak",
+        "haScopeUIRestart": "ekranı yeniden başlatmak",
+        "appTimeExhausted": "Uygulama oyun süresi bugün için bitti.",
+        "appTimeUnavailable": "Bu uygulama şu anda kullanılamıyor."
       }
     },
     "uk": {
@@ -1398,7 +1475,14 @@
         "usersPinLocked": "Забагато спроб. Спробуй за {s} с.",
         "usersCurrent": "слухає зараз",
         "usersNotHere": "Цього немає в бібліотеці {name}.",
-        "usersDot": "Користувач: {name}"
+        "usersDot": "Користувач: {name}",
+        "haScopeParentalControl": "подовжувати й скидати ігровий час застосунків",
+        "haScopeParentalSettings": "змінювати ліміти ігрового часу застосунків",
+        "haScopeUserProfileControl": "перемикати користувача без PIN на боксі",
+        "haScopeLibraryRefresh": "перечитувати бібліотеку",
+        "haScopeUIRestart": "перезапускати екран",
+        "appTimeExhausted": "Ігровий час застосунків на сьогодні вичерпано.",
+        "appTimeUnavailable": "Цей застосунок зараз недоступний."
       }
     },
     "ru": {
@@ -1495,7 +1579,14 @@
         "usersPinLocked": "Слишком много попыток. Попробуй через {s} с.",
         "usersCurrent": "слушает сейчас",
         "usersNotHere": "Этого нет в библиотеке {name}.",
-        "usersDot": "Пользователь: {name}"
+        "usersDot": "Пользователь: {name}",
+        "haScopeParentalControl": "продлевать и сбрасывать игровое время приложений",
+        "haScopeParentalSettings": "менять лимиты игрового времени приложений",
+        "haScopeUserProfileControl": "переключать пользователя без PIN на боксе",
+        "haScopeLibraryRefresh": "перечитывать библиотеку",
+        "haScopeUIRestart": "перезапускать экран",
+        "appTimeExhausted": "Игровое время приложений на сегодня закончилось.",
+        "appTimeUnavailable": "Это приложение сейчас недоступно."
       }
     },
     "cs": {
@@ -1592,7 +1683,14 @@
         "usersPinLocked": "Příliš mnoho pokusů. Znovu za {s} s.",
         "usersCurrent": "teď poslouchá",
         "usersNotHere": "To není v knihovně uživatele {name}.",
-        "usersDot": "Uživatel: {name}"
+        "usersDot": "Uživatel: {name}",
+        "haScopeParentalControl": "prodlužovat a nulovat čas her v aplikacích",
+        "haScopeParentalSettings": "měnit limity času her v aplikacích",
+        "haScopeUserProfileControl": "přepínat uživatele bez PIN na boxu",
+        "haScopeLibraryRefresh": "znovu načíst knihovnu",
+        "haScopeUIRestart": "restartovat displej",
+        "appTimeExhausted": "Čas her v aplikacích je pro dnešek vyčerpán.",
+        "appTimeUnavailable": "Tato aplikace teď není k dispozici."
       }
     },
     "el": {
@@ -1689,7 +1787,14 @@
         "usersPinLocked": "Πάρα πολλές προσπάθειες. Ξανά σε {s} δευτ.",
         "usersCurrent": "ακούει τώρα",
         "usersNotHere": "Αυτό δεν είναι στη βιβλιοθήκη του {name}.",
-        "usersDot": "Χρήστης: {name}"
+        "usersDot": "Χρήστης: {name}",
+        "haScopeParentalControl": "παράταση και μηδενισμό χρόνου παιχνιδιού εφαρμογών",
+        "haScopeParentalSettings": "αλλαγή ορίων χρόνου παιχνιδιού εφαρμογών",
+        "haScopeUserProfileControl": "αλλαγή χρήστη χωρίς PIN στο κουτί",
+        "haScopeLibraryRefresh": "επανανάγνωση της βιβλιοθήκης",
+        "haScopeUIRestart": "επανεκκίνηση της οθόνης",
+        "appTimeExhausted": "Ο χρόνος παιχνιδιού εφαρμογών τελείωσε για σήμερα.",
+        "appTimeUnavailable": "Αυτή η εφαρμογή δεν είναι διαθέσιμη τώρα."
       }
     }
   }

@@ -93,6 +93,9 @@ describe('tileKeyOfRow', () => {
   it('forms the key as the display does', () => {
     assert.equal(tileKeyOfRow({ type: 'spotify', category: 'audiobook', artist: 'Eine Serie', id: 'x' }), KEY)
     assert.equal(tileKeyOfRow({ type: 'spotify', artist: 'Eine Serie', id: 'x' }), KEY)
+    // an entry of the Spotify-Sync: the parents' artist and category, as the display groups it
+    assert.equal(tileKeyOfRow({ type: 'spotify', source: 'spotify-sync', category: 'music', category_override: 'audiobook', artist: 'Sprecherin', artist_override: 'Eine Serie', id: 'x' }), KEY)
+    assert.equal(tileKeyOfRow({ type: 'spotify', source: 'spotify-sync', artist: 'Eine Serie', artist_override: '  ', id: 'x' }), KEY)
     assert.equal(tileKeyOfRow({ type: 'radio', category: 'radio', id: 'https://example.org/s' }), 'single:other:https://example.org/s')
     assert.equal(tileKeyOfRow({ type: 'spotify', category: 'music', playlistid: 'p1' }), 'single:music:p1')
     assert.equal(tileKeyOfRow({ type: 'library', libraryPath: 'audiobook/Ordner' }), 'lib:audiobook/Ordner')

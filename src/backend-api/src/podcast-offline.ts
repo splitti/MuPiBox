@@ -133,6 +133,8 @@ export class PodcastOffline {
   private abort: AbortController | null = null
   private lastError: { url: string; title: string; error: string; at: number } | null = null
   private syncing = false
+  // (asked again while a round ran - a new episode found by the regular fetch: one more round right after, not at the next hour)
+  private syncAgain = false
 
   constructor(private readonly deps: OfflineDeps) {}
 
@@ -410,8 +412,12 @@ export class PodcastOffline {
 
   /** Every podcast of the library; the files of podcasts no longer in it go */
   async syncAll(): Promise<void> {
-    if (this.syncing) return
+    if (this.syncing) {
+      this.syncAgain = true
+      return
+    }
     this.syncing = true
+    this.syncAgain = false
     try {
       await this.removeExpired()
       const feeds = await this.deps.feeds()
@@ -429,6 +435,7 @@ export class PodcastOffline {
     } finally {
       this.syncing = false
     }
+    if (this.syncAgain) await this.syncAll()
   }
 
   // Files in the folder that the list does not know (a crash between writing and noting it): gone

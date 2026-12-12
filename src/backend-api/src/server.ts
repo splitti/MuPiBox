@@ -84,6 +84,8 @@ import { registerAudioOutputRoutes, startAudioWatch } from './audio-output'
 import { episodeKey, MAX_KEEP, type OfflineEpisode, PodcastOffline } from './podcast-offline'
 import { setFeedHeadReader } from './podcast-search'
 import { EpisodeState, episodeStateSettings } from './episode-state'
+import { FeedPoller } from './feed-poll'
+import { checkFeedsAtStart, feedCheck } from './feed-start-check'
 import { HEARD_KEY, HeardStore, heardSettings } from './heard'
 import { feedItems, listOf, locateIn, neighbourOf, type Located, type PodcastEntry } from './episode-neighbour'
 import { tileKeyOfRow } from './app-api/tile-key'
@@ -645,6 +647,12 @@ async function readBodyCapped(response: Response, maxBytes: number): Promise<Buf
   return Buffer.concat(chunks)
 }
 
+/** What a feed's server said about the copy it sent (ETag, Last-Modified): sent back, it answers "not modified" */
+interface FeedValidators {
+  etag?: string
+  lastModified?: string
+}
+
 class RemoteFetchError extends Error {
   constructor(
     message: string,
@@ -672,11 +680,11 @@ const guardedLookupFor = (lanAllowed: boolean): net.LookupFunction => (hostname,
 
 // A GET as fetch() does it, but over a connection made with guardedLookupFor; redirects are not followed (the caller
 // checks every hop). No Accept-Encoding: the body comes as it is.
-function fetchPinned(url: URL, signal: AbortSignal, lanAllowed = false): Promise<Response> {
+function fetchPinned(url: URL, signal: AbortSignal, lanAllowed = false, extraHeaders: Record<string, string> = {}): Promise<Response> {
   return new Promise((resolve, reject) => {
     // (taken from the module when called, as https.request: the tests' stand-in for a feed server (nock) is seen)
     const request = url.protocol === 'https:' ? https.request : http.request
-    const req = request(url, { method: 'GET', lookup: guardedLookupFor(lanAllowed), signal, headers: { 'user-agent': 'MuPiBox', accept: '*/*' } }, (res) => {
+    const req = request(url, { method: 'GET', lookup: guardedLookupFor(lanAllowed), signal, headers: { 'user-agent': 'MuPiBox', accept: '*/*', ...extraHeaders } }, (res) => {
       const headers = new Headers()
       for (const [name, value] of Object.entries(res.headers)) {
         if (value !== undefined) headers.set(name, Array.isArray(value) ? value.join(', ') : value)
@@ -707,9 +715,20 @@ function fetchPinned(url: URL, signal: AbortSignal, lanAllowed = false): Promise
 // checked after DNS resolution, and the body is capped while it streams in.
 async function fetchRemote(
   raw: string,
-  opts: { maxBytes: number; timeoutMs: number; contentType?: RegExp },
-): Promise<{ body: Buffer; contentType: string }> {
-  const response = await openRemote(raw, AbortSignal.timeout(opts.timeoutMs))
+  opts: { maxBytes: number; timeoutMs: number; contentType?: RegExp; validators?: FeedValidators },
+): Promise<{ body: Buffer; contentType: string; notModified?: boolean; validators?: FeedValidators }> {
+  // (a conditional request: the server answers 304 without the body when nothing changed - a podcast feed is up to
+  // several MB and changes every few days)
+  const conditional: Record<string, string> = {}
+  if (opts.validators?.etag) conditional['if-none-match'] = opts.validators.etag
+  if (opts.validators?.lastModified) conditional['if-modified-since'] = opts.validators.lastModified
+  const response = await openRemote(raw, AbortSignal.timeout(opts.timeoutMs), conditional)
+  if (response.status === 304) return { body: Buffer.alloc(0), contentType: '', notModified: true }
+  const validators: FeedValidators = {}
+  const etag = response.headers.get('etag')
+  const lastModified = response.headers.get('last-modified')
+  if (etag) validators.etag = etag
+  if (lastModified) validators.lastModified = lastModified
   const contentType = response.headers.get('content-type') ?? ''
   if (opts.contentType && contentType && !opts.contentType.test(contentType)) {
     await response.body?.cancel()
@@ -721,7 +740,7 @@ async function fetchRemote(
     throw new RemoteFetchError(`response advertises ${advertised} bytes, cap is ${opts.maxBytes}`, 413)
   }
   try {
-    return { body: await readBodyCapped(response, opts.maxBytes), contentType }
+    return { body: await readBodyCapped(response, opts.maxBytes), contentType, validators }
   } catch (error) {
     throw new RemoteFetchError(String(error), 413)
   }
@@ -729,7 +748,7 @@ async function fetchRemote(
 
 // The checked GET of fetchRemote without reading the body: the answer (2xx) of the last hop, for a caller that
 // streams it (the podcast downloads, see podcast-offline.ts)
-async function openRemote(raw: string, signal: AbortSignal): Promise<Response> {
+async function openRemote(raw: string, signal: AbortSignal, extraHeaders: Record<string, string> = {}): Promise<Response> {
   let current = raw
   for (let hop = 0; hop <= 5; hop++) {
     const checked = checkRemoteUrl(current)
@@ -742,7 +761,9 @@ async function openRemote(raw: string, signal: AbortSignal): Promise<Response> {
     if (addresses.length === 0 || addresses.some((a) => (lanAllowed ? neverFetched(a.address) : isPrivateHost(a.address)))) {
       throw new RemoteFetchError(`${hostname} resolves to a private / loopback address`, 403)
     }
-    const response = await fetchPinned(checked.url, signal, lanAllowed)
+    const response = await fetchPinned(checked.url, signal, lanAllowed, extraHeaders)
+    // (only when asked conditionally: "not modified" is the answer then, not a redirect)
+    if (response.status === 304 && Object.keys(extraHeaders).length > 0) return response
     if (response.status >= 300 && response.status < 400) {
       const location = response.headers.get('location')
       await response.body?.cancel()
@@ -973,6 +994,9 @@ const rssRefreshIntervalMs = 15 * 60 * 1000
 const rssDueWaitMs = 3000
 const rssLastRefresh = new Map<string, number>()
 const rssRefreshing = new Set<string>()
+// What the server of a feed said about the copy kept (by cache key): sent with the next fetch, see fetchRemote. Kept
+// in memory only - the first fetch after a start is a whole one.
+const rssValidators = new Map<string, FeedValidators>()
 
 /** A minimal, well-formed empty feed, used as a last-resort fallback so a single
  * unreachable podcast never breaks the whole category listing (the frontend
@@ -1024,6 +1048,9 @@ function feedFailureOf(error: unknown): FeedFailure {
 // One fetch per feed at a time: the display, the app, the offline sync and the warm-up asking for the same feed
 // (with no cache yet) share it instead of each downloading and writing it
 const rssRefreshRuns = new Map<string, Promise<any>>()
+// (a feed whose answer was older than the copy kept: since when - after six hours the newest episode counts as taken down)
+const rssRejectedSince = new Map<string, number>()
+const rssStaleAcceptMs = 6 * 60 * 60 * 1000
 function refreshRssCache(rssUrl: string, cacheKey: string): Promise<any> {
   let running = rssRefreshRuns.get(cacheKey)
   if (!running) {
@@ -1071,12 +1098,35 @@ async function refreshRssCacheNow(rssUrl: string, cacheKey: string): Promise<any
 
   // A show of ARD Sounds ("ard:<id>", see ard-sounds.ts): its episodes from the ARD, in the shape of a feed
   let feed: any
+  let fetchedValidators: FeedValidators | undefined
   if (isArdFeed(rssUrl)) {
     feed = await ardFeed(rssUrl)
   } else {
-    // Checked on every hop and capped while streaming (this path had no URL check at all, see fetchRemote)
-    const xml = (await fetchRemote(rssUrl, { maxBytes: RSS_MAX_BYTES, timeoutMs: rssRefreshTimeoutMs })).body.toString('utf8')
+    // Checked on every hop and capped while streaming (this path had no URL check at all, see fetchRemote).
+    // Asked conditionally (ETag / Last-Modified of the last answer) when the copy kept is whole: "not modified" costs
+    // next to nothing, the feed is up to several MB.
+    const keptWhole = previousFeed?._slim === RSS_SLIM_VERSION && !rssCoverFileMissing(extractRssText(previousFeed?.rss?.channel?.image?.url))
+    const got = await fetchRemote(rssUrl, { maxBytes: RSS_MAX_BYTES, timeoutMs: rssRefreshTimeoutMs, validators: keptWhole ? rssValidators.get(cacheKey) : undefined })
+    if (got.notModified && previousFeed) return previousFeed
+    fetchedValidators = got.validators
+    const xml = got.body.toString('utf8')
     feed = parseRssFeedFast(xml) ?? parseRssFull(xml)
+  }
+  // (an answer without episodes - a login page of a hotspot, a server in trouble - or one older than the copy kept - a stale
+  // cache in front of the server - does not replace the copy: it is a failed fetch, the copy is shown on and the start check
+  // and the regular fetch try again; a podcast whose newest episode was really taken down is taken after rssStaleAcceptMs)
+  if (previousFeed) {
+    const verdict = feedCheck(previousFeed, feed)
+    if (!verdict.ok) {
+      const since = rssRejectedSince.get(cacheKey) ?? Date.now()
+      rssRejectedSince.set(cacheKey, since)
+      if (verdict.why.startsWith('no episodes') || Date.now() - since < rssStaleAcceptMs) throw new Error(`feed answer not taken: ${verdict.why}`)
+    }
+  }
+  rssRejectedSince.delete(cacheKey)
+  const keepValidators = () => {
+    if (fetchedValidators?.etag || fetchedValidators?.lastModified) rssValidators.set(cacheKey, fetchedValidators)
+    else rssValidators.delete(cacheKey)
   }
 
   const hasNewEpisode = latestEpisodeFingerprint(feed) !== latestEpisodeFingerprint(previousFeed)
@@ -1090,6 +1140,7 @@ async function refreshRssCacheNow(rssUrl: string, cacheKey: string): Promise<any
   const itemsChanged = previousFeed ? JSON.stringify(feed?.rss?.channel?.item ?? null) !== JSON.stringify(previousFeed?.rss?.channel?.item ?? null) : true
   if (previousFeed && !hasNewEpisode && !coverMissing && previousIsSlim && !itemsChanged) {
     // Nothing changed and the cached cover file is still there - keep serving as-is.
+    keepValidators()
     return previousFeed
   }
 
@@ -1104,6 +1155,7 @@ async function refreshRssCacheNow(rssUrl: string, cacheKey: string): Promise<any
 
   await mkdir(rssCacheDataDir, { recursive: true })
   await writeRssCacheFile(cacheFile, feed)
+  keepValidators()
   void warmRssEpisodeCovers(feed, 12)
 
   if (remoteCoverUrl) {
@@ -1123,28 +1175,60 @@ async function refreshRssCacheNow(rssUrl: string, cacheKey: string): Promise<any
   return feed
 }
 
-// A minute after start: refresh every configured podcast so that its list and the pictures
-// of its newest episodes are ready before somebody opens it.
+// A minute after start: every podcast of the library (all users) is fetched anew and checked - it has episodes and its
+// newest one is not older than the copy kept; one that fails is tried again, five attempts within three minutes
+// (feed-start-check.ts). So the list and the pictures of the newest episodes are ready before somebody opens a podcast,
+// also when the first fetch right after the start fails (the network is often not stable yet).
+// The podcasts of every user's library
+async function libraryFeeds(): Promise<string[]> {
+  const libraries = (await allLibraries().catch(() => null)) ?? [await readFile(dataFile, 'utf8').then((d) => JSON.parse(d) as unknown[], () => [])]
+  return (libraries.flat() as { type?: string; id?: unknown }[]).filter((e) => e?.type === 'rss' && typeof e.id === 'string').map((e) => e.id as string)
+}
+const cachedFeedOf = async (feed: string): Promise<unknown> => JSON.parse(await readFile(rssCacheFilePath(rssCacheKeyFor(feed)), 'utf8'))
+const refreshFeedNow = async (feed: string): Promise<unknown> => {
+  // (no network: not asked - a hanging name lookup costs every feed the whole timeout; and a podcast taken out of the library
+  // while a round runs is not fetched again: its copy and cover would come back after they were removed)
+  if (boxOffline()) throw new Error('the box is offline')
+  if (!(await libraryFeeds()).includes(feed)) throw new Error('no longer in the library')
+  const key = rssCacheKeyFor(feed)
+  rssLastRefresh.set(key, Date.now())
+  return refreshRssCache(feed, key)
+}
+
 async function warmConfiguredPodcasts(): Promise<void> {
-  try {
-    const data = JSON.parse(await readFile(dataFile, 'utf8')) as { type?: string; id?: string }[]
-    for (const entry of data) {
-      if (entry.type === 'rss' && typeof entry.id === 'string') {
-        const key = rssCacheKeyFor(entry.id)
-        rssLastRefresh.set(key, Date.now())
-        try {
-          const feed = await refreshRssCache(entry.id, key)
-          void warmRssEpisodeCovers(feed, 12)
-        } catch {
-          // Offline or feed down - it will be tried again when opened.
-        }
-      }
-    }
-  } catch {
-    // No data file yet.
-  }
+  await checkFeedsAtStart({
+    feeds: libraryFeeds,
+    cached: cachedFeedOf,
+    refresh: refreshFeedNow,
+    current: (_feed, now) => void warmRssEpisodeCovers(now, 12),
+    wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+    now: () => performance.now(),
+    log: (line) => console.log(`${new Date().toLocaleString()}: [MuPiBox-Server] ${line}`),
+    error: (line) => console.error(`${new Date().toLocaleString()}: [MuPiBox-Server] ${line}`),
+  }).catch((error) => console.error(`${new Date().toLocaleString()}: [MuPiBox-Server] podcast check at start: ${error}`))
 }
 setTimeout(() => void warmConfiguredPodcasts(), 60 * 1000).unref()
+
+// While the box runs: every podcast of the library is fetched again every 15 minutes (feed-poll.ts), so that a new episode is
+// on the box - in the lists of the display and, for a podcast kept on the SD card, downloaded - a few minutes after it came
+// out. The turn of each feed is kept there; the timer only looks every five minutes who is due.
+const feedPoller = new FeedPoller({
+  feeds: libraryFeeds,
+  offline: boxOffline,
+  fetchedWithin: (feed, ms) => Date.now() - (rssLastRefresh.get(rssCacheKeyFor(feed)) ?? 0) < ms,
+  // (an ARD show is asked at the ARD's interface, no validators: every fetch is a whole one)
+  cheap: (feed) => !isArdFeed(feed) && rssValidators.has(rssCacheKeyFor(feed)),
+  cached: cachedFeedOf,
+  refresh: refreshFeedNow,
+  changed: (feeds) => {
+    console.log(`${new Date().toLocaleString()}: [MuPiBox-Server] podcast fetch: something new at ${feeds.length} podcast(s)`)
+    // (the episodes kept on the SD card: the new one is fetched now, not at the next hourly round)
+    setTimeout(() => void podcastOffline.syncAll().catch(() => undefined), 20_000).unref()
+  },
+  now: () => performance.now(),
+  error: (line) => console.error(`${new Date().toLocaleString()}: [MuPiBox-Server] ${line}`),
+})
+setInterval(() => void feedPoller.round().catch(() => undefined), 5 * 60 * 1000).unref()
 
 // --------------------------------------------
 // Podcast episodes on the SD card (podcast-offline.ts)
@@ -1245,13 +1329,30 @@ async function appTimeQuietBlocked(): Promise<boolean> {
   const now = Date.now()
   if (Number(cfg.playbackOverride?.forceBlockUntil ?? 0) > now) return true
   if (Number(cfg.playbackOverride?.allowUntil ?? 0) > now) return false
+  // (the display off - by its timer or the screen saver - while a game is open: the child has gone, the game's time
+  // stops; the app is closed and asks again when it is opened)
+  if (await appTimeDisplayOff()) return true
   if (!cfg.quietHours?.enabled) return false
+  // (the player writes playtime.json anew every second, without a rename: a read in that moment finds it empty or cut
+  // off - the answer of the last good read holds for a few seconds then, instead of closing the game)
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const value = JSON.parse(await fs.promises.readFile(playtimeFile, 'utf8')) as { quiet?: { inWindow?: unknown; state?: string } }
+      if (typeof value.quiet?.inWindow !== 'boolean') return true
+      appTimeQuietSeen = { blocked: value.quiet.inWindow || value.quiet.state === 'blocked', at: Date.now() }
+      return appTimeQuietSeen.blocked
+    } catch {
+      await new Promise((resolve) => setTimeout(resolve, 100))
+    }
+  }
+  return appTimeQuietSeen && Date.now() - appTimeQuietSeen.at < 10000 ? appTimeQuietSeen.blocked : true
+}
+let appTimeQuietSeen: { blocked: boolean; at: number } | null = null
+async function appTimeDisplayOff(): Promise<boolean> {
   try {
-    const value = JSON.parse(await fs.promises.readFile(playtimeFile, 'utf8')) as { quiet?: { inWindow?: unknown; state?: string } }
-    if (typeof value.quiet?.inWindow !== 'boolean') return true
-    return value.quiet.inWindow || value.quiet.state === 'blocked'
+    return (JSON.parse(await fs.promises.readFile(monitorFile, 'utf8')) as { monitor?: unknown }).monitor === 'Off'
   } catch {
-    return true
+    return false
   }
 }
 const appTimeBudget = new AppTimeBudget(path.join(DATA_DIR, 'app-time-checkpoint.json'), () => appTimePolicy(appTimeSettings(), new Date()))
@@ -1306,13 +1407,26 @@ haRouter.get('/app-time', requireSession, async (_req, res) => {
 haRouter.post('/app-time', requireSession, requireCsrf, async (req, res) => {
   const next = parseAppTimeSettings(req.body)
   if (!next || (next.enabled && !next.apps.length)) { res.status(400).json({ error: 'invalid_value' }); return }
+  // (the days the page loaded: a day the parent did not touch keeps what Home Assistant may have set meanwhile)
+  const base = parseAppTimeSettings({ enabled: false, apps: [], limitsMinutes: (req.body as { baseLimits?: unknown })?.baseLimits })?.limitsMinutes
   try {
-    const previous = appTimeSettings()
+    // (a section that cannot be read any more is overwritten by the page instead of blocking it for good)
+    const stored = () => { try { return appTimeSettings() } catch { return defaultAppTimeSettings() } }
+    const previous = stored()
     const known = new Set((await appTimeDisplayExtensions()).map((a) => a.id))
     if (next.apps.some((id) => !known.has(id) && !previous.apps.includes(id))) { res.status(400).json({ error: 'unknown_app' }); return }
-    await updateMupiboxConfig((cfg) => { cfg.appTimeLimit = next })
-    if (previous.enabled !== next.enabled || JSON.stringify(previous.apps) !== JSON.stringify(next.apps)) reloadDisplay()
-    res.json({ settings: next, state: await appTimeActivity.state(), apps: await appTimeDisplayExtensions() })
+    let saved = next
+    await updateMupiboxConfig((cfg) => {
+      const current = (cfg.appTimeLimit === undefined ? null : parseAppTimeSettings(cfg.appTimeLimit)) ?? defaultAppTimeSettings()
+      const limitsMinutes = { ...next.limitsMinutes }
+      if (base) for (const day of Object.keys(limitsMinutes) as (keyof typeof limitsMinutes)[]) if (limitsMinutes[day] === base[day]) limitsMinutes[day] = current.limitsMinutes[day]
+      saved = { ...next, limitsMinutes }
+      // (nothing changed: the config is not written - a save is a write to the SD card with its copies)
+      if (cfg.appTimeLimit !== undefined && JSON.stringify(parseAppTimeSettings(cfg.appTimeLimit)) === JSON.stringify(saved)) return false
+      cfg.appTimeLimit = saved
+    })
+    if (previous.enabled !== saved.enabled || JSON.stringify(previous.apps) !== JSON.stringify(saved.apps)) reloadDisplay()
+    res.json({ settings: saved, state: await appTimeActivity.state(), apps: await appTimeDisplayExtensions() })
   } catch {
     res.status(503).json({ error: 'temporarily_unavailable' })
   }
@@ -2228,6 +2342,7 @@ async function removeRssPictures(removed: unknown): Promise<void> {
   // refresh interval - the kept feed still points at the pictures deleted here)
   const cacheKey = rssCacheKeyFor(entry.id)
   rssLastRefresh.delete(cacheKey)
+  rssValidators.delete(cacheKey)
   let gone = 0
   let thumbNames: Set<string> | undefined
   for (const file of await rssPictureFiles(entry.id)) {
@@ -2469,6 +2584,7 @@ async function nasIndexWalk(folder: string, version: string | undefined, depth: 
     }
   }
   const facts: NasFolderFacts = {
+    f: NAS_FACTS_FORMAT,
     v: version,
     audio,
     container,
@@ -5889,7 +6005,7 @@ function nasSettings(config: MupiboxConfig | undefined): NasConfig | undefined {
 const nasLocalRoot = '/home/dietpi/MuPiBox/media/NAS'
 const nasDownloadMarker = '.mupibox-nas-download'
 
-const nasAudioExtensions = ['.mp3', '.flac', '.wav', '.wma', '.ogg', '.m4a']
+const nasAudioExtensions = ['.mp3', '.flac', '.wav', '.wma', '.ogg', '.opus', '.m4a']
 
 // The share of an SMB NAS is mounted by nas_smb.sh and read by a helper process next to server.js (nas/smb.ts).
 const nasSmb = smbSystem(path.join(serverDir, 'nas-smb-helper.js'))
@@ -6278,7 +6394,10 @@ interface NasFolderFacts {
   track?: string | null // without an own picture: its first MP3 / FLAC, whose embedded picture can be the cover (null: none)
   trackV?: string // that file's ETag/date
   at: number
+  f?: number // the format of these facts (NAS_FACTS_FORMAT): older ones are read again once
 }
+// (2: .opus counts as audio - a folder of Opus files was kept as "no audio", and an .ogg album without a track for its cover)
+const NAS_FACTS_FORMAT = 2
 const nasFolderIndexFile = path.join(CACHE_DIR, 'nas-folders.json')
 let nasFolderIndex: Record<string, NasFolderFacts> = (() => {
   try {
@@ -6323,10 +6442,11 @@ async function nasFolderFacts(folderPath: string, version?: string): Promise<Nas
   const key = normalizeNasPath(folderPath)
   const known = nasFolderIndex[key]
   // (an album without a picture read before the box looked at the first audio file: read again once)
-  if (known && version !== undefined && known.v === version && (known.own || !known.audio || known.track !== undefined)) return known
+  if (known && version !== undefined && known.v === version && known.f === NAS_FACTS_FORMAT && (known.own || !known.audio || known.track !== undefined)) return known
   const files = await nasListFiles(folderPath)
   const own = pickCoverImage(files)
   const facts: NasFolderFacts = {
+    f: NAS_FACTS_FORMAT,
     v: version,
     audio: nasHasAudio(files),
     container: await folderIsContainer(files, nasListFiles),
@@ -7404,6 +7524,7 @@ async function nasFolderEntries(folderPath: string, asTiles = false): Promise<{ 
   if (nasHasAudio(files) && subfolders.some((sub) => factsOf.get(sub.path)?.audio || factsOf.get(sub.path)?.container)) {
     const own = pickCoverImage(files)
     const ownFacts: NasFolderFacts = {
+      f: NAS_FACTS_FORMAT,
       audio: true,
       container: false,
       own: own?.path,
@@ -7630,6 +7751,7 @@ const nasContentTypes: Record<string, string> = {
   '.wav': 'audio/wav',
   '.wma': 'audio/x-ms-wma',
   '.ogg': 'audio/ogg',
+  '.opus': 'audio/ogg',
   '.m4a': 'audio/mp4',
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
@@ -8811,7 +8933,7 @@ async function trackCover(file: string, seen?: { none?: boolean }): Promise<stri
   const colon = file.indexOf(':')
   const type = file.slice(0, colon)
   const filePath = file.slice(colon + 1)
-  if (!/\.(mp3|flac)$/i.test(filePath)) return undefined // the formats embedded-cover.ts reads
+  if (!/\.(mp3|flac|opus|ogg)$/i.test(filePath)) return undefined // the formats embedded-cover.ts reads
   let seed: string
   let read: (start: number, end: number) => Promise<Buffer>
   if (type === 'nas') {
@@ -8890,7 +9012,7 @@ let embeddedCoverRunning = false
 // The first MP3 / FLAC of a folder (the order the player plays it in), for its picture: { track: null } when there is none.
 function coverTrackFacts(files: NasFileEntry[]): { track: string | null; trackV?: string } {
   const first = files
-    .filter((f) => !f.isdir && /\.(mp3|flac)$/i.test(f.name))
+    .filter((f) => !f.isdir && /\.(mp3|flac|opus|ogg)$/i.test(f.name))
     .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }))[0]
   if (!first) return { track: null }
   const version = first.version ?? (first.additional?.size !== undefined ? String(first.additional.size) : undefined)

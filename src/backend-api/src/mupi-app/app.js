@@ -34,6 +34,9 @@ const AREAS = [
   { id: 'bibliothek', title: 'Bibliothek', icon: 'lib' },
   { id: 'einstellungen', title: 'Einstellungen', icon: 'gear' },
 ]
+// (the side bar has one more entry: the extensions - their page (install, switch on and off, remove), and under it the settings pages of the installed ones; the
+// tab bar of a phone stays at five, a sixth label would not fit - there the extensions are a card of the settings page)
+const EXT_AREA = { id: 'erweiterungen', title: 'Erweiterungen', icon: 'plug' }
 
 const state = {
   schema: null,
@@ -198,6 +201,8 @@ function go(id) {
   route()
 }
 function areaOf(page) {
+  // (the page of the extensions and the pages of the installed ones: the "Erweiterungen" entry of the side bar)
+  if (page?.extId || page?.id === EXT_AREA.id) return EXT_AREA.id
   let p = page
   while (p && p.parent) p = state.pages.get(p.parent)
   return p?.id ?? page?.area ?? 'start'
@@ -360,12 +365,17 @@ function renderChrome(page) {
   $('#power-btn').addEventListener('click', openPowerSheet)
   $('#logout-btn')?.addEventListener('click', () => confirmSheet('Abmelden', 'Von der App abmelden? Danach fragt sie wieder nach dem Passwort.', logout))
 
+  // (a phone has no tab for the extensions: their pages belong to the settings there)
+  const tabArea = area === EXT_AREA.id ? 'einstellungen' : area
   $('#tabbar').innerHTML = AREAS.map(
-    (a) => `<button class="tab" data-go="${a.id}" ${a.id === area ? 'aria-current="page"' : ''}><span class="pill">${icon(a.icon, 21)}</span><span>${a.title}</span></button>`,
+    (a) => `<button class="tab" data-go="${a.id}" ${a.id === tabArea ? 'aria-current="page"' : ''}><span class="pill">${icon(a.icon, 21)}</span><span>${a.title}</span></button>`,
   ).join('')
 
-  // (the pages of the extensions stand under the groups: the page of the extension, or the extension a sub page belongs to, is marked)
-  const groups = area === 'einstellungen' ? [...state.schema.settingsGroups, ...extPages.list.map((e) => state.pages.get(e.pageId)).filter(Boolean)] : []
+  // (a main entry opens its sub entries only while it or one of them is shown: the groups under Einstellungen, the settings pages of the
+  // installed extensions under Erweiterungen; the page of the extension, or the extension a sub page belongs to, is marked)
+  const groups = area === 'einstellungen' ? state.schema.settingsGroups : []
+  const extLinks = extPages.list.map((e) => state.pages.get(e.pageId)).filter(Boolean)
+  const subLinks = (a) => (a.id === 'einstellungen' ? groups : a.id === EXT_AREA.id && area === EXT_AREA.id ? extLinks : [])
   const groupOf = (() => {
     let p = page
     while (p && p.parent && !p.parent.startsWith('g-') && p.parent !== 'einstellungen') p = state.pages.get(p.parent)
@@ -374,9 +384,9 @@ function renderChrome(page) {
   })()
   $('#sidebar').innerHTML = `
     <div class="brand-block">${LOGO}${versionBadge()}</div>
-    ${AREAS.map(
-      (a) => `<button class="side-link" data-go="${a.id}" ${a.id === area && !(area === 'einstellungen' && page.id !== 'einstellungen') ? 'aria-current="page"' : ''}>${icon(a.icon)}${a.title}</button>
-      ${a.id === 'einstellungen' ? groups.map((g) => `<button class="side-link sub" data-go="${g.id}" ${g.id === groupOf ? 'aria-current="page"' : ''}>${icon(g.icon, 18)}${esc(g.title)}</button>`).join('') : ''}`,
+    ${[...AREAS, EXT_AREA].map(
+      (a) => `<button class="side-link" data-go="${a.id}" ${a.id === area && !((a.id === 'einstellungen' || a.id === EXT_AREA.id) && page.id !== a.id) ? 'aria-current="page"' : ''}>${icon(a.icon)}${a.title}</button>
+      ${subLinks(a).map((g) => `<button class="side-link sub" data-go="${g.id}" ${g.id === groupOf ? 'aria-current="page"' : ''}>${icon(g.icon, 18)}${esc(g.title)}</button>`).join('')}`,
     ).join('')}`
   renderPageNav(page)
   for (const el of document.querySelectorAll('[data-go]')) el.onclick = () => go(el.dataset.go)
@@ -438,14 +448,14 @@ document.addEventListener('mupi-cards', () => {
 const EXT_GROUP = { id: 'g-ext', sections: [] }
 const groupNav = (g) =>
   g === EXT_GROUP
-    ? extPages.list.map((e) => e.pageId)
+    ? ['erweiterungen', ...extPages.list.map((e) => e.pageId)] // (the page of the extensions first, then the pages of the installed ones)
     : (g?.sections || []).flatMap((s) => (s.items || []).filter((i) => i.type === 'nav' && !extPages.adopted.has(i.target)).map((i) => i.target))
 // The settings group of a page: the one it belongs to, or - a page of another area - the one listing it (Spotify and
 // the NAS are pages of the library that Dienste lists too)
 function groupOf(page) {
   if (!page) return null
   // (the page of an extension: with the other extensions' pages - not its sub pages, which the list shows under it)
-  if (page.extId && page.parent === 'einstellungen') return EXT_GROUP
+  if ((page.extId && page.parent === 'einstellungen') || page.id === EXT_AREA.id) return EXT_GROUP
   if (page.parent?.startsWith('g-')) return state.pages.get(page.parent) ?? null
   return state.schema.pages.find((g) => g.id.startsWith('g-') && groupNav(g).includes(page.id)) ?? null
 }
@@ -456,7 +466,7 @@ function groupPages(page) {
   const g = groupOf(page)
   if (!g) return []
   const order = groupNav(g)
-  const listed = order.map((id) => state.pages.get(id)).filter((p) => p && (p.parent === g.id || !p.parent?.startsWith('g-')))
+  const listed = order.map((id) => state.pages.get(id)).filter((p) => p && (p.parent === g.id || g === EXT_GROUP || !p.parent?.startsWith('g-')))
   return [...listed, ...state.schema.pages.filter((p) => p.parent === g.id && !order.includes(p.id))]
 }
 
@@ -777,12 +787,14 @@ function childNav(page) {
   // the settings: a card per group (as the design; two columns on the PC)
   if (page.id === 'einstellungen') {
     return [
+      // (the extensions and their settings pages have their own entry in the side bar: here they are only for the screens without one -
+      // the phone, a small window; see .in-sidebar)
       // (on the phone, which has no side bar: the logo and the version on top of the settings)
       `<div class="card brand-card">${LOGO}${versionBadge()}</div>`,
       `<div class="group-grid wide">${kids
         .map(
           (k) =>
-            `<button class="group-card" data-go="${esc(k.id)}"><span class="tile">${icon(k.icon || 'chevron', 20)}</span><span class="lbl"><b>${esc(k.title)}</b>${k.description || k.extId ? `<small>${esc(k.description || 'Einstellungen der Erweiterung')}</small>` : ''}</span><span class="chev">${icon('chevron', 18)}</span></button>`,
+            `<button class="group-card${k.extId || k.id === EXT_AREA.id ? ' in-sidebar' : ''}" data-go="${esc(k.id)}"><span class="tile">${icon(k.icon || 'chevron', 20)}</span><span class="lbl"><b>${esc(k.title)}</b>${k.description || k.extId ? `<small>${esc(k.description || 'Einstellungen der Erweiterung')}</small>` : ''}</span><span class="chev">${icon('chevron', 18)}</span></button>`,
         )
         .join('')}</div>`,
     ]
@@ -2198,7 +2210,7 @@ function mountAppTime(root) {
   for (const id of cfg.apps) if (!apps.has(id)) apps.set(id, id)
   card.innerHTML = `<p class="ring-line" id="app-time-status"></p>
     <div class="row"><span class="lbl"><b>${esc(tr('Eigenes App-Tageslimit'))}</b></span><label class="switch"><input id="app-time-enabled" type="checkbox" ${cfg.enabled ? 'checked' : ''}><span></span></label></div>
-    <p class="help">${esc(tr('Nur ausgewählte Vollbild-Apps werden gezählt. Nicht-Spiele wie Uhr oder NFC bitte nicht auswählen.'))}</p>
+    <p class="help">${esc(tr('Nur ausgewählte Erweiterungen mit eigener Seite am Display werden gezählt, zum Beispiel Fußball oder Wetter. Uhr, NFC oder Musiksteuerung bitte nicht auswählen.'))}</p>
     ${[...apps].map(([id, name]) => `<label class="row"><span class="lbl">${esc(name)}</span><input type="checkbox" data-app-time-id="${esc(id)}" ${cfg.apps.includes(id) ? 'checked' : ''}></label>`).join('') || `<p class="help">${esc(tr('Keine Erweiterungen mit Display installiert.'))}</p>`}
     <div class="row"><span class="lbl"><b>${esc(tr('Tageslimit in Minuten'))}</b></span></div>
     ${DAY_KEYS.map((day, i) => `<label class="row"><span class="lbl">${esc(tr(DAY_LONG[i]))}</span><input class="input" style="width:90px" type="number" min="0" max="1440" step="1" data-app-time-day="${day}" value="${esc(cfg.limitsMinutes[day])}"></label>`).join('')}
@@ -2217,7 +2229,7 @@ function mountAppTime(root) {
     if (inputs.some((e) => e.value === '' || !e.checkValidity()) || (enabled && !apps.length)) { toast('Bitte gültige Minuten und mindestens eine App auswählen', 'info'); return }
     const limitsMinutes = Object.fromEntries(inputs.map((e) => [e.dataset.appTimeDay, Number(e.value)]))
     save.disabled = true
-    const r = await api(`${API}/app-time`, { method: 'POST', body: { enabled, apps, limitsMinutes } })
+    const r = await api(`${API}/app-time`, { method: 'POST', body: { enabled, apps, limitsMinutes, baseLimits: caps.appTime?.settings?.limitsMinutes } })
     save.disabled = false
     toast(r.ok ? 'Gespeichert' : errorText(r), r.ok ? 'ok' : 'info')
     if (r.ok) { caps.appTime = r.body; drawAppTimeStatus() }
@@ -3420,16 +3432,17 @@ async function removeLibEntries(items, { subscriptionEnded = false } = {}) {
 
 /* A day's limit per tile of the start page (5.1, "Kachel-Limit"): "Höchstens am Tag" in the sheet of a tile - an
    artist's group, a playlist or station of its own, a folder of the SD card or the NAS. The key as the display forms it
-   (frontend-box tile-key.ts): the entry's own artist and category, not the names the app gives (artist_override) -
-   the display groups its tiles by those. The player counts and ends it (Spielzeit › Kacheln mit Limit). */
+   (frontend-box tile-key.ts): the artist and category the parents gave an entry of the Spotify-Sync (artist_override,
+   category_override), else the entry's own - the display groups its tiles by those. The player counts and ends it
+   (Spielzeit › Kacheln mit Limit). */
 
 const tileCat = (c) => (!c ? 'audiobook' : c === 'radio' ? 'other' : String(c))
 function tileKeyOfItem(it) {
   if (!it) return null
   if (it.nasPath) return `nas:${it.nasPath}`
   if (it.type === 'library') return it.libraryPath ? `lib:${it.libraryPath}` : null
-  const cat = tileCat(it.category)
-  const artist = String(it.artist ?? '')
+  const cat = tileCat(it.category_override || it.category)
+  const artist = String(it.artist_override ?? '').trim() || String(it.artist ?? '')
   if (!artist) {
     // (as the display's isStandaloneMedia: a playlist or a station on a tile of its own)
     if (it.playlistid) return `single:${cat}:${it.playlistid}`
@@ -3439,7 +3452,7 @@ function tileKeyOfItem(it) {
   return `artist:${cat}:${artist}`
 }
 // the tile's name as the display shows it
-const tileNameOfItem = (it) => String(it?.artist || it?.title || '')
+const tileNameOfItem = (it) => String(String(it?.artist_override ?? '').trim() || it?.artist || it?.title || '')
 const TILE_MINUTES = [15, 30, 45, 60, 90, 120]
 
 function tileLimitField() {
@@ -4818,7 +4831,7 @@ function openNfcSheet(media, { back = null, image = '' } = {}) {
 // A dialog an extension describes (hostApi 17, ui item `form`): the route `form` answers
 //   { ok, message?, title, fields: [{ key, label, type: 'text' | 'select' | 'combo' | 'number', value, options?, optionsBy?, keep?, help?, required?, maxLength? }],
 //     image?: { url, label, picker: { target, title, query } }, rows?: { label, columns: [{ key, label, readonly? }], items: [{ ... }] },
-//     links?: [{ label, get }], submit }
+//     links?: [{ label, get }], submit, enter? }
 // `options` of a select are [{ value, label }], of a combo plain texts (a text field that suggests them - an existing folder, or a new
 // name); `optionsBy: { key, map: { <value of that field>: [...] } }` takes them from another field's value. The user's entries go to
 // the item's `post` as { values, rows, image }; it answers { ok, message }. A link asks its `get` for a new description (the
@@ -4881,7 +4894,7 @@ async function openExtForm(item, state = null, box = null) {
   }
   draw(
     `${box ? '' : `<h2>${esc(tr(desc.title ?? ''))}</h2>`}
-     ${desc.message ? `<p class="help" style="margin:0">${esc(tr(desc.message))}</p>` : ''}
+     ${desc.message ? `<p class="help xf-message" style="margin:0">${esc(tr(desc.message))}</p>` : ''}
      <div class="xf-head">
        ${desc.image ? `<div class="xf-image"><button type="button" class="xf-cover" id="xf-image" aria-label="${esc(tr(desc.image.label ?? 'Cover'))}">${image ? `<img src="${esc(image)}" alt="">` : `<span class="xf-nocover">${icon('image', 32)}</span>`}<span class="xf-pen">${icon('edit', 16)}</span></button></div>` : ''}
        <div class="xf-fields">${desc.fields.map(fieldHtml).join('')}</div>
@@ -4919,6 +4932,14 @@ async function openExtForm(item, state = null, box = null) {
         }
         input.addEventListener('input', sync)
         input.addEventListener('change', sync)
+        // (`enter: true` in the description: Enter in a text field is a tap on the button - a search, say)
+        if (desc.enter === true && input.tagName === 'INPUT') {
+          input.addEventListener('keydown', (event) => {
+            if (event.key !== 'Enter' || event.isComposing || event.shiftKey || event.ctrlKey || event.altKey || event.metaKey) return
+            event.preventDefault()
+            sheet.querySelector('#xf-ok')?.click()
+          })
+        }
         input.addEventListener('xf-mark', mark)
         mark()
       }
@@ -4939,6 +4960,35 @@ async function openExtForm(item, state = null, box = null) {
             onCancel: reopen({}),
           })
         }
+      }
+      // (a picture dragged from the computer onto the cover: squared as in the picker, given to the box and shown at once)
+      if (pick) {
+        const zone = pick.closest('.xf-image') ?? pick
+        const target = String(desc.image.picker?.target ?? 'own:cover')
+        pick.title = tr('Bild hierher ziehen oder antippen')
+        const hasFiles = (ev) => [...(ev.dataTransfer?.types ?? [])].includes('Files')
+        zone.addEventListener('dragover', (ev) => {
+          if (!hasFiles(ev)) return
+          ev.preventDefault()
+          ev.dataTransfer.dropEffect = 'copy'
+          zone.classList.add('xf-drop')
+        })
+        zone.addEventListener('dragleave', () => zone.classList.remove('xf-drop'))
+        zone.addEventListener('drop', async (ev) => {
+          if (!hasFiles(ev)) return
+          ev.preventDefault()
+          zone.classList.remove('xf-drop')
+          const file = [...(ev.dataTransfer.files ?? [])].find((f) => f.type.startsWith('image/'))
+          if (!file) return toast(tr('Das ist kein JPG- oder PNG-Bild.'), 'info')
+          const blob = await squareImage(file).catch(() => null)
+          if (!blob) return toast(tr(blob === null ? 'Das Bild ließ sich nicht öffnen.' : 'Das Bild ist zu klein (mindestens 200 × 200 px).'), 'info')
+          const r = await putCoverBlob(target, blob)
+          if (!r.ok) return toast(tr(coverApplyError(r)), 'info')
+          if (!box) close()
+          // (shown from the address the page itself is on: the box's own name for itself may not be known to this computer)
+          const shown = r.body?.url ? new URL(String(r.body.url), location.href).pathname : image
+          reopen({ image: shown, picked: String(r.body?.url ?? '') || picked })()
+        })
       }
       for (const button of sheet.querySelectorAll('[data-xflink]')) {
         button.onclick = async () => {
@@ -5209,9 +5259,9 @@ function fillTagRows(box, rows, redraw, tiles = false) {
 }
 
 // the services of the cover search, as their badge on a result
-const COVER_SOURCES = { itunes: 'iTunes', deezer: 'Deezer', spotify: 'Spotify' }
+const COVER_SOURCES = { itunes: 'iTunes', deezer: 'Deezer', spotify: 'Spotify', openlibrary: 'Open Library' }
 
-/* Choosing a cover: a search at iTunes, Deezer and Spotify or an own picture, for a folder of the SD card or an entry */
+/* Choosing a cover: a search at iTunes, Deezer, Spotify and Open Library or an own picture, for a folder of the SD card or an entry */
 
 // target: 'local:<path>' (the folder gets it as cover.jpg) or 'own:<name>' (stored among the own pictures, onDone gets
 // its address); query: the search it starts with, fallbacks: shorter ones when it finds nothing; current: the picture
@@ -5221,25 +5271,14 @@ function openCoverPicker({ target, title, query, fallbacks, current, hidden = fa
   let finished = false // (done or hidden: onCancel is for a picker that was left without)
   let results = []
   let chosen = null // { i } of a result, or { blob, url } of an own picture
-  const coverError = (r) =>
-    ({
-      download_failed: 'Das Bild ließ sich nicht laden – bitte ein anderes nehmen.',
-      too_small: 'Das Bild ist zu klein (mindestens 200 × 200 px).',
-      not_an_image: 'Das ist kein JPG- oder PNG-Bild.',
-      too_large: 'Das Bild ist zu groß.',
-      item_not_found: 'Den Ordner gibt es nicht mehr.',
-      nas_denied: 'Die Box darf in diesen NAS-Ordner nicht schreiben – dem NAS-Konto der Box fehlt das Schreibrecht.',
-      nas_offline: 'Das NAS antwortet gerade nicht.',
-      nas_not_selected: 'Dieser NAS-Ordner ist nicht freigegeben.',
-      nas_failed: 'Das NAS hat das Bild nicht angenommen.',
-    })[r.body?.error] ?? 'Das hat nicht geklappt'
+  const coverError = coverApplyError
   openSheet(
     `<h2>Cover für „${esc(title)}“</h2>
      <div class="cover-now">${current ? `<span class="lib-thumb"><img src="${esc(current)}" alt=""></span>` : ''}<p class="help" style="margin:0">Ein Bild antippen und übernehmen – oder ein eigenes Bild vom Gerät nehmen. Es wird quadratisch zugeschnitten.</p></div>
      ${onHide && hidden ? `<div class="cover-hidden"><p class="help" style="margin:0">Dieser Ordner wird gerade ohne Cover gezeigt.</p><button class="btn sm" id="cp-hide">Cover wieder zeigen</button></div>` : ''}
      ${onHide && !hidden && current ? `<div class="cover-hidden"><p class="help" style="margin:0">Lieber gar kein Bild? Die Bilder im Ordner bleiben dabei erhalten.</p><button class="btn sm" id="cp-hide">${icon('close', 16)}Kein Cover</button></div>` : ''}
      <form class="cover-search" id="cp-form"><div class="search">${icon('search')}<input class="input" id="cp-q" type="search" value="${esc(query)}" autocomplete="off" enterkeyhint="search" aria-label="Cover suchen"></div><button class="btn" type="submit">Suchen</button></form>
-     <p class="help" style="margin:0">Sucht bei iTunes, Deezer und Spotify – der Suchbegriff geht dafür an Apple, Deezer und Spotify.</p>
+     <p class="help" style="margin:0">Sucht bei iTunes, Deezer, Spotify und Open Library – der Suchbegriff geht dafür an Apple, Deezer, Spotify und die Internet Archive (Open Library).</p>
      <div class="covers cover-pick" id="cp-list"></div>
      <input type="file" id="cp-file" accept="image/*" hidden>
      <div class="btns cover-actions"><button class="btn" id="cp-own">${icon('image', 18)}Eigenes Bild</button>${reset ? `<button class="btn" id="cp-reset"${reset.off ? ' disabled' : ''}>${icon('undo', 18)}Cover des Mediums nehmen</button>` : ''}<button class="btn" data-close>Abbrechen</button><button class="btn primary" id="cp-ok" disabled>Übernehmen</button></div>`,
@@ -5282,7 +5321,7 @@ function openCoverPicker({ target, title, query, fallbacks, current, hidden = fa
         results = r.ok ? (r.body?.results ?? []) : []
         if (chosen && !chosen.blob) chosen = null
         draw()
-        if (!r.ok) list.innerHTML = `<p class="help covers-empty">${r.status === 502 ? 'iTunes, Deezer und Spotify sind gerade nicht erreichbar.' : 'Die Suche hat nicht geklappt.'}</p>`
+        if (!r.ok) list.innerHTML = `<p class="help covers-empty">${r.status === 502 ? 'iTunes, Deezer, Spotify und Open Library sind gerade nicht erreichbar.' : 'Die Suche hat nicht geklappt.'}</p>`
       }
       $('#cp-form', sheet).onsubmit = (e) => {
         e.preventDefault()
@@ -5324,15 +5363,7 @@ function openCoverPicker({ target, title, query, fallbacks, current, hidden = fa
         ok.disabled = true
         ok.textContent = 'Wird übernommen …'
         const r = chosen.blob
-          ? await fetch(`${API}/cover-apply?target=${encodeURIComponent(target)}`, {
-              method: 'PUT',
-              credentials: 'same-origin',
-              headers: { 'Content-Type': 'application/octet-stream', 'x-mupibox-csrf': state.csrf },
-              body: chosen.blob,
-            }).then(
-              async (x) => ({ ok: x.ok, status: x.status, body: await x.json().catch(() => ({})) }),
-              () => ({ ok: false, status: 0, body: {} }),
-            )
+          ? await putCoverBlob(target, chosen.blob)
           : await api(`${API}/cover-apply`, { method: 'POST', body: { target, image: results[chosen.i].image } })
         if (!r.ok) {
           ok.disabled = false
@@ -5358,6 +5389,33 @@ function openCoverPicker({ target, title, query, fallbacks, current, hidden = fa
 
 // "084 Das Zirkusfest" / "1 - Flucht in der Nacht" without the episode number (catalogs often name it otherwise)
 const withoutNumber = (name) => String(name).replace(/^\d{1,4}\s*(?:[-.:)_]\s*)?/, '').trim() || String(name)
+
+// What the box answered to a cover that could not be taken, as a sentence
+const coverApplyError = (r) =>
+  ({
+    download_failed: 'Das Bild ließ sich nicht laden – bitte ein anderes nehmen.',
+    too_small: 'Das Bild ist zu klein (mindestens 200 × 200 px).',
+    not_an_image: 'Das ist kein JPG- oder PNG-Bild.',
+    too_large: 'Das Bild ist zu groß.',
+    item_not_found: 'Den Ordner gibt es nicht mehr.',
+    nas_denied: 'Die Box darf in diesen NAS-Ordner nicht schreiben – dem NAS-Konto der Box fehlt das Schreibrecht.',
+    nas_offline: 'Das NAS antwortet gerade nicht.',
+    nas_not_selected: 'Dieser NAS-Ordner ist nicht freigegeben.',
+    nas_failed: 'Das NAS hat das Bild nicht angenommen.',
+  })[r.body?.error] ?? 'Das hat nicht geklappt'
+
+// An own picture (squareImage) given to the box as the cover of `target`: { ok, status, body }, body.url the box's address of it
+function putCoverBlob(target, blob) {
+  return fetch(`${API}/cover-apply?target=${encodeURIComponent(target)}`, {
+    method: 'PUT',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/octet-stream', 'x-mupibox-csrf': state.csrf },
+    body: blob,
+  }).then(
+    async (x) => ({ ok: x.ok, status: x.status, body: await x.json().catch(() => ({})) }),
+    () => ({ ok: false, status: 0, body: {} }),
+  )
+}
 
 // An own picture squared (the middle of it) and at most 1000 px, as JPEG; undefined when it is smaller than 200 px
 async function squareImage(file, max = 1000) {
@@ -6825,7 +6883,7 @@ async function addLink(page) {
 
 /* Vom Gerät hochladen */
 
-const UP_AUDIO = /\.(mp3|flac|wav|wma|ogg|m4a)$/i
+const UP_AUDIO = /\.(mp3|flac|wav|wma|ogg|opus|m4a)$/i
 const UP_IMAGE = /\.(jpe?g|jfif|png|webp)$/i
 // items: {file, top, sub} - top is the chosen folder's name ('' for single files), sub the path below it
 const up = { cat: 'audiobook', artist: '', album: '', items: [], cover: null, skipped: 0, free: null, reserve: 0, running: false, xhr: null, cancelled: false, artists: [], albums: [] }
@@ -6849,7 +6907,7 @@ function uploadTop() {
       <p class="help" id="u-where" style="margin:0"></p></section>`,
     `<section class="card"><h2>Dateien</h2>
       <div class="btns"><button class="btn" id="u-files">${icon('music', 18)}Titel wählen</button><button class="btn" id="u-folder">${icon('folder', 18)}Ordner wählen</button><button class="btn" id="u-coverbtn">${icon('image', 18)}Cover wählen</button></div>
-      <input type="file" id="u-in-files" multiple accept="audio/*,.mp3,.flac,.wav,.wma,.ogg,.m4a,image/*" hidden>
+      <input type="file" id="u-in-files" multiple accept="audio/*,.mp3,.flac,.wav,.wma,.ogg,.opus,.m4a,image/*" hidden>
       <input type="file" id="u-in-folder" webkitdirectory multiple hidden>
       <input type="file" id="u-in-cover" accept="image/*,.jpg,.jpeg,.jfif,.png,.webp" hidden>
       <div class="drop" id="u-drop">Oder Dateien und Ordner hierher ziehen.</div>
@@ -11694,7 +11752,7 @@ function mountTls(root, page) {
 /* Einstellungen › System: its pages in four groups, a short state beside some (version, health, update) */
 
 const SYS_GROUPS = [
-  ['Die Box', ['ueber', 'zustand', 'updates', 'erweiterungen', 'backup']],
+  ['Die Box', ['ueber', 'zustand', 'updates', 'backup']],
   ['Betrieb', ['neustart', 'protokolle', 'systemopt']],
   ['Für Fortgeschrittene', ['browser', 'experten']],
   ['Allgemein', ['sprache', 'rechtliches']],
@@ -13293,7 +13351,7 @@ function mountBackup(root) {
         // (the settings of extensions not installed here came back: installed again, they find them in place)
         const ext = Array.isArray(b.extensionsToInstall) ? b.extensionsToInstall.filter((x) => typeof x === 'string') : []
         $('#bk-text', root).textContent = ext.length
-          ? tr(`Eingespielt – die Box startet gleich neu. Danach diese Erweiterungen neu installieren (Einstellungen › System › Erweiterungen), ihre Einstellungen sind schon da: ${ext.join(', ')}`)
+          ? tr(`Eingespielt – die Box startet gleich neu. Danach diese Erweiterungen neu installieren (Einstellungen › Erweiterungen), ihre Einstellungen sind schon da: ${ext.join(', ')}`)
           : 'Eingespielt – die Box startet gleich neu.'
         return toast('Backup eingespielt – die Box startet neu')
       }
@@ -13497,7 +13555,8 @@ function haTop() {
     <div class="field"><label>Schlüssel der Box</label><p class="mono-block ha-key" id="ha-key" translate="no">${esc(d.fingerprint ?? '')}</p><div class="btns"><button class="btn" id="ha-copy">Schlüssel kopieren</button></div><small>Home Assistant fragt beim Koppeln nach diesem Schlüssel. Er beweist, dass Home Assistant mit dieser Box spricht – nie einen Schlüssel aus einer anderen Quelle einfügen.</small></div>
     <div class="btns"><button class="btn primary" id="ha-pair" ${left ? 'disabled' : ''}>${left ? `<span id="ha-left">Offen … noch ${left} s</span>` : 'Koppeln erlauben (60 s)'}</button>${left ? '<button class="btn" id="ha-pair-stop">Beenden</button>' : ''}</div></section>`
   const clients = d.clients ?? []
-  const scopeText = (list) => (list ?? []).map((x) => (x === 'read' ? 'Anzeigen' : x === 'control' ? 'Steuern' : x === 'notify' ? 'Nachrichten und Ansagen' : x === 'power' ? 'Neu starten & Ausschalten' : x)).join(' · ')
+  const SCOPE_NAMES = { read: 'Anzeigen', control: 'Steuern', notify: 'Nachrichten und Ansagen', power: 'Neu starten & Ausschalten', parental_control: 'App-Spielzeit verlängern und zurücksetzen', parental_settings: 'App-Spielzeitlimits ändern', user_profile_control: 'Benutzer wechseln', library_refresh: 'Bibliothek neu einlesen', ui_restart: 'Display neu starten' }
+  const scopeText = (list) => (list ?? []).map((x) => SCOPE_NAMES[x] ?? x).join(' · ')
   const paired = `<section class="card" data-col="1"><h2>Gekoppelt</h2>${
     clients.length
       ? `<div class="rows">${clients
@@ -17729,6 +17788,8 @@ async function loadExtensions() {
   Object.assign(exts, { installed: [], catalog: [], catalogError: null }, r.body)
   // (an extension switched on or off, installed or removed: its page comes or goes with it)
   setExtPages(exts.installed.filter((e) => e.enabled && e.ui?.place === 'system').map((e) => ({ id: e.id, title: e.ui.title, icon: e.icon, adopt: e.ui.adopt ?? [], pages: e.ui.items.filter((i) => i.type === 'heading' && i.page).map((i) => ({ title: i.label, help: i.help ?? '' })) })))
+  // (the side bar lists the settings pages of the extensions under "Erweiterungen": it follows when one comes or goes)
+  if (state.csrf && currentPage()) renderChrome(currentPage())
   for (const e of exts.installed) {
     for (const [k, t] of Object.entries(e.settingTypes ?? {})) state.values.set(`ext.${e.id}.${k}`, t === 'secret' ? '' : e.settings?.[k])
   }
@@ -18021,12 +18082,15 @@ function extGroups(fields) {
 
 // A help text of an extension's field: plain text, in which `[name](https://address)` is a link that opens in a new tab (only https;
 // the name is not translated). The text round it is translated as usual: the observer takes each piece of text by itself.
+// (hostApi 22) `[name](/manual/?p=erweiterungen/seite.html)` is a link to a page of the manual of the box, in the language of the app;
+// its name is translated like any other text.
 function extHelpHtml(text) {
-  const link = /\[([^\]\n]{1,60})\]\((https:\/\/[^\s()]{1,200})\)/g
+  const link = /\[([^\]\n]{1,60})\]\((https:\/\/[^\s()]{1,200}|\/manual\/\?p=[a-z0-9-]+(?:\/[a-z0-9-]+)*\.html(?:#[a-z0-9-]{1,60})?)\)/g
   let out = ''
   let at = 0
   for (const m of String(text).matchAll(link)) {
-    out += `${esc(text.slice(at, m.index))}<a href="${esc(m[2])}" target="_blank" rel="noopener noreferrer" translate="no">${esc(m[1])}</a>`
+    const manual = m[2].startsWith('/manual/')
+    out += `${esc(text.slice(at, m.index))}<a href="${esc(m[2])}" target="_blank" rel="noopener noreferrer"${manual ? '' : ' translate="no"'}>${esc(manual ? tr(m[1]) : m[1])}</a>`
     at = m.index + m[0].length
   }
   return out + esc(String(text).slice(at))
@@ -18074,6 +18138,10 @@ function extFormHtml(e, fields, cards = false) {
         // to date by extFormMount
         return `<div class="field ext-status" data-ext-dep=""><label>${esc(it.label)}</label><dl class="ext-status-rows" data-xstatus="${index}" aria-live="polite"></dl>${help}</div>`
       }
+      if (it.type === 'checklist') {
+        // plain lines with a checkbox at the left (hostApi 23): filled in and kept up to date by extFormMount
+        return `<div class="field ext-checklist"><label>${esc(it.label)}</label><div class="ext-checks" data-xchecklist="${index}" aria-live="polite"></div>${help}</div>`
+      }
       if (it.type === 'preview') {
         // a picture of the fields before it (hostApi 20): the extension's own page in a frame beside them. It closes the column of those
         // fields (opened by the first of them, see `wrapOpen`); extFormMount tells it the settings.
@@ -18085,8 +18153,8 @@ function extFormHtml(e, fields, cards = false) {
       }
       if (it.type === 'form') {
         // a button that opens a dialog the extension describes (hostApi 17): wired by extFormMount, see openExtForm
-        if (it.inline) return `<div class="field ext-form-inline" data-ext-dep="" data-xforminline="${index}"></div>`
-        return `<div class="field ext-action" data-ext-dep=""><button type="button" class="btn" data-xform="${index}">${esc(it.label)}</button>${help}</div>`
+        if (it.inline) return `<div class="field ext-form-inline" data-ext-dep="${esc(it.dep ?? '')}" data-xforminline="${index}"></div>`
+        return `<div class="field ext-action" data-ext-dep="${esc(it.dep ?? '')}"><button type="button" class="btn" data-xform="${index}">${esc(it.label)}</button>${help}</div>`
       }
       if (it.type === 'list') {
         // a list with a picture for each entry (hostApi 8): drawn by extFormMount from what the extension's route answers
@@ -18141,7 +18209,10 @@ function extFormHtml(e, fields, cards = false) {
       }
       const secret = type(it) === 'secret'
       const kind = secret ? 'password' : type(it) === 'number' ? 'number' : 'text'
-      return `<div class="field" data-ext-dep="${esc(it.dep ?? '')}"><label for="xk-${k}">${esc(it.label)}</label><input class="input" id="xk-${k}" type="${kind}" data-xk="${k}" data-secret="${secret}" value="${secret ? '' : esc(e.settings?.[it.key] ?? '')}" placeholder="${secret && e.settings?.[`${it.key}Set`] ? 'gespeichert' : ''}" ${NO_PW_MANAGER}>${help}</div>`
+      const textInput = `<input class="input" id="xk-${k}" type="${kind}" data-xk="${k}" data-secret="${secret}" value="${secret ? '' : esc(e.settings?.[it.key] ?? '')}" placeholder="${secret && e.settings?.[`${it.key}Set`] ? 'gespeichert' : ''}" ${NO_PW_MANAGER}>`
+      // (`saveBeside`: the field has its own button right of it, which saves this field only - and the page has no button for it)
+      const boxed = it.saveBeside === true ? `<div class="ext-input-save">${textInput}<button type="button" class="btn primary" data-xsavefield="${k}">${esc(tr('Speichern'))}</button></div>` : textInput
+      return `<div class="field" data-ext-dep="${esc(it.dep ?? '')}"><label for="xk-${k}">${esc(it.label)}</label>${boxed}${help}</div>`
   }
   // (cards: a heading with `card` starts a card of its own - the page of an extension with several readers shows each in one; the
   // "+" of a series stands between the cards, a card that is not there yet is hidden by extFormMount)
@@ -18178,7 +18249,7 @@ function extFormHtml(e, fields, cards = false) {
       return `${begin}${wrapOpen}${html}${cardMode && add ? closeCard() : ''}${add}`
     })
     .join('') + closeCard()
-  const hasText = fields.some((it) => type(it) !== 'boolean' && type(it) !== 'gpio' && !it.choices && it.type !== 'lookup' && it.type !== 'roster' && it.type !== 'heading' && it.type !== 'status' && it.type !== 'action' && it.type !== 'list' && it.type !== 'preview')
+  const hasText = fields.some((it) => !it.saveBeside && type(it) !== 'boolean' && type(it) !== 'gpio' && !it.choices && it.type !== 'lookup' && it.type !== 'roster' && it.type !== 'heading' && it.type !== 'status' && it.type !== 'action' && it.type !== 'list' && it.type !== 'checklist' && it.type !== 'preview' && it.type !== 'form')
   return { form, hasText }
 }
 
@@ -18208,6 +18279,20 @@ function extFormMount(sheet, e, fields, saved, redraw) {
       const shown = !only || only.is.includes(String(e.settings?.[only.key]))
       d.hidden = !on || !shown || (g ? !groupOn(g) : false)
     }
+    // (a field that depends on a switch that is itself hidden - by its own switch - is hidden as well: a key under "Google Books"
+    // under "im Internet suchen"; a chain is at most a few links long)
+    for (let pass = 0; pass < 4; pass++) {
+      let changed = false
+      for (const d of sheet.querySelectorAll('[data-xgroup][data-ext-dep]')) {
+        const name = d.dataset.extDep
+        if (!name || d.hidden || e.settingTypes?.[name] === 'gpio') continue
+        if (sheet.querySelector(`[data-xk="${CSS.escape(name)}"]`)?.closest('[data-xgroup]')?.hidden) {
+          d.hidden = true
+          changed = true
+        }
+      }
+      if (!changed) break
+    }
     // (hideIf: hidden while the field it names is shown and has one of the values - a field that is not there takes no part)
     for (const d of sheet.querySelectorAll('[data-xhide]')) {
       const hide = JSON.parse(d.dataset.xhide)
@@ -18219,7 +18304,10 @@ function extFormMount(sheet, e, fields, saved, redraw) {
     // (a card of a group that is not there yet)
     for (const c of sheet.querySelectorAll('[data-xcard]')) {
       const g = groups.find((x) => String(x.index) === c.dataset.xcard)
-      c.hidden = g ? !groupOn(g) : false
+      // (a card whose heading has a `dep` (hostApi 22) is there only while that switch is on)
+      const depName = g?.heading.dep
+      const depOff = depName ? sheet.querySelector(`[data-xk="${CSS.escape(depName)}"]`)?.checked === false : false
+      c.hidden = (g ? !groupOn(g) : false) || depOff
     }
     // (the "+" of a series, while one of its groups is not there yet)
     for (const row of sheet.querySelectorAll('[data-xaddrow]')) row.hidden = !groups.some((g) => String(g.series) === row.dataset.xaddrow && !groupOn(g))
@@ -18677,6 +18765,141 @@ function extFormMount(sheet, e, fields, saved, redraw) {
       keep()
     })
   }
+  // (a checklist, hostApi 23: lines with a checkbox at the left. The route `state` answers { title?, rows: [{ id, label, sub?, checked }] }; drawn
+  // now, again every few seconds while the card is on the page and after a button of the page. A tick goes to `post` as { id, checked }.)
+  fields.forEach((item, index) => {
+    if (item.type !== 'checklist') return
+    const box = sheet.querySelector(`[data-xchecklist="${index}"]`)
+    if (!box) return
+    let timer = 0
+    let pending = 0 // (ticks on their way)
+    let ticks = 0 // (ticks done - an answer asked for before the last one shows the lines from before it)
+    let loading = false
+    let again = false
+    let shown = null
+    const fill = (line, row) => {
+      line.querySelector('.ext-check-text b').textContent = String(row.label ?? '').slice(0, 200)
+      let sub = line.querySelector('.ext-check-text small')
+      if (row.sub && !sub) {
+        sub = document.createElement('small')
+        line.querySelector('.ext-check-text').append(sub)
+      }
+      if (sub && !row.sub) sub.remove()
+      else if (sub) sub.textContent = String(row.sub).slice(0, 200)
+    }
+    const draw = async () => {
+      if (!box.isConnected) return clearInterval(timer)
+      // (one question at a time: a slow box does not get three at once; asked again meanwhile - after a tick or a button - once more after it)
+      if (loading) {
+        again = true
+        return
+      }
+      loading = true
+      const asked = ticks
+      try {
+        await drawNow(asked)
+      } finally {
+        loading = false
+        if (again) {
+          again = false
+          void draw()
+        }
+      }
+    }
+    const drawNow = async (asked) => {
+      const r = await api(item.state, { timeoutMs: 8000 })
+      if (!box.isConnected) return clearInterval(timer)
+      // (a tick is on its way, or one was done while this was asked: the lines stay as they are - the next answer has it)
+      if (pending || asked !== ticks) return
+      const rows = r.ok && Array.isArray(r.body?.rows) ? r.body.rows.slice(0, 300) : null
+      // (one answer missing - a phone on a weak network: the lines that are shown stay)
+      if (!rows && box.querySelector('.ext-check-row')) return
+      const title = r.ok && typeof r.body?.title === 'string' ? r.body.title.slice(0, 200) : ''
+      // (nothing changed: the lines are not drawn again - the scroll position and a box in use stay)
+      const sig = JSON.stringify([rows, title])
+      if (sig === shown) return
+      shown = sig
+      // (the same lines, only ticks, texts or the title changed: set where they are - no jump of the list or of the page)
+      const lines = [...box.querySelectorAll('.ext-check-row')]
+      if (rows && lines.length === rows.length && lines.every((line, i) => line.dataset.id === String(rows[i].id))) {
+        const head = box.querySelector('.ext-checks-title')
+        if (head) head.textContent = title
+        if (Boolean(head) === Boolean(title)) {
+          lines.forEach((line, i) => {
+            const input = line.querySelector('input')
+            input.checked = rows[i].checked === true
+            input.disabled = false
+            fill(line, rows[i])
+          })
+          return
+        }
+      }
+      const keep = box.querySelector('.ext-checks-rows')?.scrollTop ?? 0
+      box.textContent = ''
+      if (!rows) {
+        const none = document.createElement('p')
+        none.className = 'help'
+        none.textContent = tr('Die Liste konnte nicht geladen werden.')
+        box.append(none)
+        return
+      }
+      if (title) {
+        const head = document.createElement('p')
+        head.className = 'ext-checks-title'
+        head.textContent = title
+        box.append(head)
+      }
+      if (rows.length === 0) {
+        const empty = document.createElement('p')
+        empty.className = 'help'
+        empty.textContent = tr(item.empty ?? 'Hier ist noch nichts.')
+        box.append(empty)
+        return
+      }
+      const list = document.createElement('div')
+      list.className = 'ext-checks-rows'
+      for (const row of rows) {
+        const line = document.createElement('label')
+        line.className = 'ext-check-row'
+        line.dataset.id = String(row.id)
+        const input = document.createElement('input')
+        input.type = 'checkbox'
+        input.checked = row.checked === true
+        const text = document.createElement('span')
+        text.className = 'ext-check-text'
+        // (a text of the extension - a title of a video, say - is shown as it is)
+        text.translate = false
+        const name = document.createElement('b')
+        name.textContent = String(row.label ?? '').slice(0, 200)
+        text.append(name)
+        if (row.sub) {
+          const sub = document.createElement('small')
+          sub.textContent = String(row.sub).slice(0, 200)
+          text.append(sub)
+        }
+        input.onchange = async () => {
+          pending++
+          input.disabled = true
+          const done = await api(item.post, { method: 'POST', body: { id: String(row.id), checked: input.checked }, timeoutMs: 15000 })
+          pending--
+          ticks++
+          if (!done.ok || done.body?.ok === false) toast(typeof done.body?.message === 'string' ? tr(done.body.message.slice(0, 120)) : tr('Hat nicht geklappt'), 'info')
+          shown = null
+          if (!pending) void draw()
+        }
+        line.append(input, text)
+        list.append(line)
+      }
+      box.append(list)
+      list.scrollTop = keep
+    }
+    draw()
+    timer = setInterval(draw, 2500)
+    sheet.addEventListener('xlist-refresh', () => {
+      shown = null
+      draw()
+    })
+  })
   // (a status: the route of the extension answers { rows: [{ label, value, tone }] }; drawn now and again every few seconds for as
   // long as the card is on the page)
   fields.forEach((item, index) => {
@@ -18717,6 +18940,8 @@ function extFormMount(sheet, e, fields, saved, redraw) {
             const said = typeof done.body?.message === 'string' ? tr(done.body.message.slice(0, 120)) : ''
             toast(said || tr(done.ok ? 'Erledigt' : 'Hat nicht geklappt'), done.ok ? 'ok' : 'info')
             draw()
+            // (a list or a checklist of the page may show what the button changed)
+            sheet.dispatchEvent(new Event('xlist-refresh'))
           }
           dd.append(button)
         }
@@ -18786,6 +19011,8 @@ function extFormMount(sheet, e, fields, saved, redraw) {
       button.disabled = false
       const said = typeof r.body?.message === 'string' ? tr(r.body.message.slice(0, 120)) : ''
       toast(said || tr(r.ok ? 'Erledigt' : 'Hat nicht geklappt'), r.ok ? 'ok' : 'info')
+      // (a list or a checklist of the page may show what the button changed)
+      sheet.dispatchEvent(new Event('xlist-refresh'))
     }
   })
   // (a form, hostApi 17: the dialog the extension describes opens on a tap)
@@ -18793,7 +19020,14 @@ function extFormMount(sheet, e, fields, saved, redraw) {
     if (item.type !== 'form') return
     // (an inline form lies in the card and loads itself)
     const inline = sheet.querySelector(`[data-xforminline="${index}"]`)
-    if (inline) return void openExtForm(item, null, inline)
+    if (inline) {
+      sheet.addEventListener('xsetting-saved', async () => {
+        const r = await api(item.form, { timeoutMs: 30000 })
+        const note = inline.querySelector('.xf-message')
+        if (note && r.ok && typeof r.body?.message === 'string') note.textContent = tr(r.body.message)
+      })
+      return void openExtForm(item, null, inline)
+    }
     const button = sheet.querySelector(`[data-xform="${index}"]`)
     if (!button) return
     button.onclick = async () => {
@@ -19049,8 +19283,37 @@ function extFormMount(sheet, e, fields, saved, redraw) {
         e.settings[key] = value
         for (const o of group.querySelectorAll('button')) o.setAttribute('aria-pressed', String(o === b))
         dep()
+        // (a form of the page that tells what the choice changes - the format of a CD rip - says it anew)
+        sheet.dispatchEvent(new Event('xsetting-saved'))
       }
     }
+  }
+  // (a field with its own button beside it: only this field is saved, a secret is cleared and says "gespeichert" afterwards)
+  for (const button of sheet.querySelectorAll('[data-xsavefield]')) {
+    const key = button.dataset.xsavefield
+    const input = sheet.querySelector(`input.input[data-xk="${CSS.escape(key)}"]`)
+    if (!input) continue
+    const go = async () => {
+      const secret = input.dataset.secret === 'true'
+      const text = input.value.trim()
+      if (secret && !text) return toast('Bitte etwas eintragen', 'info')
+      button.disabled = true
+      const ok = await save({ [key]: input.type === 'number' ? Number(text) : text }, false)
+      button.disabled = false
+      if (!ok) return
+      if (secret) {
+        input.value = ''
+        input.placeholder = 'gespeichert'
+        e.settings[`${key}Set`] = true
+      } else e.settings[key] = input.type === 'number' ? Number(text) : text
+      dep()
+    }
+    button.onclick = go
+    input.addEventListener('keydown', (ev) => {
+      if (ev.key !== 'Enter' || ev.isComposing) return
+      ev.preventDefault()
+      void go()
+    })
   }
   const saveButton = sheet.querySelector('[data-xsave]')
   if (saveButton) {
