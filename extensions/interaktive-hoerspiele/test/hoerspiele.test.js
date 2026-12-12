@@ -481,6 +481,18 @@ test('placement tab: no albums in the library, the ones made before go; placemen
   assert.equal((await tabbed.call('/state')).body.placement, 'tab')
 })
 
+test('a core that cannot open the albums with the page of a play: the plays stay in the tab, no albums', async () => {
+  const media = mkdtemp()
+  const box = setup({ media, settings: { pauseMusic: false, placement: 'library' } })
+  assert.equal(Object.keys((await box.call('/sync')).body.albums).length, 1, 'unknown yet: albums as chosen')
+  const told = await box.call('/state', { library: '0' })
+  assert.equal(told.body.placement, 'tab', 'the display says its core cannot: the tab it is')
+  await new Promise((resolve) => setTimeout(resolve, 50))
+  assert.deepEqual((await box.call('/state')).body.albums, {}, 'albums taken away')
+  assert.equal((await box.call('/state', { library: '1' }, '8.8.8.8')).body.placement, 'tab', 'only the box itself can tell')
+  assert.equal((await box.call('/state', { library: '1' })).body.placement, 'library')
+})
+
 // ---- the volume of the box (the keys of the player page) ---------------------------------------------------------------------------
 test('the volume route tells the volume of the box and moves it by the steps of the player', async () => {
   const box = setup({ volume: 10 })

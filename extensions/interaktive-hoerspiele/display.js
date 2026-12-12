@@ -313,7 +313,8 @@ export function activate(api) {
   // ---- the tab ------------------------------------------------------------------------------------------------------------------
   // (shown on the box's own display only: the player needs the box's speakers, a phone's page has no business with it)
   const refresh = async () => {
-    const state = await api.fetchApi('/state')
+    // (the state also tells the API part whether this display's core opens an album with the page of its play: see api.js)
+    const state = await api.fetchApi(`/state?library=${api.library?.onOpen ? 1 : 0}`)
     if (typeof state?.lang === 'string' && state.lang) {
       lang = state.lang
       t = textsFor(lang)

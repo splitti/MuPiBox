@@ -1,7 +1,7 @@
 {
   "id": "interaktive-hoerspiele",
   "name": "Interaktive Hörspiele",
-  "version": "1.7.2",
+  "version": "1.7.3",
   "description": "Interaktive Hörspiele zum Mitentscheiden (die Hörspiel-Abenteuer der ARD) als eigener Reiter auf dem Display, in der Aufmachung der ARD-Seite: Zurück-Pfeil und „Stelle speichern“, um später genau dort weiterzumachen. Die Geschichten werden beim Spielen von abenteuer.ard.de geladen und auf der Box zwischengespeichert.",
   "hostApi": 17,
   "resources": {},
@@ -20,7 +20,7 @@
       {
         "key": "placement",
         "label": "Wo die Hörspiele erscheinen",
-        "help": "Entweder als eigener Reiter neben den Kategorien oder als Alben in der Kategorie „Hörbücher“ (mit dem Cover als Kachel, ein Tipp öffnet die Seite des Hörspiels). Beim Wechsel zur Reiter-Ansicht entfernt die Box die Album-Ordner wieder, die sie angelegt hat; Ordner, die Sie selbst angelegt haben, bleiben unberührt.",
+        "help": "Entweder als eigener Reiter neben den Kategorien oder als Alben in der Kategorie „Hörbücher“ (mit dem Cover als Kachel, ein Tipp öffnet die Seite des Hörspiels; das kann nur ein Kern, der Alben von Erweiterungen selbst öffnet – sonst bleibt es beim Reiter). Beim Wechsel zur Reiter-Ansicht entfernt die Box die Album-Ordner wieder, die sie angelegt hat; Ordner, die Sie selbst angelegt haben, bleiben unberührt.",
         "choices": [
           { "value": "tab", "label": "Eigener Reiter" },
           { "value": "library", "label": "In der Kategorie Hörbücher" }

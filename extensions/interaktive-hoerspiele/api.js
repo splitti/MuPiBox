@@ -254,8 +254,9 @@ exports.activate = (host) => {
   async function syncAlbums() {
     const media = host.paths?.media
     if (!media) return
-    // (placement "tab": no albums in the library - the ones this extension made are taken away below)
-    const wanted = (await settings()).placement !== 'tab'
+    // (placement "tab": no albums in the library - the ones this extension made are taken away below. Also none while the box's own
+    // display told that its core cannot open an album with the page of a play: a tap would start the normal player there)
+    const wanted = (await settings()).placement !== 'tab' && libraryOk !== false
     const plays = wanted ? await getPlays() : []
     if (wanted && plays.length === 0) return
     const root = path.join(media, CATEGORY)
@@ -310,9 +311,16 @@ exports.activate = (host) => {
   setInterval(syncSafely, PLAYS_FRESH_MS).unref?.()
 
   // (a change of the setting is taken up within seconds: the albums come or go without a restart)
+  // (does the display's core open the albums of the plays itself? Told by the box's own display with /state?library=1 or =0;
+  // unknown until it did: the albums are left as they are)
+  let libraryOk
+  const placementNow = async () => {
+    const chosen = (await settings()).placement
+    return chosen === 'library' && libraryOk === false ? 'tab' : chosen
+  }
   let lastPlacement
   setInterval(async () => {
-    const now = (await settings()).placement
+    const now = await placementNow()
     if (lastPlacement !== undefined && now !== lastPlacement) await syncSafely()
     lastPlacement = now
   }, 10 * 1000).unref?.()
@@ -325,9 +333,14 @@ exports.activate = (host) => {
   })
 
   host.route('get', '/state', async (req, res) => {
+    if (fromBox(req) && (req.query?.library === '1' || req.query?.library === '0')) {
+      const before = libraryOk
+      libraryOk = req.query.library === '1'
+      if (before !== libraryOk) syncSafely()
+    }
     // (the language of the box's display: the page itself always says "en", so the texts follow the box's setting)
     const config = host.config?.() ?? {}
-    res.json({ available: fromBox(req), origin: logic.ORIGIN, albums, placement: (await settings()).placement ?? null, lang: config.displayLanguage ?? config.mupibox?.ttsLanguage ?? null })
+    res.json({ available: fromBox(req), origin: logic.ORIGIN, albums, placement: (await placementNow()) ?? null, lang: config.displayLanguage ?? config.mupibox?.ttsLanguage ?? null })
   })
 
   host.route('get', '/plays', async (req, res) => {
