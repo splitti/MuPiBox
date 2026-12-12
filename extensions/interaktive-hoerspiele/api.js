@@ -314,7 +314,9 @@ exports.activate = (host) => {
   })
 
   host.route('get', '/state', (req, res) => {
-    res.json({ available: fromBox(req), origin: logic.ORIGIN, albums })
+    // (the language of the box's display: the page itself always says "en", so the texts follow the box's setting)
+    const config = host.config?.() ?? {}
+    res.json({ available: fromBox(req), origin: logic.ORIGIN, albums, lang: config.displayLanguage ?? config.mupibox?.ttsLanguage ?? null })
   })
 
   host.route('get', '/plays', async (req, res) => {

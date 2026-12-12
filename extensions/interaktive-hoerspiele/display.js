@@ -28,8 +28,9 @@ export function savedDate(ms, lang) {
 }
 
 export function activate(api) {
-  const lang = document.documentElement.lang
-  const t = textsFor(lang)
+  // (the page's own lang is always "en": the box's setting comes with the state, see refresh() below)
+  let lang = document.documentElement.lang
+  let t = textsFor(lang)
   // (a play's cover: the small picture of its album folder when there is one - the original is a heavy PNG for the small computer)
   const coverSrc = (play) => (play.thumb ? `${api.apiUrl}${play.thumb}` : mediaSrc(play.cover ?? play.titleImage))
   const mediaSrc = (file) => `${api.apiUrl}/ext/${api.id}/media?f=${encodeURIComponent(file)}`
@@ -63,6 +64,19 @@ export function activate(api) {
     const behind = document.querySelector('ion-app .ion-page') ?? document.body
     const picture = getComputedStyle(behind).backgroundImage
     if (picture && picture !== 'none') content.style.setProperty('--ih-bg-image', picture)
+    // (the scrollbar is invisible and shows up softly only while the page moves)
+    const scrollTimers = new WeakMap()
+    content.addEventListener(
+      'scroll',
+      (event) => {
+        const node = event.target
+        if (!(node instanceof Element)) return
+        node.classList.add('ih-scrolling')
+        clearTimeout(scrollTimers.get(node))
+        scrollTimers.set(node, setTimeout(() => node.classList.remove('ih-scrolling'), 900))
+      },
+      true,
+    )
     const arrow = content.parentElement?.querySelector('button')
     let backPressed = false
     const onBack = () => {
@@ -303,6 +317,10 @@ export function activate(api) {
   // (shown on the box's own display only: the player needs the box's speakers, a phone's page has no business with it)
   const refresh = async () => {
     const state = await api.fetchApi('/state')
+    if (typeof state?.lang === 'string' && state.lang) {
+      lang = state.lang
+      t = textsFor(lang)
+    }
     tab(state?.available === true)
   }
   tab(false)

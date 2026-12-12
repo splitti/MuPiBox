@@ -102,6 +102,10 @@ export const CSS = `
 .ih-themed{isolation:isolate}
 .ih-themed::before{content:"";position:absolute;inset:0;background:var(--km-overlay,transparent);pointer-events:none}
 .ih-themed .ih-scroll{z-index:1}
+.ih-scroll::-webkit-scrollbar{width:6px}
+.ih-scroll::-webkit-scrollbar-thumb{background:transparent;border-radius:3px;transition:background .3s}
+.ih-scroll.ih-scrolling::-webkit-scrollbar-thumb{background:rgba(255,255,255,.3)}
+.ih-scroll::-webkit-scrollbar-track{background:transparent}
 .ih-shelf{display:flex;overflow-x:auto;overflow-y:hidden;padding:6px 4px 14px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .ih-shelf::-webkit-scrollbar{display:none}
 .ih-tile{flex:0 0 auto;width:calc(var(--ih-d,236px) + 38px);display:flex;flex-direction:column;align-items:center;gap:12px;background:none;border:0;padding:0;color:inherit;font:inherit;-webkit-tap-highlight-color:transparent}

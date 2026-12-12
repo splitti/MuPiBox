@@ -57,6 +57,7 @@ export function mountPlayer(content, ctx) {
   let run = runFrom(play, ctx.saved)
   let current = null
   let phase = 'scene'
+  let atEnd = false
   let revealed = false
   let mapOpen = false
   let memo = null // the choices last shown: { scene, disabledId }, for a dead end
@@ -323,6 +324,7 @@ export function mountPlayer(content, ctx) {
 
   // ---- the course of a scene ---------------------------------------------------------------------------------------------------
   async function enter(id, from = {}) {
+    atEnd = false
     clearRunning()
     stage.replaceChildren()
     root.querySelector('.ih-end')?.remove()
@@ -445,6 +447,7 @@ export function mountPlayer(content, ctx) {
   }
 
   function showEnd() {
+    atEnd = true
     clearRunning()
     stage.replaceChildren()
     const page = el('div', 'ih-end')
@@ -655,10 +658,11 @@ export function mountPlayer(content, ctx) {
     }
     syncSubs()
   }
-  saveButton.onclick = async () => {
-    if (!current) return
+  // The place is kept as a query for the API part; the button does it by hand, leaving the player does it on its own (like the ARD
+  // page: the next visit offers "Continue" and "Start over").
+  function saveQuery() {
     const snap = snapshot(play, current.id, phase, position(), run)
-    const query = new URLSearchParams({
+    return new URLSearchParams({
       play: snap.play,
       scene: String(snap.scene),
       phase: snap.phase,
@@ -667,7 +671,10 @@ export function mountPlayer(content, ctx) {
       vars: JSON.stringify(snap.vars),
       title: current.title,
     })
-    const answer = await api.fetchApi(`/save?${query}`)
+  }
+  saveButton.onclick = async () => {
+    if (!current) return
+    const answer = await api.fetchApi(`/save?${saveQuery()}`)
     if (dead) return
     if (answer?.ok) {
       setSaveLabel(true)
@@ -682,6 +689,8 @@ export function mountPlayer(content, ctx) {
   else enter(play.startScene)
 
   return () => {
+    // (not at the very start and not on the end page: there is nothing to continue from)
+    if (current && !atEnd && (current.id !== play.startScene || position() > 5)) api.fetchApi(`/save?${saveQuery()}`)
     dead = true
     clearRunning()
     clearTimeout(toastTimer)
