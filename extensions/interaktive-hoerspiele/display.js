@@ -205,14 +205,28 @@ export function activate(api) {
       return button
     }
 
+    // The two main buttons look like those of the ARD page: a wide pill with the text on the left and a small icon on the right,
+    // white for the main one, see-through with a thin line for the other.
+    const ICON_PLAY = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg>'
+    const ICON_AGAIN =
+      '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20.500 3.500v5h-5"/></svg>'
+    function ardPill(label, onClick, main) {
+      const button = el('button', `ih-pill ih-ard ${main ? 'main' : 'soft'}`)
+      button.type = 'button'
+      button.onclick = onClick
+      const icon = el('span', 'ih-ard-icon')
+      icon.innerHTML = main ? ICON_PLAY : ICON_AGAIN
+      button.append(el('span', '', label), icon)
+      return button
+    }
+
     async function drawActions() {
       const progress = await api.fetchApi(`/progress?play=${encodeURIComponent(play.slug)}`)
       if (dead) return
       const saved = progress?.saved ?? null
       actions.replaceChildren()
       if (saved) {
-        actions.append(pill(t.resume, () => ctx.go('player', { play, saved })), pill(t.restart, () => ctx.go('player', { play, saved: null }), 'ih-pill'))
-        actions.lastChild.classList.add('ih-soft')
+        actions.append(ardPill(t.resume, () => ctx.go('player', { play, saved }), true), ardPill(t.restart, () => ctx.go('player', { play, saved: null }), false))
         const when = savedDate(saved.savedAt, lang)
         actions.append(el('span', 'ih-meta', [saved.title, when && `${t.savedAt} ${when}`].filter(Boolean).join(' · ')))
         const forget = pill(t.forget, async () => {
@@ -221,7 +235,7 @@ export function activate(api) {
         }, 'ih-ghost')
         actions.append(forget)
       } else {
-        actions.append(pill(t.play, () => ctx.go('player', { play, saved: null })))
+        actions.append(ardPill(t.play, () => ctx.go('player', { play, saved: null }), true))
       }
       actions.append(pill(t.offline, startOffline, 'ih-ghost'))
     }

@@ -1,7 +1,7 @@
 {
   "id": "interaktive-hoerspiele",
   "name": "Interaktive Hörspiele",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "description": "Interaktive Hörspiele zum Mitentscheiden (die Hörspiel-Abenteuer der ARD) als eigener Reiter auf dem Display, in der Aufmachung der ARD-Seite: Zurück-Pfeil und „Stelle speichern“, um später genau dort weiterzumachen. Die Geschichten werden beim Spielen von abenteuer.ard.de geladen und auf der Box zwischengespeichert.",
   "hostApi": 17,
   "resources": {},

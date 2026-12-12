@@ -121,6 +121,10 @@ export const CSS = `
 .ih-themed .ih-pill.ih-soft{background:var(--km-night-3,rgba(127,127,127,.25));color:var(--km-cream,var(--ion-text-color,#fff));box-shadow:none}
 .ih-themed .ih-ghost{color:inherit}
 .ih-themed .ih-sub,.ih-themed .ih-head{text-align:center}
+.ih-themed .ih-pill.ih-ard{min-width:230px;min-height:56px;padding:0 24px 0 28px;justify-content:space-between;gap:28px;border-radius:999px;font-weight:800;font-size:clamp(17px,3.4vh,20px);box-shadow:none}
+.ih-themed .ih-pill.ih-ard.main{background:#fff;color:#000}
+.ih-themed .ih-pill.ih-ard.soft{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.3);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.ih-ard-icon{display:inline-grid;place-items:center}
 .ih-themed .ih-actions{justify-content:center}
 .ih-themed .ih-text{max-width:760px;margin:0 auto}
 .ih-themed .ih-meta,.ih-themed .ih-stat{text-align:center}
