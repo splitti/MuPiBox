@@ -69,6 +69,23 @@ export const CSS = `
 .ih-center .ih-big{width:88px;height:88px;background:#fff;color:#000}
 .ih-center .ih-big svg{width:36px;height:36px;position:static;transform:none}
 .ih-time{position:absolute;left:0;right:0;bottom:-28px;text-align:center;font-size:15px;text-shadow:0 1px 4px #000}
+.ih-menu{position:absolute;left:14px;bottom:70px;z-index:4;display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:16px;background:rgba(0,0,0,.82)}
+.ih-menu[hidden]{display:none}
+.ih-menu-item{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border:0;border-radius:12px;background:rgba(255,255,255,.14);color:#fff;font:inherit;font-size:16px}
+.ih-menu-item.on{background:#fff;color:#000}
+.ih-menu-item svg{width:20px;height:20px}
+.ih-map{position:absolute;left:0;right:0;top:36%;bottom:0;z-index:2;background:rgba(8,12,14,.88);background-image:radial-gradient(rgba(255,255,255,.16) 1px,transparent 1.200px);background-size:22px 22px}
+.ih-map[hidden]{display:none}
+.ih-map-scroll{position:absolute;inset:0;overflow:auto;padding:14px 60px 84px;-webkit-overflow-scrolling:touch}
+.ih-map-tree{display:flex;flex-direction:column;align-items:center;gap:18px;min-width:max-content;margin:0 auto}
+.ih-mrow{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:14px}
+.ih-mside{display:flex;gap:10px}
+.ih-mside.l{justify-content:flex-end}
+.ih-node{position:relative;padding:9px 26px;border-radius:999px;border:2px solid rgba(255,255,255,.42);color:rgba(255,255,255,.62);font-size:15px;white-space:nowrap}
+.ih-node.on{background:#fff;border-color:#fff;color:#000}
+.ih-mrow+.ih-mrow .ih-node.main::before{content:"";position:absolute;left:50%;top:-20px;height:18px;border-left:2px dashed rgba(255,255,255,.5)}
+.ih-zoombox{position:absolute;top:10px;right:12px;display:flex;gap:8px;z-index:1}
+.ih-zoom{width:36px;height:36px;border-radius:50%;border:2px solid #fff;background:transparent;color:#fff;font-size:22px;line-height:1}
 .ih-subs{position:absolute;left:12%;right:12%;bottom:78px;z-index:2;text-align:center;font-size:clamp(13px,2.9vh,18px);line-height:1.35;pointer-events:none}
 .ih-subs span{display:inline-block;padding:6px 14px;border-radius:12px;background:rgba(0,0,0,.66)}
 .ih-busy{position:absolute;inset:0;z-index:4;display:grid;place-items:center;background:rgba(10,10,12,.55);font-weight:700;font-size:clamp(15px,3vh,19px)}
