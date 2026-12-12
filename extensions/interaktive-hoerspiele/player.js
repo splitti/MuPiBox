@@ -27,6 +27,8 @@ const ICONS = {
   play: '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>',
   volDown: '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9.2a4 4 0 0 1 0 5.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
   volUp: '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M3 9.5h3.5L11 5.5v13l-4.5-4H3z"/><path d="M14.5 8.5a5 5 0 0 1 0 7M17.5 5.8a9 9 0 0 1 0 12.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  back10: '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v5h5"/><path d="M4.6 14a8 8 0 1 0 1.4-6.5L4 9"/><text x="12" y="15.6" text-anchor="middle" font-size="7.4" font-weight="700" fill="currentColor" stroke="none">10</text></svg>',
+  fwd10: '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 4v5h-5"/><path d="M19.400 14a8 8 0 1 1-1.400-6.500L20 9"/><text x="12" y="15.6" text-anchor="middle" font-size="7.4" font-weight="700" fill="currentColor" stroke="none">10</text></svg>',
   quote: '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M4 6h7v6.5c0 3-1.8 4.8-4.8 5.5l-.7-1.6C7.6 15.8 8.3 14.8 8.3 13H4zM13 6h7v6.5c0 3-1.8 4.8-4.8 5.5l-.7-1.6c2.1-.6 2.8-1.6 2.8-3.4H13z"/></svg>',
   bell: '<svg viewBox="0 0 24 24" width="20" height="20" fill="#ffdd00" stroke="#ffdd00" stroke-width="1.2" stroke-linejoin="round"><path d="M12 3a1.6 1.6 0 0 1 1.6 1.6v.5A6 6 0 0 1 18 11v3.2l1.6 2.2H4.4L6 14.2V11a6 6 0 0 1 4.4-5.9v-.5A1.6 1.6 0 0 1 12 3zM10 18h4a2 2 0 0 1-4 0z"/></svg>',
 }
@@ -115,7 +117,28 @@ export function mountPlayer(content, ctx) {
   right.append(volDownButton, volLevel, volUpButton, subsButton)
   bar.append(skipButton, pauseButton, right)
 
-  root.append(...layers, shade, title, bells, stage, subs, saveButton, bar, busy)
+  // The controls in the middle, as on the ARD page: ten seconds back and forward, a big play/pause button in a ring that shows how far the
+  // part has come, and the time. They show while paused and for a few seconds after a tap on the picture, so they do not cover it.
+  const center = el('div', 'ih-center')
+  const back10Button = el('button', 'ih-round')
+  back10Button.type = 'button'
+  back10Button.setAttribute('aria-label', t.back10)
+  back10Button.innerHTML = ICONS.back10
+  const forward10Button = el('button', 'ih-round')
+  forward10Button.type = 'button'
+  forward10Button.setAttribute('aria-label', t.forward10)
+  forward10Button.innerHTML = ICONS.fwd10
+  const ringBox = el('div', 'ih-ringbox')
+  const RING = 2 * Math.PI * 70
+  ringBox.innerHTML = `<svg viewBox="0 0 150 150" aria-hidden="true"><circle cx="75" cy="75" r="70" fill="rgba(0,0,0,.35)" stroke="rgba(255,255,255,.28)" stroke-width="5"/><circle class="ih-ring" cx="75" cy="75" r="70" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-dasharray="${RING.toFixed(1)}" stroke-dashoffset="${RING.toFixed(1)}"/></svg>`
+  const ringArc = ringBox.querySelector('.ih-ring')
+  const centerPause = el('button', 'ih-round ih-big')
+  centerPause.type = 'button'
+  const timeText = el('span', 'ih-time')
+  ringBox.append(centerPause, timeText)
+  center.append(back10Button, ringBox, forward10Button)
+
+  root.append(...layers, shade, title, bells, stage, subs, center, saveButton, bar, busy)
   content.append(root)
 
   const showBells = () => {
@@ -132,6 +155,28 @@ export function mountPlayer(content, ctx) {
   const syncPause = () => {
     pauseButton.innerHTML = audio.paused ? ICONS.play : ICONS.pause
     pauseButton.setAttribute('aria-label', audio.paused ? t.resumePlayback : t.pause)
+    centerPause.innerHTML = audio.paused ? ICONS.play : ICONS.pause
+    centerPause.setAttribute('aria-label', audio.paused ? t.resumePlayback : t.pause)
+    showCenter()
+  }
+  const clock = (seconds) => {
+    const s = Math.max(0, Math.floor(Number(seconds) || 0))
+    return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+  }
+  const syncRing = () => {
+    const duration = audio.duration
+    const known = Number.isFinite(duration) && duration > 0
+    const share = known ? Math.min(1, audio.currentTime / duration) : 0
+    ringArc.style.strokeDashoffset = String(RING * (1 - share))
+    timeText.textContent = known ? `${clock(audio.currentTime)} / ${clock(duration)}` : ''
+  }
+  let centerTimer = null
+  function showCenter(stay = false) {
+    clearTimeout(centerTimer)
+    if (revealed || !current) return center.classList.remove('on')
+    center.classList.add('on')
+    // (while it plays the controls go away again after a few seconds; paused they stay)
+    if (!audio.paused && !stay) centerTimer = setTimeout(() => center.classList.remove('on'), 5000)
   }
   const syncSubs = () => {
     subsButton.classList.toggle('on', subsOn)
@@ -253,6 +298,7 @@ export function mountPlayer(content, ctx) {
     if (visual) setBackground(visual)
     else if (!shownFile && play.hostImage) setBackground({ file: play.hostImage, x: 0, y: 0, burns: false, invert: false, factor: 1 })
     prefetch(scene)
+    showCenter()
     const hostFirst = from.phase === 'host' || !scene.audioScene
     startPart(hostFirst ? 'host' : 'scene', hostFirst && from.phase !== 'host' ? 0 : (from.t ?? 0))
   }
@@ -260,6 +306,8 @@ export function mountPlayer(content, ctx) {
   function startPart(which, at) {
     phase = which
     const file = which === 'scene' ? current.audioScene : current.audioHost
+    // While the host speaks the page shows the host's picture (the ARD page does the same), not the one of the scene.
+    if (which === 'host' && file && play.hostImage) setBackground({ file: play.hostImage, x: 0, y: 0, burns: false, invert: false, factor: 1 })
     if (!file) {
       if (which === 'scene') return startPart('host', 0)
       // (no host audio: the choices still come after their delay)
@@ -301,6 +349,7 @@ export function mountPlayer(content, ctx) {
 
   function showChoices(source) {
     revealed = true
+    showCenter()
     memo = { scene: source.scene, disabledId: source.disabledId }
     stage.replaceChildren()
     const scene = source.scene
@@ -381,6 +430,7 @@ export function mountPlayer(content, ctx) {
   audio.addEventListener('timeupdate', () => {
     if (!current) return
     const time = audio.currentTime
+    syncRing()
     if (phase === 'scene' && ringBell(run, current, time)) {
       showBells()
       bells.classList.remove('ring')
@@ -397,12 +447,14 @@ export function mountPlayer(content, ctx) {
         if (line) subs.append(el('span', '', line.text))
       }
     }
-    if (current.visuals.length > 1) setBackground(visualAt(current.visuals, time, audio.duration))
+    // (the host's picture stays while the host speaks)
+    if (phase === 'scene' && current.visuals.length > 1) setBackground(visualAt(current.visuals, time, audio.duration))
   })
   audio.addEventListener('ended', () => {
     if (phase === 'scene') startPart('host', 0)
     else finishAudio()
   })
+  audio.addEventListener('loadedmetadata', syncRing)
   audio.addEventListener('play', syncPause)
   audio.addEventListener('pause', syncPause)
   audio.addEventListener('error', () => {
@@ -428,6 +480,29 @@ export function mountPlayer(content, ctx) {
     if (audio.paused) audio.play().catch(() => {})
     else audio.pause()
   }
+  centerPause.onclick = () => {
+    pauseButton.onclick()
+    showCenter()
+  }
+  back10Button.onclick = () => {
+    audio.currentTime = Math.max(0, audio.currentTime - 10)
+    syncRing()
+    showCenter()
+  }
+  forward10Button.onclick = () => {
+    if (!audio.duration) return
+    audio.currentTime = Math.min(audio.currentTime + 10, audio.duration - 0.05)
+    syncRing()
+    showCenter()
+  }
+  // a tap on the picture shows or hides the controls in the middle
+  root.addEventListener('click', (event) => {
+    if (event.target.closest('button') || revealed || !current) return
+    if (center.classList.contains('on') && !audio.paused) {
+      clearTimeout(centerTimer)
+      center.classList.remove('on')
+    } else showCenter()
+  })
   subsButton.onclick = () => {
     subsOn = !subsOn
     try {

@@ -60,6 +60,15 @@ export const CSS = `
 .ih-vol-level{min-width:48px;text-align:center;font-weight:700;font-size:14px;text-shadow:0 1px 6px #000}
 .ih-round[disabled]{opacity:.35}
 .ih-bar .on{background:#fff;color:#000}
+.ih-center{position:absolute;left:0;right:0;top:50%;transform:translateY(-54%);z-index:2;display:flex;align-items:center;justify-content:center;gap:34px;pointer-events:none;opacity:0;transition:opacity .25s}
+.ih-center.on{opacity:1}
+.ih-center .ih-round{pointer-events:none;width:60px;height:60px;background:rgba(0,0,0,.45)}
+.ih-center.on .ih-round{pointer-events:auto}
+.ih-ringbox{position:relative;width:150px;height:150px;display:grid;place-items:center}
+.ih-ringbox svg{position:absolute;inset:0;transform:rotate(-90deg)}
+.ih-center .ih-big{width:88px;height:88px;background:#fff;color:#000}
+.ih-center .ih-big svg{width:36px;height:36px;position:static;transform:none}
+.ih-time{position:absolute;left:0;right:0;bottom:-28px;text-align:center;font-size:15px;text-shadow:0 1px 4px #000}
 .ih-subs{position:absolute;left:12%;right:12%;bottom:78px;z-index:2;text-align:center;font-size:clamp(13px,2.9vh,18px);line-height:1.35;pointer-events:none}
 .ih-subs span{display:inline-block;padding:6px 14px;border-radius:12px;background:rgba(0,0,0,.66)}
 .ih-busy{position:absolute;inset:0;z-index:4;display:grid;place-items:center;background:rgba(10,10,12,.55);font-weight:700;font-size:clamp(15px,3vh,19px)}
