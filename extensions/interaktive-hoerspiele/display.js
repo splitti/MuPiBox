@@ -8,6 +8,7 @@ import { textsFor } from './texts.js'
 
 const TAB_ID = 'interaktive-hoerspiele'
 const STATE_EVERY_MS = 60000
+const ALBUMS_EVERY_MS = 8000
 const OFFLINE_POLL_MS = 2000
 
 function el(tag, className, text) {
@@ -332,12 +333,16 @@ export function activate(api) {
   // (the API part keeps a folder per play in the media; a tap on its tile opens the page of that play, not the player. The folders
   // it knows are read with the state, so a folder of the user's own is never taken over)
   const albums = new Map() // libraryPath -> slug
-  api.every(STATE_EVERY_MS, async () => {
+  // (read at once and then every few seconds: a tap on an album must find its play even right after the display loaded or the setting
+  // "where the plays appear" changed - the tap itself cannot wait for an answer)
+  const readAlbums = async () => {
     const state = await api.fetchApi('/state')
     if (!state) return
     albums.clear()
     for (const [folder, slug] of Object.entries(state.albums ?? {})) albums.set(folder, slug)
-  })
+  }
+  readAlbums()
+  api.every(ALBUMS_EVERY_MS, readAlbums)
   api.library?.onOpen((media) => {
     const slug = albums.get(media?.libraryPath)
     if (!slug) return false
