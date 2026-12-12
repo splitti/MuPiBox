@@ -211,6 +211,23 @@ export class ExtensionHostService {
     void this.beginOverlay(id, page, this.overlayAttempt)
   }
 
+  // The themes put their picture on the page (.ion-page), not on --ion-background-color: the full-screen page of an extension, a
+  // layer of its own above it, showed only a dark colour - and a light theme's dark writing on it was hard to read. The page shown
+  // now lends its background (picture, colour, the night's variant as it is at the moment).
+  private takeThemeBackground(root: HTMLElement): void {
+    const shown = document.querySelector('ion-router-outlet > .ion-page:not(.ion-page-hidden)') ?? document.querySelector('.ion-page')
+    if (!shown) return
+    const css = getComputedStyle(shown)
+    const color = css.backgroundColor
+    const hasColor = !!color && color !== 'transparent' && !/^rgba\(.*,\s*0\)$/.test(color)
+    if (css.backgroundImage === 'none' && !hasColor) return
+    if (hasColor) root.style.backgroundColor = color
+    root.style.backgroundImage = css.backgroundImage
+    root.style.backgroundSize = css.backgroundSize
+    root.style.backgroundPosition = css.backgroundPosition
+    root.style.backgroundRepeat = css.backgroundRepeat
+  }
+
   private async beginOverlay(id: string, page: OverlayPage, attempt: number): Promise<void> {
     let admission = await this.appTimeActivity('open', id)
     // (no answer - the server restarts, a Pi 3 busy with a scan: once more; still none, the page opens and asks again while
@@ -228,6 +245,7 @@ export class ExtensionHostService {
     root.dataset['extOverlay'] = id
     root.style.cssText =
       'position:fixed;inset:0;z-index:100000;display:flex;flex-direction:column;box-sizing:border-box;background:var(--ion-background-color,#121212);color:var(--ion-text-color,#fff);font-family:var(--ion-font-family,inherit)'
+    this.takeThemeBackground(root)
     const bar = document.createElement('div')
     // (only the arrow in the corner: the page says what it is by itself, and the room goes to the page)
     bar.style.cssText = page.flush

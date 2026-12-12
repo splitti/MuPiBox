@@ -96,7 +96,7 @@ ${state.modes}`
     else if (cmd === 'busctl' && args.includes('set-property') && (args.includes('Shuffle') || args.includes('Repeat'))) state.modeSet = `${args[args.length - 3]}=${args[args.length - 1]}`
     else if (cmd === 'busctl' && args.includes('tree')) out = state.tree ?? ''
     else if (cmd === 'busctl' && args.includes('Volume') && args.includes('get-property')) out = state.phoneVolume === undefined ? '' : `q ${state.phoneVolume}`
-    else if (cmd === 'busctl' && args.includes('Volume') && args.includes('set-property')) (state.phoneVolumeSet = args[args.length - 1], (state.phoneVolume = Number(args[args.length - 1])))
+    else if (cmd === 'busctl' && args.includes('Volume') && args.includes('set-property')) (state.phoneVolumeSet = args[args.length - 1], state.phoneKeepsVolume || (state.phoneVolume = Number(args[args.length - 1])))
     else if (cmd === 'busctl' && args.includes('Position') && args.includes('get-property')) out = state.position === undefined ? '' : `u ${state.position}`
     else if (cmd === 'busctl' && args.includes('Status')) out = state.status
     else if (cmd === 'busctl' && args.includes('Track')) out = 'a{sv} 2 "Title" s "Song" "Artist" s "Band"'
@@ -115,6 +115,9 @@ ${state.modes}`
     }
     const set = /\/=(\d+)/.exec(String(url))
     if (set) player.volume = Number(set[1])
+    // (a step as the player takes it: up to its maximum - player.maxVolume, else 100)
+    const stepped = /\/([+-]\d+)(\?|$)/.exec(String(url))
+    if (stepped && typeof player.volume === 'number') player.volume = Math.max(0, Math.min(player.maxVolume ?? 100, player.volume + Number(stepped[1])))
     return { ok: true, json: async () => player }
   }
   const procs = []
@@ -355,6 +358,39 @@ test('while a page is open, box and phone volume follow each other - not otherwi
   await t.part.stop()
 })
 
+test('a phone that keeps its own volume when it is set does not pull the box back to it', async () => {
+  const tree = ['/org/bluez', '/org/bluez/hci0/dev_AA_BB_CC_DD_EE_FF', '/org/bluez/hci0/dev_AA_BB_CC_DD_EE_FF/fd0'].join(String.fromCharCode(10))
+  const t = setup({ sources: SOURCES, player: { currentPlayer: 'mplayer', playing: false, volume: 30 } })
+  Object.assign(t.state, { tree, phoneVolume: logic.transportValue(30), now: 1000, phoneKeepsVolume: true })
+  await t.part.tick()
+  await t.call('get /now', { query: { sync: '1' } })
+  // the box is turned up to 50 %: the phone is asked to follow, says yes, but stays at 30 %
+  t.player.volume = 50
+  t.state.now = 2000
+  await t.call('get /now', { query: { sync: '1' } })
+  assert.equal(t.state.phoneVolumeSet, String(logic.transportValue(50)))
+  t.state.now = 4000
+  await t.part.tick()
+  let shown = (await t.call('get /now', { query: { sync: '1' } })).out
+  // the box keeps its 50 % - it was set back to the phone's 30 % before
+  assert.ok(!t.fetched.some((u) => u.includes('/=30')))
+  assert.equal(shown.volume, 50)
+  // the keys of the page turn the box now
+  t.state.now = 6000
+  await t.call('post /key', { body: { key: 'volup' } })
+  assert.ok(t.fetched.some((u) => /\/\+\d+(\?|$)/.test(u)))
+  shown = (await t.call('get /now', { query: { sync: '1' } })).out
+  assert.equal(shown.boxVolume, 55)
+  // at the box's maximum the page shows what the player kept, not one step more
+  t.player.maxVolume = 55
+  t.state.now = 8000
+  await t.call('post /key', { body: { key: 'volup' } })
+  shown = (await t.call('get /now', { query: { sync: '1' } })).out
+  assert.equal(shown.boxVolume, 55)
+  assert.equal(shown.volume, 55)
+  await t.part.stop()
+})
+
 test('the loopback is turned up by what the phone turns the sound down', async () => {
   assert.equal(logic.makeupPercent(100), 100)
   assert.equal(logic.makeupPercent(56), 150)
@@ -566,6 +602,21 @@ test('an album of the box starts while the phone plays: the phone is paused - no
   await t.part.tick()
   assert.equal(paused(), 1)
   await t.part.stop()
+
+  // seen by the half-second look, before the next pass: the phone is paused at once, and the pass after it sends nothing more
+  const quickPlayer = { currentPlayer: 'mplayer', playing: false }
+  const quick = setup({ sources: SOURCES, player: quickPlayer })
+  await quick.part.tick()
+  quickPlayer.currentPlayer = 'spotify'
+  quickPlayer.pause = false
+  await quick.part.watchBox()
+  assert.equal(quick.calls.filter((c) => c.includes('Pause')).length, 1)
+  await quick.part.watchBox()
+  await quick.part.tick()
+  assert.equal(quick.calls.filter((c) => c.includes('Pause')).length, 1)
+  // (nor is the box paused by it: the phone did not start)
+  assert.ok(!quick.fetched.some((u) => /\/pause(\?|$)/.test(u)))
+  await quick.part.stop()
 
   const already = setup({ sources: SOURCES, player: { currentPlayer: 'mplayer', playing: true }, settings: { pauseBox: false } })
   await already.part.tick()

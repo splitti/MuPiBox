@@ -16,6 +16,13 @@ const logic = require('./logic.js')
 const coverlib = require('./covers.js')
 
 const TICK_MS = 2000
+// how long a phone that refused its slider being set is left alone before the next try
+const PHONE_SET_RETRY_MS = 10000
+// how often the box's player is asked while the phone plays (a start of the box pauses the phone at once)
+const WATCH_MS = 500
+// a phone's value this long after it was set tells whether it took it; within this many percent it did (its own steps round it)
+const PHONE_SET_CHECK_MS = 6000
+const PHONE_STEP_SLACK = 4
 const COMMAND_MS = 6000
 const KEYS = { play: 'Play', pause: 'Pause', next: 'Next', prev: 'Previous', previous: 'Previous', stop: 'Stop' }
 
@@ -152,7 +159,10 @@ exports.activate = (host) => {
     const asked = path ? await busctl('get-property', 'org.bluez', path, 'org.bluez.MediaTransport1', 'Volume') : null
     // (a stream that is gone has a new path next time)
     if (path && !asked.ok) transportKept = { mac: '', path: '' }
-    phoneVolume = asked?.ok ? logic.parseTransportVolume(asked.stdout) : -1
+    // (a look that failed - bluetoothd busy, a moment while the stream is set up again - keeps the last value: taken for "not known",
+    // the loopback fell back from its makeup (up to 150 %) to 100 % for a pass, the sound went a third quieter every few seconds. A
+    // phone that is gone is cleared in pass(); one without the slider never had a value)
+    if (asked?.ok) phoneVolume = logic.parseTransportVolume(asked.stdout)
   }
 
   const player = (mac) => {
@@ -270,12 +280,19 @@ exports.activate = (host) => {
         phoneWasPlaying = false
         phoneVolume = -1
         makeupKept = { id: -1, percent: 100 }
+        phoneRefuses = false
+        lastPhoneSet = { value: -1, before: -1, at: Number.NEGATIVE_INFINITY }
         transportKept = { mac: '', path: '' }
         return
       }
       const local = await readLocal()
       if (Number.isFinite(local?.volume)) volume = local.volume
       const now = await readPlayer(source.mac)
+      // (another phone: it is asked again whether it takes its slider being set)
+      if (view.mac !== source.mac) {
+        phoneRefuses = false
+        lastPhoneSet = { value: -1, before: -1, at: Number.NEGATIVE_INFINITY }
+      }
       let name = view.mac === source.mac ? view.name : ''
       if (!name) {
         const info = logic.parseInfo((await run('bluetoothctl', ['info', source.mac])).stdout)
@@ -305,6 +322,25 @@ exports.activate = (host) => {
     }
   }
   const tick = () => (stopped ? Promise.resolve() : (ticking ??= pass().finally(() => (ticking = null))))
+
+  // A start of the box while the phone plays, seen quickly: the pass above comes every 2 s and is slow itself (pactl, busctl), so the
+  // phone and the box played side by side for a few seconds. While the phone plays, only the box's player is asked (a request on the
+  // box itself, no process) every half second; the pass does the rest.
+  let watching = false
+  const watchBox = async () => {
+    if (stopped || watching || !view.connected || !view.playing || !config.pausePhone || boxWasPlaying !== false) return
+    watching = true
+    try {
+      const local = await readLocal()
+      if (stopped || !local || !logic.isPlaying(local) || boxWasPlaying !== false || !view.playing) return
+      boxWasPlaying = true
+      if (await press('pause')) view = { ...view, playing: false, status: 'paused' }
+    } catch {
+      // (asked again in half a second)
+    } finally {
+      watching = false
+    }
+  }
 
   // ---- the queue of the phone ----------------------------------------------------------------------------------------------------
   // Only a BlueZ that browses the phone has it (its player then has the interface MediaFolder1): the answer says so with
@@ -349,11 +385,21 @@ exports.activate = (host) => {
   let synced = -1 // the value both had at the last look (-1: not together yet)
   let syncing = false
   let boxReadAt = 0
+  // (a phone that refuses its slider being set - bluetoothd "Unable to set volume" - is not asked again at every look of the display,
+  // which came several times a second, but after a while)
+  let phoneSetFailedAt = Number.NEGATIVE_INFINITY
+  // A phone that says yes to its slider being set but keeps its own value (an iPhone did: bluetoothd "Unable to set volume", the
+  // property was written all the same): its old value came back at the next look, was taken for a move of the phone's slider, and
+  // the box's volume was set back to it - turned up on the box, it fell back to 30 % again and again. Such a phone is left alone
+  // until it connects anew: the two volumes are not tied, the box's keys turn the box (its makeup still follows the slider).
+  let phoneRefuses = false
+  let lastPhoneSet = { value: -1, before: -1, at: Number.NEGATIVE_INFINITY }
   const setPhoneVolume = async (percent) => {
     const path = await transportOf(view.mac)
     if (!path) return false
     const set = await busctl('set-property', 'org.bluez', path, 'org.bluez.MediaTransport1', 'Volume', 'q', String(logic.transportValue(percent)))
     if (set.ok) {
+      lastPhoneSet = { value: percent, before: phoneVolume, at: clock() }
       phoneVolume = percent
       await applyMakeup(true)
     }
@@ -361,7 +407,15 @@ exports.activate = (host) => {
   }
   const syncVolumes = async () => {
     if (syncing) return
-    if (!view.connected || clock() > syncUntil || phoneVolume < 0) {
+    // (the phone's value a few seconds after it was set is the old one again, and far from the new: it did not take it - see
+    // phoneRefuses. A slider moved by hand meanwhile goes somewhere else. Its own steps - an iPhone has 16 - round it by a few percent)
+    const near = (a, b) => Math.abs(a - b) <= PHONE_STEP_SLACK
+    if (!phoneRefuses && phoneVolume >= 0 && lastPhoneSet.before >= 0 && clock() - lastPhoneSet.at < PHONE_SET_CHECK_MS && !near(phoneVolume, lastPhoneSet.value) && near(phoneVolume, lastPhoneSet.before)) {
+      phoneRefuses = true
+      synced = -1
+      log.info(`[phone] ${view.name || view.mac} does not take its volume being set - the box's volume stays its own`)
+    }
+    if (phoneRefuses || !view.connected || clock() > syncUntil || phoneVolume < 0) {
       if (clock() > syncUntil || !view.connected) synced = -1
       return
     }
@@ -375,7 +429,9 @@ exports.activate = (host) => {
       if (volume < 0) return
       const move = logic.volumeSync(synced, volume, phoneVolume)
       if (move.to === 'phone') {
+        if (clock() - phoneSetFailedAt < PHONE_SET_RETRY_MS) return
         if (await setPhoneVolume(move.value)) synced = move.value
+        else phoneSetFailedAt = clock()
       } else if (move.to === 'box') {
         if (await askPlayer(`=${move.value}`)) {
           volume = move.value
@@ -396,13 +452,16 @@ exports.activate = (host) => {
     if (key === 'volup' || key === 'voldown') {
       const step = key === 'volup' ? logic.VOLUME_STEP : -logic.VOLUME_STEP
       // the phone's own volume (what makes the sound louder or quieter on its way here) ...
-      if (view.connected) {
+      if (view.connected && !phoneRefuses) {
         await readPhoneVolume(view.mac)
-        const path = phoneVolume >= 0 ? await transportOf(view.mac) : null
+        const target = Math.min(100, Math.max(0, phoneVolume + step))
+        // (a phone at its top - or bottom - has no further to go: the box's volume moves then. Before, the key did nothing, and the
+        // box's 30 % seemed to come back at every press)
+        const path = phoneVolume >= 0 && target !== phoneVolume ? await transportOf(view.mac) : null
         if (path) {
-          const target = Math.min(100, Math.max(0, phoneVolume + step))
           const set = await busctl('set-property', 'org.bluez', path, 'org.bluez.MediaTransport1', 'Volume', 'q', String(logic.transportValue(target)))
           if (set.ok) {
+            lastPhoneSet = { value: target, before: phoneVolume, at: clock() }
             phoneVolume = target
             await applyMakeup(true)
             await syncVolumes()
@@ -412,7 +471,14 @@ exports.activate = (host) => {
       }
       // ... a phone that has none: the box's volume, which is the same for everything it plays
       const done = await askPlayer(step > 0 ? `+${step}` : String(step))
-      if (done && volume >= 0) volume = Math.min(100, Math.max(0, volume + step))
+      // (what the player made of it: its maximum - the box's, or the own one for headphones - stops it. Counted on by the step, the
+      // page showed 35 % at a maximum of 30 % and fell back a moment later)
+      if (done) {
+        const local = await readLocal()
+        if (Number.isFinite(local?.volume)) volume = local.volume
+        else if (volume >= 0) volume = Math.min(100, Math.max(0, volume + step))
+        boxReadAt = clock()
+      }
       return done
     }
     if (key === 'shuffle' || key === 'repeat') {
@@ -575,7 +641,7 @@ exports.activate = (host) => {
       pairing: pairing !== null,
       pairingLeft: pairingLeft(),
       boxName: name,
-      volume: phoneVolume >= 0 ? phoneVolume : volume,
+      volume: phoneVolume >= 0 && !phoneRefuses ? phoneVolume : volume,
       boxVolume: volume,
       // (the place as of now: the answer of the last look is up to two seconds old, and the display counts on from the moment it gets this one)
       position: position.ms >= 0 && view.playing ? Math.min(position.duration > 0 ? position.duration : Infinity, position.ms + Math.max(0, clock() - position.at)) : position.ms,
@@ -701,14 +767,18 @@ exports.activate = (host) => {
   void tidy.then(() => tick())
   const timer = setInterval(() => void tick(), TICK_MS)
   timer.unref?.()
+  const watcher = setInterval(() => void watchBox(), WATCH_MS)
+  watcher.unref?.()
 
   return {
     tick,
+    watchBox,
     state: stateBody,
     // (the extension is switched off or removed: no loop, no open pairing)
     stop: async () => {
       stopped = true
       clearInterval(timer)
+      clearInterval(watcher)
       await ticking
       stopPairing()
       if (makeupKept.id >= 0) await pactl('set-sink-input-volume', String(makeupKept.id), '100%')

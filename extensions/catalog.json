@@ -157,13 +157,13 @@
   {
     "id": "phone",
     "name": "Handy-Stream",
-    "version": "0.11.3",
+    "version": "0.11.4",
     "description": "Ein Handy, Tablet oder anderes Gerät per Bluetooth mit der Box verbinden und seine Musik über den Lautsprecher der Box hören. Solange ein Gerät verbunden ist, zeigt das Display oben den Reiter „Handy“: eine Player-Seite mit Cover, Titel, Fortschritt, den Tasten Zurück, Play/Pause und Weiter, der Lautstärke und, wenn die Box sie lesen kann, der Warteschlange des Handys. Gekoppelt wird mit dem Knopf in den Einstellungen oder mit einem Taster der Box.",
     "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjggMTI4Ij48cGF0aCBmaWxsPSJjdXJyZW50Q29sb3IiIGZpbGwtcnVsZT0iZXZlbm9kZCIgZD0iTTM4IDBoNTJhMTAgMTAgMCAwIDEgMTAgMTB2MTA4YTEwIDEwIDAgMCAxLTEwIDEwSDM4YTEwIDEwIDAgMCAxLTEwLTEwVjEwQTEwIDEwIDAgMCAxIDM4IDB6TTM1IDE2djgyaDU4VjE2ek01MiA2YTIgMiAwIDAgMCAwIDRoMjRhMiAyIDAgMCAwIDAtNHpNNjQuNTAwIDEwN2E2IDYgMCAxIDAgMCAxMiA2IDYgMCAxIDAgMC0xMnoiLz48L3N2Zz4K",
     "hostApi": 22,
-    "url": "https://raw.githubusercontent.com/wowa1990/MuPiBox/upstream-v5.1-pr/extensions/dist/phone-0.11.3.mpx",
-    "sha256": "080d0d8ff74179fc35ec1790d393523f353606f11da879aa003371a2c56ccb8d",
-    "size": 39937,
+    "url": "https://raw.githubusercontent.com/wowa1990/MuPiBox/upstream-v5.1-pr/extensions/dist/phone-0.11.4.mpx",
+    "sha256": "1a63aa9b2cd6aa8944b325e14d03ceb8c69cdfa039057b848e56652fad90944a",
+    "size": 41353,
     "resources": {},
     "system": {
       "udev": 0,
