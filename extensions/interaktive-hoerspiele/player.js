@@ -222,14 +222,15 @@ export function mountPlayer(content, ctx) {
     const next = layers[1 - layerOn]
     next.className = 'ih-bg'
     next.style.backgroundImage = `url("${mediaSrc(visual.file)}")`
-    next.style.backgroundPosition = '50% 50%'
+    // (the top of a picture always shows; what does not fit is cut off at the bottom)
+    next.style.backgroundPosition = '50% 0%'
     // (once the picture is known, its focus point goes to the middle of the page)
     const probe = new Image()
     probe.onload = () => {
       const page = { w: next.clientWidth, h: next.clientHeight }
       if (!probe.naturalWidth || !page.w || !page.h) return
       const at = coverPosition(visual, { w: probe.naturalWidth, h: probe.naturalHeight }, page)
-      next.style.backgroundPosition = `${at.x}% ${at.y}%`
+      next.style.backgroundPosition = `${at.x}% 0%`
     }
     probe.src = mediaSrc(visual.file)
     next.style.setProperty('--ih-burns', String(1 + 0.12 * Math.max(0.2, visual.factor || 1)))

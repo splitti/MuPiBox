@@ -29,7 +29,7 @@ export const CSS = `
 .ih-meta{font-size:13px;opacity:.7;margin:6px 0}
 .ih-stat{font-size:13px;opacity:.85;min-height:18px}
 
-.ih-bg{position:absolute;inset:-5%;background-size:cover;background-repeat:no-repeat;opacity:0;transition:opacity .8s ease}
+.ih-bg{position:absolute;inset:0;transform-origin:50% 0;background-size:cover;background-repeat:no-repeat;opacity:0;transition:opacity .8s ease}
 .ih-bg.on{opacity:1}
 .ih-bg.burns{animation:ih-burns 50s linear forwards}
 .ih-bg.burns.inv{animation-direction:reverse}
