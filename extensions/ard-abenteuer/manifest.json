@@ -1,0 +1,21 @@
+{
+  "id": "ard-abenteuer",
+  "name": "Hörspiel-Abenteuer",
+  "version": "1.0.0",
+  "description": "Öffnet die interaktiven Hörspiele der ARD (abenteuer.ard.de) in einem zweiten Browser-Fenster auf dem Display der Box. Der Pfeil oben links bringt zurück.",
+  "hostApi": 2,
+  "resources": {},
+  "api": "api.js",
+  "display": "display.js",
+  "icon": "icon.svg",
+  "settings": {
+    "pauseMusic": { "type": "boolean", "default": true }
+  },
+  "ui": {
+    "title": "Hörspiel-Abenteuer",
+    "help": "Ein Reiter „Hörspiel-Abenteuer“ neben den Kategorien öffnet die interaktiven Hörspiele der ARD (abenteuer.ard.de) in einem zweiten Browser-Fenster auf dem Display. Die Kinder wählen dort per Tipp, wie die Geschichte weitergeht; der Pfeil oben links schließt das Fenster wieder. Die Inhalte gehören der ARD und werden von deren Seite geladen. Der Reiter erscheint nur auf einer Box mit Display und Chromium.",
+    "items": [
+      { "key": "pauseMusic", "label": "Musik anhalten, wenn ein Hörspiel startet" }
+    ]
+  }
+}
