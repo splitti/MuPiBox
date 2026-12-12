@@ -7,6 +7,7 @@
 // Files that are copied into <data>/cache/ by hand (same names as on the server) are used as they are.
 'use strict'
 
+const cp = require('node:child_process')
 const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
@@ -345,13 +346,43 @@ exports.activate = (host) => {
     res.set('Cache-Control', 'no-store').json({ ok: true, scene })
   })
 
+  // A small copy of a picture (300 px high, a JPEG) for the list: the covers of the ARD are up to 4000 px wide, too heavy to decode in
+  // a row on the small computer. Made once with ffmpeg and kept beside the original; when ffmpeg is not there the original is served.
+  const thumbJobs = new Map()
+  async function thumbFile(name) {
+    const out = path.join(cacheDir, `thumb_${name.replace(/\.[^.]+$/, '')}.jpg`)
+    if (await fs.promises.stat(out).then((s) => s.size > 0, () => false)) return out
+    if (thumbJobs.has(name)) return thumbJobs.get(name)
+    const job = (async () => {
+      const source = await ensureFile(name)
+      if (!source) return null
+      const tmp = `${out}.${process.pid}.part.jpg`
+      try {
+        await new Promise((resolve, reject) =>
+          (deps.execFile ?? cp.execFile)('ffmpeg', ['-v', 'error', '-y', '-i', source, '-vf', 'scale=-2:300', '-frames:v', '1', '-q:v', '4', tmp], { timeout: 20000 }, (error) => (error ? reject(error) : resolve())),
+        )
+        await fs.promises.rename(tmp, out)
+        return out
+      } catch (error) {
+        warn(`thumbnail ${name}: ${error}`)
+        await fs.promises.unlink(tmp).catch(() => {})
+        return null
+      } finally {
+        thumbJobs.delete(name)
+      }
+    })()
+    thumbJobs.set(name, job)
+    return job
+  }
+
   host.route('get', '/media', async (req, res) => {
     const name = logic.mediaName(req.query?.f)
     if (!name) return res.status(400).end()
-    const file = await ensureFile(name)
+    const small = req.query?.small === '1' && /\.(png|jpe?g|webp)$/i.test(name)
+    const file = (small ? await thumbFile(name) : null) ?? (await ensureFile(name))
     if (!file) return res.status(502).end()
     res.set('Cache-Control', 'public, max-age=86400')
-    res.sendFile(file, { dotfiles: 'allow', headers: { 'Content-Type': logic.MEDIA_TYPES[name.split('.').pop().toLowerCase()] } })
+    res.sendFile(file, { dotfiles: 'allow', headers: { 'Content-Type': logic.MEDIA_TYPES[file.split('.').pop().toLowerCase()] } })
   })
 
   // (the next scenes' files are loaded while the one before is playing; the answer does not wait for them)

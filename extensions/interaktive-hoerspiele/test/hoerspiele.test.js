@@ -255,7 +255,7 @@ test('a picture is placed so the scene\'s focus point is in the middle, as far a
 const mkdtemp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'mpx-ih-'))
 
 /** A box with a fake content server; `calls` lists what was asked for. */
-function setup({ down = false, media = null, changed = () => {}, volume = 10, cap = 100, deaf = false, settings = { pauseMusic: false } } = {}) {
+function setup({ down = false, media = null, changed = () => {}, volume = 10, cap = 100, deaf = false, settings = { pauseMusic: false }, noFfmpeg = false } = {}) {
   let boxVolume = volume
   const dataDir = mkdtemp()
   const routes = {}
@@ -285,7 +285,17 @@ function setup({ down = false, media = null, changed = () => {}, volume = 10, ca
     dataDir,
     log: { warn() {}, info() {} },
     settings: () => settings,
-    deps: { fetch: fetchFake, addresses: () => ['192.168.1.2'], sleep: async () => {} },
+    deps: {
+      fetch: fetchFake,
+      addresses: () => ['192.168.1.2'],
+      sleep: async () => {},
+      // (ffmpeg: the fake writes the small picture where it is told to)
+      execFile: (cmd, args, options, done) => {
+        if (noFfmpeg) return done(new Error('not found'))
+        fs.writeFileSync(args[args.length - 1], 'JPEGDATA')
+        done(null)
+      },
+    },
     ...(media ? { paths: { media }, libraryChanged: changed } : {}),
     route: (method, sub, handler) => {
       routes[`${method} ${sub}`] = handler
@@ -410,6 +420,19 @@ test('the tab is for the box\'s own display', async () => {
   assert.equal((await box.call('/state')).body.available, true)
   assert.equal((await box.call('/state', {}, '192.168.1.77')).body.available, false)
   assert.equal((await box.call('/state', {}, '192.168.1.2')).body.available, true, 'reached by the box\'s own address')
+})
+
+test('small=1 serves a small copy of a picture, made once; without ffmpeg the original', async () => {
+  const box = setup()
+  const small = await box.call('/media', { f: 'cover_1.jpg', small: '1' })
+  assert.match(small.file, /thumb_cover_1\.jpg$/)
+  assert.equal(fs.readFileSync(small.file, 'utf8'), 'JPEGDATA')
+  const again = await box.call('/media', { f: 'cover_1.jpg', small: '1' })
+  assert.equal(again.file, small.file)
+  assert.match((await box.call('/media', { f: 'cover_1.jpg' })).file, /cover_1\.jpg$/, 'without small: the original')
+  assert.doesNotMatch((await box.call('/media', { f: 'host_1.wav', small: '1' })).file, /thumb_/, 'no small copy of a sound')
+  const bare = setup({ noFfmpeg: true })
+  assert.doesNotMatch((await bare.call('/media', { f: 'cover_1.jpg', small: '1' })).file, /thumb_/)
 })
 
 test('folderName: a title becomes a safe folder name', () => {

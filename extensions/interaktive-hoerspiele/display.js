@@ -33,8 +33,8 @@ export function activate(api) {
   let lang = document.documentElement.lang
   let t = textsFor(lang)
   // (a play's cover: the small picture of its album folder when there is one - the original is a heavy PNG for the small computer)
-  const coverSrc = (play) => (play.thumb ? `${api.apiUrl}${play.thumb}` : mediaSrc(play.cover ?? play.titleImage))
-  const mediaSrc = (file) => `${api.apiUrl}/ext/${api.id}/media?f=${encodeURIComponent(file)}`
+  const coverSrc = (play) => (play.thumb ? `${api.apiUrl}${play.thumb}` : mediaSrc(play.cover ?? play.titleImage, true))
+  const mediaSrc = (file, small = false) => `${api.apiUrl}/ext/${api.id}/media?f=${encodeURIComponent(file)}${small ? '&small=1' : ''}`
   const tab = (visible) => api.tabs.set({ id: TAB_ID, src: api.url('icon.svg'), visible, onSelect: () => show('list') })
 
   // ---- pages and the way back --------------------------------------------------------------------------------------------------
@@ -155,12 +155,8 @@ export function activate(api) {
         tile.type = 'button'
         tile.setAttribute('aria-label', play.title)
         const ring = el('span', 'ih-ring')
-        if (play.cover ?? play.titleImage) {
-          const picture = el('img')
-          picture.src = coverSrc(play)
-          picture.alt = ''
-          ring.append(picture)
-        }
+        // (a background picture, like the pictures of the player: a plain <img> stayed empty on the display)
+        if (play.cover ?? play.titleImage) ring.style.backgroundImage = `url("${coverSrc(play)}")`
         const pill = el('span', 'ih-titlepill')
         pill.append(el('span', '', play.title))
         tile.append(ring, pill)
