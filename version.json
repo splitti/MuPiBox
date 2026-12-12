@@ -3,9 +3,9 @@
 	"release": {
 		"dev": [
 			{
-				"version": "5.1.6",
-				"url": "https://github.com/splitti/MuPiBox/archive/refs/tags/5.1.6.zip",
-				"releaseinfo": "Home Assistant 0.5.8 integration: app playtime, profiles, secure media browsing, maintenance and diagnostics. Development version, install at your own risk; create a backup first."
+				"version": "5.1.7",
+				"url": "https://github.com/splitti/MuPiBox/archive/refs/tags/5.1.7.zip",
+				"releaseinfo": "Development Version, install on your own risk! Please create a backup before installation"
 			}
 		],
 		"beta": [
