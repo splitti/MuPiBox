@@ -1,0 +1,474 @@
+// Interactive audio plays, the player page: a scene's picture fills the page, the audio plays (scene first, then the host), the choices
+// come up as speech bubbles and a tap leads on. The rules are in engine.js; this file plays the audio and draws.
+// Top left is the arrow of the display's overlay (back), top right "save this spot".
+
+import {
+  choicesDue,
+  coverPosition,
+  copyFor,
+  enterScene,
+  lineAt,
+  newRun,
+  nextAfterAudio,
+  pickActions,
+  ringBell,
+  runFrom,
+  snapshot,
+  visualAt,
+} from './engine.js'
+
+const SUBS_KEY = 'mpx-ih-subtitles'
+
+const ICONS = {
+  bookmark: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M6 3.5h12v17l-6-4.5-6 4.5z"/></svg>',
+  check: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"><path d="M4.5 12.5l5 5 10-11"/></svg>',
+  skip: '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M5 5l9 7-9 7zM16 5h3v14h-3z"/></svg>',
+  pause: '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>',
+  play: '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>',
+  volDown: '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9.2a4 4 0 0 1 0 5.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  volUp: '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M3 9.5h3.5L11 5.5v13l-4.5-4H3z"/><path d="M14.5 8.5a5 5 0 0 1 0 7M17.5 5.8a9 9 0 0 1 0 12.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  quote: '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M4 6h7v6.5c0 3-1.8 4.8-4.8 5.5l-.7-1.6C7.6 15.8 8.3 14.8 8.3 13H4zM13 6h7v6.5c0 3-1.8 4.8-4.8 5.5l-.7-1.6c2.1-.6 2.8-1.6 2.8-3.4H13z"/></svg>',
+  bell: '<svg viewBox="0 0 24 24" width="20" height="20" fill="#ffdd00" stroke="#ffdd00" stroke-width="1.2" stroke-linejoin="round"><path d="M12 3a1.6 1.6 0 0 1 1.6 1.6v.5A6 6 0 0 1 18 11v3.2l1.6 2.2H4.4L6 14.2V11a6 6 0 0 1 4.4-5.9v-.5A1.6 1.6 0 0 1 12 3zM10 18h4a2 2 0 0 1-4 0z"/></svg>',
+}
+
+function el(tag, className, text) {
+  const node = document.createElement(tag)
+  if (className) node.className = className
+  if (text !== undefined) node.textContent = text
+  return node
+}
+
+/**
+ * Mounts the player of one play into `content`.
+ * ctx: { api, t, play, saved (a saved position or null), toList() (back to the list of plays) }
+ * Returns the function that cleans up.
+ */
+export function mountPlayer(content, ctx) {
+  const { api, t, play } = ctx
+  const mediaSrc = (file) => `${api.apiUrl}/ext/${api.id}/media?f=${encodeURIComponent(file)}`
+  const sceneMemory = new Map()
+  let run = runFrom(play, ctx.saved)
+  let current = null
+  let phase = 'scene'
+  let revealed = false
+  let memo = null // the choices last shown: { scene, disabledId }, for a dead end
+  let dead = false
+  let syntheticStart = 0
+  let syntheticTimer = null
+  let toastTimer = null
+  let subsOn = false
+  try {
+    subsOn = localStorage.getItem(SUBS_KEY) === '1' || (api.settings?.()?.subtitles === true && localStorage.getItem(SUBS_KEY) !== '0')
+  } catch {
+    // (no storage: subtitles are off)
+  }
+
+  const audio = new Audio()
+  audio.preload = 'auto'
+  const sample = new Audio()
+  // (the story plays at full strength: the volume keys of this page change the volume of the box, like for any album)
+  let boxVolume = null
+
+  // ---- the page ------------------------------------------------------------------------------------------------------------------
+  const root = el('div', 'ih')
+  const layers = [el('div', 'ih-bg'), el('div', 'ih-bg')]
+  let layerOn = 0
+  const shade = el('div', 'ih-shade')
+  const title = el('h2', 'ih-title', play.title)
+  const bells = el('div', 'ih-bells')
+  const stage = el('div', 'ih-stage')
+  const subs = el('div', 'ih-subs')
+  const busy = el('div', 'ih-busy', t.loading)
+  busy.hidden = true
+
+  const saveButton = el('button', 'ih-save')
+  saveButton.type = 'button'
+  const setSaveLabel = (done) => {
+    saveButton.classList.toggle('done', done)
+    saveButton.innerHTML = `${done ? ICONS.check : ICONS.bookmark}<span></span>`
+    saveButton.lastChild.textContent = done ? t.saved : t.saveHere
+  }
+  setSaveLabel(false)
+
+  const bar = el('div', 'ih-bar')
+  const skipButton = el('button', 'ih-round')
+  skipButton.type = 'button'
+  skipButton.setAttribute('aria-label', t.skip)
+  skipButton.innerHTML = ICONS.skip
+  const pauseButton = el('button', 'ih-round')
+  pauseButton.type = 'button'
+  pauseButton.setAttribute('aria-label', t.pause)
+  const subsButton = el('button', 'ih-round')
+  subsButton.type = 'button'
+  subsButton.setAttribute('aria-label', t.subtitles)
+  subsButton.innerHTML = ICONS.quote
+  const volDownButton = el('button', 'ih-round')
+  volDownButton.type = 'button'
+  volDownButton.setAttribute('aria-label', t.volumeDown)
+  volDownButton.innerHTML = ICONS.volDown
+  const volUpButton = el('button', 'ih-round')
+  volUpButton.type = 'button'
+  volUpButton.setAttribute('aria-label', t.volumeUp)
+  volUpButton.innerHTML = ICONS.volUp
+  const volLevel = el('span', 'ih-vol-level')
+  const right = el('div', 'ih-right')
+  right.append(volDownButton, volLevel, volUpButton, subsButton)
+  bar.append(skipButton, pauseButton, right)
+
+  root.append(...layers, shade, title, bells, stage, subs, saveButton, bar, busy)
+  content.append(root)
+
+  const showBells = () => {
+    if (!play.hasBells) return
+    bells.innerHTML = `${ICONS.bell}<span>${run.bells.length}</span>`
+  }
+  const toast = (message) => {
+    root.querySelector('.ih-toast')?.remove()
+    const node = el('div', 'ih-toast', message)
+    root.append(node)
+    clearTimeout(toastTimer)
+    toastTimer = setTimeout(() => node.remove(), 2000)
+  }
+  const syncPause = () => {
+    pauseButton.innerHTML = audio.paused ? ICONS.play : ICONS.pause
+    pauseButton.setAttribute('aria-label', audio.paused ? t.resumePlayback : t.pause)
+  }
+  const syncSubs = () => {
+    subsButton.classList.toggle('on', subsOn)
+    if (!subsOn) subs.replaceChildren()
+  }
+  const showVolume = () => {
+    volLevel.textContent = boxVolume === null ? '' : `${boxVolume} %`
+    volDownButton.disabled = boxVolume !== null && boxVolume <= 0
+    volUpButton.disabled = boxVolume !== null && boxVolume >= 100
+  }
+  let volumeBusy = false
+  const changeVolume = async (dir) => {
+    if (volumeBusy) return
+    volumeBusy = true
+    try {
+      const answer = await api.fetchApi(`/volume?dir=${dir}`)
+      if (Number.isFinite(answer?.volume)) boxVolume = answer.volume
+    } catch {
+      // (the box does not answer: the shown value stays)
+    }
+    volumeBusy = false
+    showVolume()
+  }
+  volDownButton.onclick = () => changeVolume('down')
+  volUpButton.onclick = () => changeVolume('up')
+  api
+    .fetchApi('/volume')
+    .then((answer) => {
+      if (Number.isFinite(answer?.volume)) boxVolume = answer.volume
+      showVolume()
+    })
+    .catch(() => {})
+  showVolume()
+  syncPause()
+  syncSubs()
+  showBells()
+
+  // ---- picture -------------------------------------------------------------------------------------------------------------------
+  let shownFile = null
+  function setBackground(visual) {
+    if (!visual || visual.file === shownFile) return
+    shownFile = visual.file
+    const next = layers[1 - layerOn]
+    next.className = 'ih-bg'
+    next.style.backgroundImage = `url("${mediaSrc(visual.file)}")`
+    next.style.backgroundPosition = '50% 50%'
+    // (once the picture is known, its focus point goes to the middle of the page)
+    const probe = new Image()
+    probe.onload = () => {
+      const page = { w: next.clientWidth, h: next.clientHeight }
+      if (!probe.naturalWidth || !page.w || !page.h) return
+      const at = coverPosition(visual, { w: probe.naturalWidth, h: probe.naturalHeight }, page)
+      next.style.backgroundPosition = `${at.x}% ${at.y}%`
+    }
+    probe.src = mediaSrc(visual.file)
+    next.style.setProperty('--ih-burns', String(1 + 0.12 * Math.max(0.2, visual.factor || 1)))
+    next.style.animation = 'none'
+    void next.offsetWidth
+    next.style.animation = ''
+    if (visual.burns) next.classList.add('burns', ...(visual.invert ? ['inv'] : []))
+    next.classList.add('on')
+    layers[layerOn].classList.remove('on')
+    layerOn = 1 - layerOn
+  }
+
+  // ---- loading -------------------------------------------------------------------------------------------------------------------
+  async function loadScene(id) {
+    if (sceneMemory.has(id)) return sceneMemory.get(id)
+    const answer = await api.fetchApi(`/scene?id=${id}`)
+    if (answer?.ok && answer.scene) sceneMemory.set(id, answer.scene)
+    return answer?.scene ?? null
+  }
+  const prefetch = (scene) => {
+    const ids = [...scene.decisions.map((d) => d.id), ...scene.autoJumps.map((j) => j.target)].filter((id) => !sceneMemory.has(id))
+    if (ids.length > 0) api.fetchApi(`/prefetch?ids=${ids.slice(0, 8).join(',')}`)
+  }
+
+  // ---- time of the running part ------------------------------------------------------------------------------------------------
+  const position = () => (syntheticTimer ? (performance.now() - syntheticStart) / 1000 : audio.currentTime || 0)
+
+  function clearRunning() {
+    clearTimeout(syntheticTimer)
+    syntheticTimer = null
+    audio.pause()
+    sample.pause()
+  }
+
+  // ---- the course of a scene ---------------------------------------------------------------------------------------------------
+  async function enter(id, from = {}) {
+    clearRunning()
+    stage.replaceChildren()
+    root.querySelector('.ih-end')?.remove()
+    saveButton.hidden = false
+    // (the "loading" cover only shows when a scene takes a moment)
+    const wait = setTimeout(() => !dead && (busy.hidden = false), 350)
+    const scene = await loadScene(id)
+    clearTimeout(wait)
+    if (dead) return
+    if (!scene) {
+      busy.textContent = t.problem
+      const again = el('button', 'ih-pill', t.retry)
+      again.type = 'button'
+      again.onclick = () => {
+        busy.textContent = t.loading
+        enter(id, from)
+      }
+      busy.append(document.createElement('br'), again)
+      return
+    }
+    busy.textContent = t.loading
+    busy.hidden = true
+    current = scene
+    enterScene(run, scene)
+    revealed = false
+    showBells()
+    title.textContent = play.title
+    // (a scene without a picture keeps the one before; the very first has the host's)
+    const visual = visualAt(scene.visuals, from.t ?? 0, NaN) ?? scene.visuals[0]
+    if (visual) setBackground(visual)
+    else if (!shownFile && play.hostImage) setBackground({ file: play.hostImage, x: 0, y: 0, burns: false, invert: false, factor: 1 })
+    prefetch(scene)
+    const hostFirst = from.phase === 'host' || !scene.audioScene
+    startPart(hostFirst ? 'host' : 'scene', hostFirst && from.phase !== 'host' ? 0 : (from.t ?? 0))
+  }
+
+  function startPart(which, at) {
+    phase = which
+    const file = which === 'scene' ? current.audioScene : current.audioHost
+    if (!file) {
+      if (which === 'scene') return startPart('host', 0)
+      // (no host audio: the choices still come after their delay)
+      syntheticStart = performance.now() - at * 1000
+      if (current.decisions.length >= 2 && !isEnd()) {
+        const wait = Math.max(0, current.delay - at) * 1000
+        syntheticTimer = setTimeout(() => {
+          syntheticTimer = null
+          showChoices({ scene: current, disabledId: null })
+        }, wait)
+        return
+      }
+      return finishAudio()
+    }
+    audio.src = mediaSrc(file)
+    if (at > 0) {
+      audio.addEventListener(
+        'loadedmetadata',
+        () => {
+          audio.currentTime = Math.min(at, Math.max(0, (audio.duration || at) - 0.2))
+        },
+        { once: true },
+      )
+    }
+    audio.play().catch(() => syncPause())
+  }
+
+  const isEnd = () => play.endScenes.includes(current.id)
+
+  function finishAudio() {
+    if (dead || !current) return
+    const next = nextAfterAudio(current, play, run)
+    if (next.kind === 'jump' || next.kind === 'single') return enter(next.id)
+    if (next.kind === 'end') return showEnd()
+    if (next.kind === 'choices') return revealed ? undefined : showChoices({ scene: current, disabledId: null })
+    // (a dead end: the choices of the scene before, the way just taken switched off)
+    return memo ? showChoices(memo) : showEnd()
+  }
+
+  function showChoices(source) {
+    revealed = true
+    memo = { scene: source.scene, disabledId: source.disabledId }
+    stage.replaceChildren()
+    const scene = source.scene
+    if (scene.question) stage.append(el('div', 'ih-q', scene.question))
+    scene.decisions.forEach((decision, index) => {
+      const button = el('button', `ih-c ${index % 2 === 0 ? 'l' : 'r'}`)
+      button.type = 'button'
+      button.style.animationDelay = `${0.12 * (index + 1)}s`
+      button.disabled = decision.id === source.disabledId
+      button.append(document.createTextNode(decision.label || scene.title))
+      if (decision.audio) {
+        const hear = el('span', 'ih-hear')
+        hear.setAttribute('role', 'button')
+        hear.setAttribute('aria-label', t.listen)
+        hear.innerHTML = ICONS.play
+        hear.onclick = (event) => {
+          event.stopPropagation()
+          audio.pause()
+          sample.src = mediaSrc(decision.audio)
+          sample.play().catch(() => {})
+        }
+        button.append(hear)
+        button.style.paddingLeft = '56px'
+      }
+      button.onclick = () => {
+        memo = { scene, disabledId: decision.id }
+        enter(decision.id)
+      }
+      stage.append(button)
+    })
+  }
+
+  function showEnd() {
+    clearRunning()
+    stage.replaceChildren()
+    const page = el('div', 'ih-end')
+    page.append(el('h2', '', play.sublineEnd || play.title))
+    for (const paragraph of copyFor(play.copyEnd, run)) {
+      if (paragraph === '{hr}' || /^<hr\s*\/?>$/i.test(paragraph) || paragraph === '---') {
+        page.append(document.createElement('hr'))
+        continue
+      }
+      const p = el('p')
+      paragraph.split(/(\{bells\})/i).forEach((part) => {
+        if (/^\{bells\}$/i.test(part)) {
+          const row = el('span', 'ih-bellrow')
+          row.innerHTML = ICONS.bell.repeat(Math.min(run.bells.length, 12))
+          p.append(row)
+        } else p.append(document.createTextNode(part))
+      })
+      page.append(p)
+    }
+    const actions = el('div', 'ih-actions')
+    for (const action of pickActions(play, run)) {
+      const button = el('button', 'ih-pill', action.label)
+      button.type = 'button'
+      button.onclick = () => {
+        if (action.kind === 'choose_play') return ctx.toList()
+        if (action.kind === 'restart') {
+          run = newRun(play)
+          memo = null
+          return enter(play.startScene)
+        }
+        // (back to a checkpoint: the variables start over, the bells stay counted)
+        run.vars = { ...play.variables }
+        return enter(action.target ?? play.startScene)
+      }
+      actions.append(button)
+    }
+    page.append(actions)
+    root.append(page)
+    saveButton.hidden = true
+    const cover = play.coverEnd ?? play.cover
+    if (cover) setBackground({ file: cover, x: 0, y: 0, burns: false, invert: false, factor: 1 })
+  }
+
+  // ---- audio events --------------------------------------------------------------------------------------------------------------
+  audio.addEventListener('timeupdate', () => {
+    if (!current) return
+    const time = audio.currentTime
+    if (phase === 'scene' && ringBell(run, current, time)) {
+      showBells()
+      bells.classList.remove('ring')
+      void bells.offsetWidth
+      bells.classList.add('ring')
+    }
+    if (phase === 'host' && !revealed && choicesDue(current, play, time)) showChoices({ scene: current, disabledId: null })
+    const lines = phase === 'scene' ? current.subtitles : current.subtitlesHost
+    if (subsOn) {
+      const line = lineAt(lines, time)
+      const shown = subs.firstChild?.textContent ?? ''
+      if ((line?.text ?? '') !== shown) {
+        subs.replaceChildren()
+        if (line) subs.append(el('span', '', line.text))
+      }
+    }
+    if (current.visuals.length > 1) setBackground(visualAt(current.visuals, time, audio.duration))
+  })
+  audio.addEventListener('ended', () => {
+    if (phase === 'scene') startPart('host', 0)
+    else finishAudio()
+  })
+  audio.addEventListener('play', syncPause)
+  audio.addEventListener('pause', syncPause)
+  audio.addEventListener('error', () => {
+    if (dead || !audio.src) return
+    busy.hidden = false
+    busy.textContent = t.problem
+  })
+  sample.addEventListener('ended', () => {})
+
+  // ---- the buttons -------------------------------------------------------------------------------------------------------------------
+  skipButton.onclick = () => {
+    if (!current) return
+    if (phase === 'scene') startPart('host', 0)
+    else if (syntheticTimer) {
+      clearTimeout(syntheticTimer)
+      syntheticTimer = null
+      if (current.decisions.length >= 2 && !isEnd()) showChoices({ scene: current, disabledId: null })
+      else finishAudio()
+    } else if (audio.duration) audio.currentTime = Math.max(0, audio.duration - 0.05)
+    else finishAudio()
+  }
+  pauseButton.onclick = () => {
+    if (audio.paused) audio.play().catch(() => {})
+    else audio.pause()
+  }
+  subsButton.onclick = () => {
+    subsOn = !subsOn
+    try {
+      localStorage.setItem(SUBS_KEY, subsOn ? '1' : '0')
+    } catch {
+      // (not kept)
+    }
+    syncSubs()
+  }
+  saveButton.onclick = async () => {
+    if (!current) return
+    const snap = snapshot(play, current.id, phase, position(), run)
+    const query = new URLSearchParams({
+      play: snap.play,
+      scene: String(snap.scene),
+      phase: snap.phase,
+      t: String(snap.t),
+      bells: snap.bells.join(','),
+      vars: JSON.stringify(snap.vars),
+      title: current.title,
+    })
+    const answer = await api.fetchApi(`/save?${query}`)
+    if (dead) return
+    if (answer?.ok) {
+      setSaveLabel(true)
+      setTimeout(() => !dead && setSaveLabel(false), 2200)
+    } else toast(t.saveFailed)
+  }
+
+  // ---- start -----------------------------------------------------------------------------------------------------------------------
+  api.fetchApi('/start')
+  const saved = ctx.saved
+  if (saved) enter(saved.scene, { phase: saved.phase, t: saved.t })
+  else enter(play.startScene)
+
+  return () => {
+    dead = true
+    clearRunning()
+    clearTimeout(toastTimer)
+    audio.removeAttribute('src')
+    audio.load()
+    sample.removeAttribute('src')
+  }
+}
