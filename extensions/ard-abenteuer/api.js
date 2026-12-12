@@ -30,6 +30,7 @@ exports.activate = (host) => {
   const readFile = deps.readFile ?? ((file) => fs.readFileSync(file, 'utf8'))
   const exists = deps.exists ?? ((file) => fs.existsSync(file))
   const later = deps.setTimeout ?? setTimeout
+  const sleep = deps.sleep ?? ((ms) => new Promise((resolve) => (deps.setTimeout ?? setTimeout)(resolve, ms)))
   const every = deps.setInterval ?? setInterval
   const stopEvery = deps.clearInterval ?? clearInterval
   const onceExit = deps.onceExit ?? ((fn) => process.once('exit', fn))
@@ -39,7 +40,7 @@ exports.activate = (host) => {
   const pidFile = path.join(dataDir, 'window.pid')
   const env = { ...process.env, DISPLAY: SCREEN_OF_BOX, ...(deps.env ?? {}) }
 
-  const current = { pid: 0, lastAlive: 0, watch: null }
+  const current = { pid: 0, lastAlive: 0, watch: null, raised: 0 }
 
   /** A program of the box, its output as text; `ok` false when it did not run or ended with an error. */
   const run = (file, args, timeout = 4000) =>
@@ -105,6 +106,7 @@ exports.activate = (host) => {
     const pid = current.pid
     if (!pid) return false
     forget()
+    restoreVolume().catch(() => {})
     try {
       kill(-pid, 'SIGTERM')
     } catch {
@@ -167,10 +169,53 @@ exports.activate = (host) => {
     return false
   }
 
+  // host.settings() answers with a promise (and with the manifest defaults behind the stored values)
+  const readSettings = async () => {
+    try {
+      return (typeof host.settings === 'function' ? await host.settings() : null) ?? {}
+    } catch {
+      return {}
+    }
+  }
   const pauseMusic = async () => {
-    if (host.settings?.()?.pauseMusic === false) return
+    if ((await readSettings()).pauseMusic === false) return
     const local = await get(`${playerUrl}/local`)
     if (local.body?.playing === true) await get(`${playerUrl}/pause?src=ard`)
+  }
+
+  // The box starts at its start volume (often 10 %) and the page of the game has no volume keys of the box: the game would be too quiet to
+  // hear. So the box volume is raised (in the player's own steps of 5, so its maximum volume holds) to the setting while the window is open,
+  // and put back when it closes. What was really added is read back from the player.
+  const boxVolume = async () => {
+    const local = await get(`${playerUrl}/local`)
+    const volume = Number(local.body?.volume)
+    return Number.isFinite(volume) ? volume : null
+  }
+  const steps = async (direction, count) => {
+    for (let i = 0; i < count; i += 1) await get(`${playerUrl}/${direction}${logic.VOLUME_STEP}?src=ard`, 4000)
+  }
+  const raiseVolume = async () => {
+    const wanted = logic.volumeSetting((await readSettings()).volume)
+    if (!wanted) return
+    const before = await boxVolume()
+    const count = logic.stepsToRaise(before, wanted)
+    if (count === 0) return
+    await steps('+', count)
+    // The player works through its volume steps one after another: wait until the value stops moving before reading what was added.
+    let after = await boxVolume()
+    for (let i = 0; i < 12; i += 1) {
+      await sleep(300)
+      const next = await boxVolume()
+      const settled = next === after && next !== before
+      after = next
+      if (settled) break
+    }
+    current.raised = after === null ? 0 : Math.max(0, after - before)
+  }
+  const restoreVolume = async () => {
+    const count = logic.stepsToRestore(current.raised)
+    current.raised = 0
+    if (count > 0) await steps('-', count)
   }
 
   const watch = () => {
@@ -210,6 +255,7 @@ exports.activate = (host) => {
       return res.json({ ok: true, again: true })
     }
     await pauseMusic()
+    await raiseVolume().catch((error) => log.warn?.(`[ard-abenteuer] volume: ${error?.message ?? error}`))
     try {
       fs.mkdirSync(path.join(profile, 'Default'), { recursive: true })
       fs.mkdirSync(cache, { recursive: true })

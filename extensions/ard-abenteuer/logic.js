@@ -8,6 +8,26 @@ const START_URL = 'https://abenteuer.ard.de/'
 /** The display says "still here" every few seconds while its page is open; a window without a word for this long is closed. */
 const ALIVE_LIMIT_MS = 20 * 1000
 
+/** The player changes the volume in steps of this many percent (its /+5 and /-5). */
+const VOLUME_STEP = 5
+
+/** The volume setting: 0 = leave the box as it is, else 10 to 100 in steps of 5; anything else counts as 0. */
+function volumeSetting(value) {
+  const n = Number(value)
+  return Number.isInteger(n) && n >= 10 && n <= 100 && n % VOLUME_STEP === 0 ? n : 0
+}
+
+/** How many steps up from `current` reach `wanted` (0 when nothing is to be done: no setting, volume unknown or already loud enough). */
+function stepsToRaise(current, wanted) {
+  if (!wanted || !Number.isFinite(current) || current >= wanted) return 0
+  return Math.ceil((wanted - current) / VOLUME_STEP)
+}
+
+/** How many steps down put back what was added (`raised` percent). */
+function stepsToRestore(raised) {
+  return Number.isFinite(raised) && raised > 0 ? Math.ceil(raised / VOLUME_STEP) : 0
+}
+
 /** A whole number in [min, max] from a query value; `fallback` when it is none. */
 function intIn(value, min, max, fallback) {
   const n = Number(value)
@@ -87,4 +107,4 @@ function ownsProcess(cmdline, profile) {
   return typeof cmdline === 'string' && cmdline.length > 0 && cmdline.includes(`--user-data-dir=${profile}`)
 }
 
-module.exports = { START_URL, ALIVE_LIMIT_MS, intIn, parseScreen, parseWindow, chromiumArgs, profilePreferences, fromBox, aliveExpired, ownsProcess }
+module.exports = { VOLUME_STEP, volumeSetting, stepsToRaise, stepsToRestore, START_URL, ALIVE_LIMIT_MS, intIn, parseScreen, parseWindow, chromiumArgs, profilePreferences, fromBox, aliveExpired, ownsProcess }

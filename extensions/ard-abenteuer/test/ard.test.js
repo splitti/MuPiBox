@@ -92,10 +92,12 @@ function fakeBox(options = {}) {
   let now = 1_000_000
   const timers = []
   let nextPid = 4000
+  let volume = options.volume ?? 10
   const deps = {
     binary: options.binary === undefined ? '/usr/bin/chromium' : options.binary,
     now: () => now,
     onceExit: () => {},
+    sleep: () => new Promise((resolve) => setImmediate(resolve)),
     // (the timers are not run by the clock: the test moves them on)
     setInterval: (fn) => {
       const timer = { fn, unref() {} }
@@ -138,7 +140,12 @@ function fakeBox(options = {}) {
     },
     fetch: async (url) => {
       calls.fetch.push(url)
-      if (String(url).endsWith('/local')) return { ok: true, json: async () => ({ playing: options.playing === true }) }
+      if (String(url).endsWith('/local')) return { ok: true, json: async () => ({ playing: options.playing === true, volume }) }
+      const step = /\/([+-])5\?/.exec(String(url))
+      if (step) {
+        const change = step[1] === '+' ? 5 : -5
+        setImmediate(() => { volume = Math.min(options.cap ?? 100, Math.max(0, volume + change)) })
+      }
       return { ok: true, json: async () => ({}) }
     },
     readFile: (file) => {
@@ -152,7 +159,7 @@ function fakeBox(options = {}) {
     deps,
     playerUrl: 'http://player',
     log: { info() {}, warn() {} },
-    settings: () => options.settings ?? {},
+    settings: async () => options.settings ?? {},
     route: (method, sub, handler) => {
       routes[`${method} ${sub}`] = handler
     },
@@ -174,7 +181,7 @@ function fakeBox(options = {}) {
     await routes[`get ${sub}`]({ query, headers, socket: { remoteAddress: from } }, res)
     return { status, body }
   }
-  return { instance, call, calls, timers, alive, advance: (ms) => { now += ms }, dataDir, cleanup: () => fs.rmSync(dataDir, { recursive: true, force: true }) }
+  return { volume: () => volume, instance, call, calls, timers, alive, advance: (ms) => { now += ms }, dataDir, cleanup: () => fs.rmSync(dataDir, { recursive: true, force: true }) }
 }
 
 const AREA = { x: '0', y: '72', w: '1920', h: '408', scale: '1' }
@@ -201,8 +208,7 @@ test('opening starts a Chromium of its own as a group and puts its window below 
   assert.ok(args.includes('--app=https://abenteuer.ard.de/'))
   assert.strictEqual(opts.detached, true)
   assert.strictEqual(opts.env.DISPLAY, ':0')
-  await new Promise((resolve) => setImmediate(resolve))
-  await new Promise((resolve) => setImmediate(resolve))
+  await ticks()
   const moves = box.calls.exec.filter((c) => c[1] === 'windowmove' || c[1] === 'windowsize' || c[1] === 'windowraise')
   assert.deepStrictEqual(moves, [
     ['xdotool', 'windowmove', '12345', '0', '72'],
@@ -350,4 +356,62 @@ test('the display asks for the area below the header in screen pixels', async ()
   assert.strictEqual(textsFor('de-DE').title, 'Hörspiel-Abenteuer')
   assert.strictEqual(textsFor('sv').title, 'Ljudäventyr')
   assert.strictEqual(textsFor('fr').title, 'Hörspiel-Abenteuer', 'German for a language we do not have')
+})
+
+const ticks = async () => {
+  for (let i = 0; i < 30; i += 1) await new Promise((resolve) => setImmediate(resolve))
+}
+
+// ---- the box volume ---------------------------------------------------------------------------------------------------------
+test('the volume setting is 0 (unchanged) or a multiple of 5 from 10 to 100', () => {
+  assert.deepStrictEqual([0, 30, 40, 70, 100].map(logic.volumeSetting), [0, 30, 40, 70, 100])
+  assert.deepStrictEqual([undefined, null, '', 'x', 7, 5, 105, 33, -10].map(logic.volumeSetting), [0, 0, 0, 0, 0, 0, 0, 0, 0])
+})
+
+test('the steps up reach the wanted volume, and nothing happens when it is already loud enough or not known', () => {
+  assert.strictEqual(logic.stepsToRaise(10, 40), 6)
+  assert.strictEqual(logic.stepsToRaise(12, 40), 6, 'a step too many is cut by the player\'s own maximum')
+  assert.strictEqual(logic.stepsToRaise(40, 40), 0)
+  assert.strictEqual(logic.stepsToRaise(60, 40), 0, 'never turned down')
+  assert.strictEqual(logic.stepsToRaise(null, 40), 0)
+  assert.strictEqual(logic.stepsToRaise(10, 0), 0)
+  assert.strictEqual(logic.stepsToRestore(30), 6)
+  assert.strictEqual(logic.stepsToRestore(0), 0)
+  assert.strictEqual(logic.stepsToRestore(undefined), 0)
+})
+
+test('opening raises the quiet box to the setting in the player\'s steps, closing puts it back', async () => {
+  const box = fakeBox({ volume: 10, settings: { volume: 40 } })
+  await box.call('/open', { query: AREA })
+  assert.strictEqual(box.volume(), 40)
+  assert.strictEqual(box.calls.fetch.filter((u) => String(u).includes('/+5?src=ard')).length, 6)
+  await box.call('/close')
+  await ticks()
+  assert.strictEqual(box.volume(), 10, 'back where it was')
+  box.cleanup()
+})
+
+test('the maximum volume of the box holds and only what was really added is taken back', async () => {
+  const box = fakeBox({ volume: 10, cap: 25, settings: { volume: 60 } })
+  await box.call('/open', { query: AREA })
+  assert.strictEqual(box.volume(), 25, 'the player does not go above its maximum')
+  await box.call('/close')
+  await ticks()
+  assert.strictEqual(box.volume(), 10)
+  box.cleanup()
+})
+
+test('a box that is loud enough, or a setting of "unchanged", is left alone', async () => {
+  const loud = fakeBox({ volume: 50, settings: { volume: 40 } })
+  await loud.call('/open', { query: AREA })
+  assert.ok(!loud.calls.fetch.some((u) => String(u).includes('/+5')))
+  await loud.call('/close')
+  await ticks()
+  assert.strictEqual(loud.volume(), 50)
+  loud.cleanup()
+
+  const off = fakeBox({ volume: 10, settings: { volume: 0 } })
+  await off.call('/open', { query: AREA })
+  assert.strictEqual(off.volume(), 10)
+  off.cleanup()
 })
