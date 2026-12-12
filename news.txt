@@ -2,10 +2,14 @@
 <b>App play time and Home Assistant</b>
 </ul>
 <ul id='ulnews' class='ulnews'>
-<li id='linews' class='linews'>App play time: a game stops counting when the display goes dark (before, it counted on until the time of the day was used up when a child walked away from an open game); a moment in which the player rewrites its status file no longer closes a running game during the day; the clock, NFC and every other extension without a limit open also when the server answers late (a Pi 3 busy with a scan, a restart of the server) - before, they showed "not available".</li>
+<li id='linews' class='linews'>App play time: a limited app stops counting when the display goes dark (before, it counted on until the time of the day was used up when a child walked away from an open app); a moment in which the player rewrites its status file no longer closes a running app during the day; the clock, NFC and every other extension without a limit open also when the server answers late (a Pi 3 busy with a scan, a restart of the server) - before, they showed "not available".</li>
 <li id='linews' class='linews'>App play time: a saved state that cannot be read, or one dated ahead (a Pi without a clock chip that started before it had the time from the net), no longer locks the limited apps and the reset of the parents for good; saving the card in the app keeps a weekday that Home Assistant changed meanwhile and writes nothing when nothing changed.</li>
 <li id='linews' class='linews'>Home Assistant: a right the box cannot give (restarting the display on a box without a display, say) is left out of a pairing instead of refusing the whole pairing; the app names the new rights in the list of paired Home Assistants.</li>
-<li id='linews' class='linews'>The texts of the app play time and of the new rights on the display are in all 17 languages; the manual has a page "App-Spielzeit" (Spielzeit) and tells on the Home Assistant page what the new rights do.</li>
+<li id='linews' class='linews'>The texts of the app play time and of the new rights on the display are in all 17 languages; the manual has a page "App-Spielzeit" (Spielzeit) and tells on the Home Assistant page what the new rights do. The Classic has no games: the app and the manual speak of extensions with a page of their own on the display (football or weather, say).</li>
+<b>Library</b>
+</ul>
+<ul id='ulnews' class='ulnews'>
+<li id='linews' class='linews'>An entry of the Spotify-Sync whose artist or category was changed in the app shows on the box under that artist and in that category - before, only the app showed the change, the box kept Spotify's artist and category.</li>
 <b>App</b>
 </ul>
 <ul id='ulnews' class='ulnews'>

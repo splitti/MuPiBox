@@ -1046,6 +1046,11 @@ export class MediaService {
         }
         // Else: !resume.
         for (const item of items) {
+          // An entry of the Spotify-Sync keeps the parents' artist and category apart (the next sync must not undo them):
+          // they win here. The box grouped and sorted by Spotify's values, while the app showed the parents' ones.
+          const artist = item.artist_override?.trim()
+          if (artist) item.artist = artist
+          if (item.category_override) item.category = item.category_override
           item.category = item.category === undefined ? 'audiobook' : item.category
           // Older entries have the category 'radio', which has no tab of its own: they belong to the radio tab ('other').
           if ((item.category as string) === 'radio') item.category = 'other'
