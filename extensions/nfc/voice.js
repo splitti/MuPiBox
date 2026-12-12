@@ -404,15 +404,18 @@ function tileKeyOf(media) {
   if (!media || typeof media !== 'object') return null
   if (media.nasPath) return `nas:${media.nasPath}`
   if (media.type === 'library' && media.libraryPath) return `lib:${media.libraryPath}`
-  const cat = !media.category ? 'audiobook' : media.category === 'radio' ? 'other' : media.category
-  if (!media.artist) {
+  // (an entry of the Spotify-Sync: the artist and category the parents gave it win, as on the display)
+  const category = media.category_override || media.category
+  const cat = !category ? 'audiobook' : category === 'radio' ? 'other' : category
+  const artist = (typeof media.artist_override === 'string' && media.artist_override.trim()) || media.artist
+  if (!artist) {
     if (media.playlistid) return `single:${cat}:${media.playlistid}`
     if (media.type === 'radio' && media.id) return `single:${cat}:${media.id}`
     if (media.type === 'tidal' && media.tidalKind === 'playlist' && media.id) return `single:${cat}:${media.id}`
     if (media.type === 'jellyfin' && media.jellyfinKind === 'playlist' && media.id) return `single:${cat}:${media.id}`
     return null
   }
-  return `artist:${cat}:${media.artist}`
+  return `artist:${cat}:${artist}`
 }
 
 // A folder (lib:, nas:) counts for the tile with a limit whose folder it is in - the longest of them (tile-key.ts resolveTileKey)

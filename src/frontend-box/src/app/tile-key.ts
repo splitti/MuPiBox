@@ -18,8 +18,10 @@ export function tileKeyOf(media: Media | undefined): string | null {
   if (!media) return null
   if (media.nasPath) return `nas:${media.nasPath}`
   if (media.type === 'library' && media.libraryPath) return `lib:${media.libraryPath}`
-  const cat = tileCategory(media.category)
-  if (!media.artist) {
+  // (a raw entry of the Spotify-Sync: the parents' artist and category win, as MediaService.updateMedia shows them)
+  const cat = tileCategory(media.category_override || media.category)
+  const artist = media.artist_override?.trim() || media.artist
+  if (!artist) {
     // (as isStandaloneMedia: a playlist or a station on a tile of its own)
     if (media.playlistid) return `single:${cat}:${media.playlistid}`
     if (media.type === 'radio' && media.id) return `single:${cat}:${media.id}`
@@ -27,7 +29,7 @@ export function tileKeyOf(media: Media | undefined): string | null {
     if (media.type === 'jellyfin' && media.jellyfinKind === 'playlist' && media.id) return `single:${cat}:${media.id}`
     return null
   }
-  return `artist:${cat}:${media.artist}`
+  return `artist:${cat}:${artist}`
 }
 
 // A folder (lib:, nas:) belongs to the tile with a limit whose folder it is in - the longest of them (as the player's

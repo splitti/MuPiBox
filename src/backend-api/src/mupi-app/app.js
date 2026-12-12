@@ -3432,16 +3432,17 @@ async function removeLibEntries(items, { subscriptionEnded = false } = {}) {
 
 /* A day's limit per tile of the start page (5.1, "Kachel-Limit"): "Höchstens am Tag" in the sheet of a tile - an
    artist's group, a playlist or station of its own, a folder of the SD card or the NAS. The key as the display forms it
-   (frontend-box tile-key.ts): the entry's own artist and category, not the names the app gives (artist_override) -
-   the display groups its tiles by those. The player counts and ends it (Spielzeit › Kacheln mit Limit). */
+   (frontend-box tile-key.ts): the artist and category the parents gave an entry of the Spotify-Sync (artist_override,
+   category_override), else the entry's own - the display groups its tiles by those. The player counts and ends it
+   (Spielzeit › Kacheln mit Limit). */
 
 const tileCat = (c) => (!c ? 'audiobook' : c === 'radio' ? 'other' : String(c))
 function tileKeyOfItem(it) {
   if (!it) return null
   if (it.nasPath) return `nas:${it.nasPath}`
   if (it.type === 'library') return it.libraryPath ? `lib:${it.libraryPath}` : null
-  const cat = tileCat(it.category)
-  const artist = String(it.artist ?? '')
+  const cat = tileCat(it.category_override || it.category)
+  const artist = String(it.artist_override ?? '').trim() || String(it.artist ?? '')
   if (!artist) {
     // (as the display's isStandaloneMedia: a playlist or a station on a tile of its own)
     if (it.playlistid) return `single:${cat}:${it.playlistid}`
@@ -3451,7 +3452,7 @@ function tileKeyOfItem(it) {
   return `artist:${cat}:${artist}`
 }
 // the tile's name as the display shows it
-const tileNameOfItem = (it) => String(it?.artist || it?.title || '')
+const tileNameOfItem = (it) => String(String(it?.artist_override ?? '').trim() || it?.artist || it?.title || '')
 const TILE_MINUTES = [15, 30, 45, 60, 90, 120]
 
 function tileLimitField() {

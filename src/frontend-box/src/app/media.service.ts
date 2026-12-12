@@ -778,6 +778,9 @@ export class MediaService {
   // (fast, and new files show up at once), the NAS has its own index.
   private static readonly HOME_LIST_MAX_AGE_MS = 6 * 60 * 60 * 1000
   private static readonly HOME_LIST_CATEGORIES: CategoryType[] = ['audiobook', 'music', 'other']
+  // added to the data.json version of a kept list: a list kept by an older display (before 5.1.7 the box ignored the
+  // parents' artist and category of an entry of the Spotify-Sync) is made again at once, not only after 6 hours
+  private static readonly HOME_LIST_FORMAT = '|f2'
   private homeLists = new Map<CategoryType, { version: string; at: number; media: Media[] }>()
   // how often the albums of a TIDAL artist could not be asked for (see tidalArtistAlbums; as SpotifyService.failures)
   private tidalFailures = 0
@@ -824,7 +827,7 @@ export class MediaService {
   private homeListIsCurrent(category: CategoryType, version: string): boolean {
     const kept = this.homeLists.get(category)
     // (an empty one is always looked at again: kept once by mistake, a tab stayed empty for hours with its entries in data.json)
-    return !!kept?.media.length && version !== '' && kept.version === version && Date.now() - kept.at < MediaService.HOME_LIST_MAX_AGE_MS
+    return !!kept?.media.length && version !== '' && kept.version === version + MediaService.HOME_LIST_FORMAT && Date.now() - kept.at < MediaService.HOME_LIST_MAX_AGE_MS
   }
 
   // made again from data.json (one run per category at a time), then kept here and on the box
@@ -848,9 +851,9 @@ export class MediaService {
           if (this.newestHomeListRun.get(category) !== version) return
           // (an empty list without a failure is one: the category was emptied, and the old list must not come back at the next start)
           const complete = this.spotifyService.failures === failuresBefore && this.tidalFailures === tidalFailuresBefore && this.jellyfinFailures === jellyfinFailuresBefore && this.audibleFailures === audibleFailuresBefore && this.rssFailures === rssFailuresBefore
-          this.homeLists.set(category, { version: complete ? version : '', at: Date.now(), media })
+          this.homeLists.set(category, { version: complete && version !== '' ? version + MediaService.HOME_LIST_FORMAT : '', at: Date.now(), media })
           if (version !== '' && complete) {
-            this.http.put(`${this.getApiBackendUrl()}/home-lists/${category}`, { version, media }).subscribe({ error: () => undefined })
+            this.http.put(`${this.getApiBackendUrl()}/home-lists/${category}`, { version: version + MediaService.HOME_LIST_FORMAT, media }).subscribe({ error: () => undefined })
           }
         }),
         finalize(() => this.homeListRuns.delete(runKey)),

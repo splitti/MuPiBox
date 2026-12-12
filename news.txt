@@ -9,7 +9,7 @@
 <b>Library</b>
 </ul>
 <ul id='ulnews' class='ulnews'>
-<li id='linews' class='linews'>An entry of the Spotify-Sync whose artist or category was changed in the app shows on the box under that artist and in that category - before, only the app showed the change, the box kept Spotify's artist and category.</li>
+<li id='linews' class='linews'>An entry of the Spotify-Sync whose artist or category was changed in the app shows on the box under that artist and in that category - before, only the app showed the change, the box kept Spotify's artist and category. A day's limit on such a tile counts by that artist too, also for a start from the app, Home Assistant or a tag of the NFC extension (0.15.3).</li>
 <b>App</b>
 </ul>
 <ul id='ulnews' class='ulnews'>

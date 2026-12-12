@@ -1,6 +1,6 @@
 // The tile of the start page an entry of the library belongs to (5.1, a day's limit per tile - "Kachel-Limit"): the same
 // key as the display forms it (frontend-box tile-key.ts) and the player counts by (spotify-control.js "Tile time"):
-//   artist:<category>:<name>   the artist's tile (the name as the start page shows it - the entry's own artist)
+//   artist:<category>:<name>   the artist's tile (the name as the start page shows it - the parents' artist_override, else the entry's own)
 //   lib:<path>                 a folder of the box's library (the player takes it for the tile whose folder it is in)
 //   nas:<path>                 a NAS folder (the same)
 //   single:<category>:<id>     a playlist or radio station without an artist: a tile of its own
@@ -22,13 +22,14 @@ function ok(key: string): string | null {
 export function tileKeyOfRow(item: Record<string, unknown>, nameFromSource?: string): string | null {
   const str = (v: unknown) => (typeof v === 'string' ? v : '')
   if (str(item.nasPath)) return ok(`nas:${str(item.nasPath)}`)
-  const cat = tileCategory(item.category)
+  // (an entry of the Spotify-Sync: the parents' artist and category win, as on the display)
+  const cat = tileCategory(str(item.category_override) || item.category)
   if (item.type === 'library') {
     if (str(item.libraryPath)) return ok(`lib:${str(item.libraryPath)}`)
     // (an old row: category/artist/title)
     return str(item.artist) ? ok(`lib:${str(item.category) || 'audiobook'}/${str(item.artist)}/${str(item.title)}`) : null
   }
-  const artist = str(item.artist) || nameFromSource || ''
+  const artist = str(item.artist_override).trim() || str(item.artist) || nameFromSource || ''
   if (!artist) {
     if (str(item.playlistid)) return ok(`single:${cat}:${str(item.playlistid)}`)
     if (item.type === 'radio' && str(item.id)) return ok(`single:${cat}:${str(item.id)}`)
