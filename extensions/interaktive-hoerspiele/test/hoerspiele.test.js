@@ -177,6 +177,19 @@ test('what follows a scene: jump, ending, one way, choices or a dead end', async
   assert.equal(choicesDue({ ...base, decisions: [{ id: 8 }] }, play, 99), false)
 })
 
+test('a scene that leads nowhere gives the choices of the scene before back after the delay of the host\'s speech', async () => {
+  const { backChoicesDue, newRun } = await engine()
+  const play = logic.normalizePlay(rawPlay)
+  const run = newRun(play)
+  const dead = { id: 2, decisions: [], autoJumps: [], delay: 10 }
+  assert.equal(backChoicesDue(dead, play, run, 9.9), false)
+  assert.equal(backChoicesDue(dead, play, run, 10), true)
+  assert.equal(backChoicesDue({ ...dead, delay: undefined }, play, run, 10), true, 'ten seconds when the scene says nothing')
+  assert.equal(backChoicesDue({ ...dead, id: 5 }, play, run, 99), false, 'an ending shows its page instead')
+  assert.equal(backChoicesDue({ ...dead, decisions: [{ id: 8 }] }, play, run, 99), false, 'a scene with a way on is not a dead end')
+  assert.equal(backChoicesDue({ ...dead, autoJumps: [{ variable: 'bells', operator: '>=', value: '0', target: 6 }] }, play, run, 99), false)
+})
+
 test('the end page: text by the conditions, the number of bells, the buttons that apply', async () => {
   const { copyFor, pickActions, newRun } = await engine()
   const play = logic.normalizePlay(rawPlay)

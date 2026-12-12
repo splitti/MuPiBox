@@ -3,6 +3,7 @@
 // Top left is the arrow of the display's overlay (back), top right "save this spot".
 
 import {
+  backChoicesDue,
   choicesDue,
   coverPosition,
   copyFor,
@@ -496,7 +497,10 @@ export function mountPlayer(content, ctx) {
       void bells.offsetWidth
       bells.classList.add('ring')
     }
-    if (phase === 'host' && !revealed && choicesDue(current, play, time)) showChoices({ scene: current, disabledId: null })
+    if (phase === 'host' && !revealed) {
+      if (choicesDue(current, play, time)) showChoices({ scene: current, disabledId: null })
+      else if (memo && backChoicesDue(current, play, run, time)) showChoices(memo)
+    }
     const lines = phase === 'scene' ? current.subtitles : current.subtitlesHost
     if (subsOn) {
       const line = lineAt(lines, time)

@@ -91,6 +91,19 @@ export function choicesDue(scene, play, hostTime) {
   return scene.decisions.length >= 2 && !play.endScenes.includes(scene.id) && hostTime >= Math.max(0, scene.delay ?? 10)
 }
 
+/**
+ * A scene that leads nowhere (no choice, no jump, not an ending) gives the choices of the scene before back, the way just taken switched
+ * off: at the same second of the host's speech as a scene with choices would show them, not only when all the speech is over.
+ */
+export function backChoicesDue(scene, play, run, hostTime) {
+  return (
+    scene.decisions.length === 0 &&
+    !play.endScenes.includes(scene.id) &&
+    jumpTarget(scene, run) === null &&
+    hostTime >= Math.max(0, scene.delay ?? 10)
+  )
+}
+
 /** The buttons of the ending page: those whose condition holds (an action without a condition always shows). */
 export function pickActions(play, run) {
   return play.endActions.filter((action) => !action.variable || compare(variable(run, action.variable), '==', action.value))
