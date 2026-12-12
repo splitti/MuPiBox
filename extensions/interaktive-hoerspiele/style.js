@@ -38,7 +38,7 @@ export const CSS = `
 .ih-title{position:absolute;left:68px;right:190px;top:12px;margin:0;text-align:center;font-weight:800;font-size:clamp(15px,3.8vh,26px);line-height:1.15;text-shadow:0 1px 8px #000;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .ih-save{position:absolute;right:12px;top:8px;z-index:3;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border:0;border-radius:999px;background:rgba(0,0,0,.55);color:#fff;font-weight:700;font-size:clamp(13px,2.6vh,15px)}
 .ih-save.done{background:#2e7d4f}
-.ih-bells{position:absolute;left:68px;top:58px;z-index:2;display:flex;align-items:center;gap:6px;opacity:.9;font-weight:700}
+.ih-bells{display:none;position:absolute;left:68px;top:58px;z-index:2;flex-direction:row;align-items:center;gap:6px;opacity:.9;font-weight:700}
 .ih-bells.ring{animation:ih-ring .9s ease}
 @keyframes ih-ring{0%,100%{transform:rotate(0)}20%{transform:rotate(-18deg)}40%{transform:rotate(16deg)}60%{transform:rotate(-10deg)}80%{transform:rotate(6deg)}}
 .ih-stage{position:absolute;left:5%;right:5%;top:20%;bottom:84px;display:flex;flex-direction:column;justify-content:flex-end;gap:clamp(6px,1.5vh,12px);overflow-y:auto}

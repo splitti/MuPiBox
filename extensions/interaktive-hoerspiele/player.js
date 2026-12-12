@@ -195,6 +195,8 @@ export function mountPlayer(content, ctx) {
   root.append(...layers, shade, title, bells, stage, subs, center, mapPanel, saveButton, speedMenu, bar, busy)
   content.append(root)
 
+  // The bells are counted (they decide jumps and the ending page) but the ARD page does not show the counter, so neither does this page:
+  // the element stays hidden by its style.
   const showBells = () => {
     if (!play.hasBells) return
     bells.innerHTML = `${ICONS.bell}<span>${run.bells.length}</span>`
