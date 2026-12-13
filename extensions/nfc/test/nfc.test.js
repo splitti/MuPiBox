@@ -354,6 +354,26 @@ test('the choice of the reader type follows the USB devices that are plugged in 
   assert.strictEqual(body.options.hid2.disabled, true)
 })
 
+test('BLE reader: its own driver, no arguments, and unlike a USB reader it says when the tag goes', () => {
+  const config = readConfig({ reader: 'ble' })
+  assert.strictEqual(config.reader, 'ble')
+  assert.strictEqual(config.tech, 'a')
+  assert.strictEqual(driverScript(config), 'blereader.py')
+  assert.deepStrictEqual(driverArgs(config, 0), [])
+  assert.strictEqual(isUsb('ble'), false, 'the removal of the tag is reported: "On removal" counts')
+  assert.strictEqual(readerName(config, [config]), 'BLE-Leser')
+  // (one bridge: a second BLE reader wants the same thing; next to a USB reader or a PN5180 it is fine)
+  const problems = (settings) => readConfigs({ reader2On: true, ...settings }).map((c) => c.problem)
+  assert.deepStrictEqual(problems({ reader: 'ble', reader2: 'ble' }), [null, 'conflict'])
+  assert.deepStrictEqual(problems({ reader: 'ble', reader2: 'hid' }), [null, null])
+  assert.deepStrictEqual(problems({ reader: 'ble', reader2: 'pn5180', busyPin2: 25, resetPin2: 23 }), [null, null])
+  const rows = statusRows({ config, phase: 'ready', firmware: '', product: 'BLE reader', errorCode: null, inField: true, last: { tech: 'ISO14443A', uid: '04A1B2C3D4E5F6' } })
+  assert.match(JSON.stringify(rows), /BLE reader/)
+  assert.match(JSON.stringify(rows), /Tag im Feld/)
+  assert.match(JSON.stringify(rows), /04:A1:B2:C3:D4:E5:F6 · ISO 14443 A/)
+  assert.deepStrictEqual(readEvent({ event: 'gone' }), { event: 'gone' })
+})
+
 const lines = (rows) => rows.map((r) => [r.label, r.value, r.tone, r.button?.label])
 
 test('SPI: on in the boot configuration, and a device after the restart; the button follows the state', () => {

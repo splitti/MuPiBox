@@ -7,7 +7,7 @@ Läsarna ställer du in på undersidan **NFC-läsare** (**Inställningar › NFC
 Sidan börjar med ett kort som förklarar sidan. Under det följer kortet **Anslutningar** (se nedan) och kortet **Läsare 1**. **Läsare 1** har:
 
 - kortet **Status**: om läsaren körs (se nedan),
-- **Typ**: **Ingen läsare** (standard), **PN5180**, **RC522**, **PN532**, **USB Reader 1** eller **USB Reader 2**,
+- **Typ**: **Ingen läsare** (standard), **PN5180**, **RC522**, **PN532**, **USB Reader 1**, **USB Reader 2** eller **BLE-Leser (ESP32)**,
 - därunder bara de inställningar som hör till den här typen.
 
 ![Sidan NFC-läsare med Läsare 1](nfc-reader-page.png)
@@ -67,6 +67,7 @@ En tagg räknas lika vid varje läsare: Vilket media den startar beror bara på 
 | **RC522** | [Ansluta RC522](nfc-rc522.md) |
 | **PN532** | [Ansluta PN532](nfc-pn532.md) |
 | **USB Reader 1**, **USB Reader 2** | [Ansluta USB-läsare](nfc-usb.md) |
+| **BLE-Leser (ESP32)** | [Ansluta BLE-läsaren](nfc-ble.md) |
 
 ## Status
 

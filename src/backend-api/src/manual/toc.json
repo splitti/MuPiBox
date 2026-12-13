@@ -610,6 +610,14 @@
           "en": "NFC: Connecting a USB reader",
           "sv": "NFC: Ansluta en USB-läsare"
         }
+      },
+      {
+        "id": "nfc-ble",
+        "title": {
+          "de": "NFC: BLE-Leser anschließen",
+          "en": "NFC: Connecting the BLE reader",
+          "sv": "NFC: Ansluta BLE-läsaren"
+        }
       }
     ]
   },

@@ -1,0 +1,14 @@
+[Unit]
+Description=MuPiBox BLE NFC reader bridge (virtual keyboard)
+After=bluetooth.target
+Wants=bluetooth.target
+
+[Service]
+ExecStartPre=-/sbin/modprobe uinput
+# one-shot (virtual keyboard): no argument. Album only while the tag lies there: add  --output socket
+ExecStart=/usr/bin/python3 -I /opt/mupi-ble-nfc/mupi-ble-nfc-bridge.py
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
