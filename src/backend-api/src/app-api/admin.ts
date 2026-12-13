@@ -75,6 +75,10 @@ const BOOT_CUSTOM = ['splash.png', 'goodbye.png', 'battery.png', 'color'].map((f
 // the links of the old names (see restore).
 const LIBRARY_ENTRY_BEFORE = 'home/dietpi/.mupibox/Sonos-Kids-Controller-master/server/config/data.json'
 const LIBRARY_ENTRIES = [LIBRARY_ENTRY_BEFORE, 'home/dietpi/.mupibox/data/library/data.json']
+// The resume list ("Weiterhören": where each album stopped) with the library. A box with users has it in the folder of
+// the user in place (stageUsers); one without: under its own name. Restored like the library: taken out of the zip
+// first, checked, then written to its place with the owner it has there (the server writes it, not root).
+const RESUME_ENTRY = 'home/dietpi/.mupibox/data/library/resume.json'
 const BACKUP_FILES = ['/etc/mupibox/mupiboxconfig.json']
 // Kept free on the SD card by a restore (the box itself needs room to run)
 const RESERVE_BYTES = 512 * 1024 * 1024
@@ -83,7 +87,7 @@ const freeBytes = async (dir: string) => {
   return st ? Math.max(0, st.bavail * st.bsize - RESERVE_BYTES) : 0
 }
 
-const RESTORE_FILES = ['etc/mupibox/mupiboxconfig.json', ...LIBRARY_ENTRIES, BACKGROUND.slice(1), ...BOOT_CUSTOM.map((f) => f.slice(1))]
+const RESTORE_FILES = ['etc/mupibox/mupiboxconfig.json', ...LIBRARY_ENTRIES, RESUME_ENTRY, BACKGROUND.slice(1), ...BOOT_CUSTOM.map((f) => f.slice(1))]
 const RESTORE_DIRS = [
   'etc/',
   'etc/mupibox/',
@@ -544,6 +548,11 @@ export function registerAdminRoutes(router: Router, deps: AdminDeps): void {
           out.push(await fsp.copyFile(f, `${stage}/${rel}`).then(() => rel, () => f))
         }
         if (await stageUsers(stage)) out.push(USERS_DATA)
+        else if (await present(`/${RESUME_ENTRY}`)) {
+          // (no users: the resume list under its own name - with users it is in the folder of the user in place)
+          await fsp.mkdir(path.dirname(`${stage}/${RESUME_ENTRY}`), { recursive: true })
+          if (await fsp.copyFile(`/${RESUME_ENTRY}`, `${stage}/${RESUME_ENTRY}`).then(() => true, () => false)) out.push(RESUME_ENTRY)
+        }
         return out
       })
     } catch (err) {
@@ -718,8 +727,11 @@ export function registerAdminRoutes(router: Router, deps: AdminDeps): void {
     // checked - one that is not readable changes nothing -, then the rest unpacked, then the library written to its
     // place (the last of the two names when a zip has both)
     const libraryEntry = [...LIBRARY_ENTRIES].reverse().find((entry) => files.some((f) => f.name === entry))
+    // (the resume list the same way - with users the one of their folders goes in place, see users.ts finishRestore)
+    const resumeEntry = !usersRestored && files.some((f) => f.name === RESUME_ENTRY)
     // (anything that fails in here - /tmp full too - ends as "unzip failed": the restore free again, the upload gone)
     let libraryDir = ''
+    let resumeDir = ''
     // (a backup with users: their things of before, put aside before it is unpacked - users.ts prepareRestore)
     let held = ''
     const unzip = await (async () => {
@@ -733,26 +745,44 @@ export function registerAdminRoutes(router: Router, deps: AdminDeps): void {
         }).catch(() => false))
         if (!readable) return { ok: false }
       }
+      // (a resume list that is not readable is left out: the rest is restored)
+      if (resumeEntry) {
+        resumeDir = await fsp.mkdtemp('/tmp/.mupibox-restore-')
+        const r = await run('unzip', ['-o', '-j', '-qq', file, RESUME_ENTRY, '-d', resumeDir], 60000)
+        const readable =
+          r.ok &&
+          (await fsp.readFile(`${resumeDir}/resume.json`, 'utf8').then(
+            (text) => Array.isArray(JSON.parse(text)),
+            () => false,
+          ))
+        if (!readable) {
+          await fsp.rm(resumeDir, { recursive: true, force: true }).catch(() => undefined)
+          resumeDir = ''
+        }
+      }
       if (usersBefore && deps.users) {
         const users = deps.users
         const r = await withDataLock(async () => users.prepareRestore())
         if (r === 'locked') return { ok: false }
         held = r
       }
-      const rest = files.some((f) => !LIBRARY_ENTRIES.includes(f.name))
+      const rest = files.some((f) => !LIBRARY_ENTRIES.includes(f.name) && f.name !== RESUME_ENTRY)
       // (the photos' list comes from the backup: nothing on the box writes it meanwhile - a sync, a clip being made)
       if (photosRestored) await freezeLibrary()
       // (unzip takes -x as patterns: the names of the entries left out with their wildcards escaped)
       const left = skipped.map((s) => s.replace(/[[\]*?]/g, (c) => `\\${c}`))
       // (the extensions' values per user, before the backup's settings come: those of users it does not know are put back)
       perUserBefore = await snapshotPerUser().catch(() => new Map())
-      const r = rest ? await run('sudo', ['unzip', '-o', file, '-d', '/', '-x', ...LIBRARY_ENTRIES, ...left], 3600000) : { ok: true }
-      if (!r.ok || !libraryEntry) return r
+      const r = rest ? await run('sudo', ['unzip', '-o', file, '-d', '/', '-x', ...LIBRARY_ENTRIES, RESUME_ENTRY, ...left], 3600000) : { ok: true }
+      if (!r.ok) return r
+      if (resumeDir) await installFileAs(`${LIBRARY}/resume.json`, `${resumeDir}/resume.json`)
+      if (!libraryEntry) return r
       return { ok: await withDataLock(() => installFileAs(`${LIBRARY}/data.json`, library)).then((done) => done === true) }
     })()
       .catch(() => ({ ok: false }))
       .finally(async () => {
         if (libraryDir) await fsp.rm(libraryDir, { recursive: true, force: true }).catch(() => undefined)
+        if (resumeDir) await fsp.rm(resumeDir, { recursive: true, force: true }).catch(() => undefined)
       })
     await cleanup()
     // the users: the backup's in place, or - failed - those of before back (unpacked as root: the server's again first, it
