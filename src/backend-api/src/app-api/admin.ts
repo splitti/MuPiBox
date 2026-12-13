@@ -1,3 +1,4 @@
+import { readableResumeBackup, resumeBackupExists } from './backup-resume'
 // The admin interface's system settings in the app: system options (/boot/config.txt, DietPi, fstab), hostname,
 // the JSON editor, resetting, backup and restore, "apply settings". Whoever is signed in may do all of it (no second
 // password, decided on 29.09.2026). The commands are the admin interface's; what it fetched live from the upstream
@@ -548,10 +549,11 @@ export function registerAdminRoutes(router: Router, deps: AdminDeps): void {
           out.push(await fsp.copyFile(f, `${stage}/${rel}`).then(() => rel, () => f))
         }
         if (await stageUsers(stage)) out.push(USERS_DATA)
-        else if (await present(`/${RESUME_ENTRY}`)) {
+        else if (await resumeBackupExists(`/${RESUME_ENTRY}`)) {
           // (no users: the resume list under its own name - with users it is in the folder of the user in place)
           await fsp.mkdir(path.dirname(`${stage}/${RESUME_ENTRY}`), { recursive: true })
-          if (await fsp.copyFile(`/${RESUME_ENTRY}`, `${stage}/${RESUME_ENTRY}`).then(() => true, () => false)) out.push(RESUME_ENTRY)
+          await fsp.copyFile(`/${RESUME_ENTRY}`, `${stage}/${RESUME_ENTRY}`)
+          out.push(RESUME_ENTRY)
         }
         return out
       })
@@ -751,10 +753,7 @@ export function registerAdminRoutes(router: Router, deps: AdminDeps): void {
         const r = await run('unzip', ['-o', '-j', '-qq', file, RESUME_ENTRY, '-d', resumeDir], 60000)
         const readable =
           r.ok &&
-          (await fsp.readFile(`${resumeDir}/resume.json`, 'utf8').then(
-            (text) => Array.isArray(JSON.parse(text)),
-            () => false,
-          ))
+          await readableResumeBackup(`${resumeDir}/resume.json`)
         if (!readable) {
           await fsp.rm(resumeDir, { recursive: true, force: true }).catch(() => undefined)
           resumeDir = ''
@@ -775,7 +774,7 @@ export function registerAdminRoutes(router: Router, deps: AdminDeps): void {
       perUserBefore = await snapshotPerUser().catch(() => new Map())
       const r = rest ? await run('sudo', ['unzip', '-o', file, '-d', '/', '-x', ...LIBRARY_ENTRIES, RESUME_ENTRY, ...left], 3600000) : { ok: true }
       if (!r.ok) return r
-      if (resumeDir) await installFileAs(`${LIBRARY}/resume.json`, `${resumeDir}/resume.json`)
+      if (resumeDir && !(await installFileAs(`${LIBRARY}/resume.json`, `${resumeDir}/resume.json`))) return { ok: false }
       if (!libraryEntry) return r
       return { ok: await withDataLock(() => installFileAs(`${LIBRARY}/data.json`, library)).then((done) => done === true) }
     })()

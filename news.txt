@@ -1,3 +1,7 @@
+<h3>DEV 5.1.8 - changes compared to 5.1.7</h3>
+<ul>
+<li>Backups now include the resume list on boxes without users (PR #225). Malformed optional lists are skipped, failed writes are reported, and existing per-user backup behavior is preserved.</li>
+</ul>
 <h3>DEV 5.1.7 - changes compared to 5.1.6</h3>
 <b>App play time and Home Assistant</b>
 </ul>
