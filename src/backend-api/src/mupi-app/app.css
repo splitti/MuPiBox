@@ -1222,13 +1222,9 @@ textarea[hidden] { display: none; }
 .pin-chip svg { color: var(--mp-accent); }
 /* the pin at the end of a card's head (after its title and chips) */
 .card-head .pin-btn { margin-left: auto; width: 34px; height: 34px; flex: none; }
-/* the icon of the manual on an extension's card: in the card head left of the pin (which then needs no margin of its own); on the cards of
-   the list of extensions, which have no pin, in the same corner */
+/* the icon of the manual in the head of the first card of an extension's settings page: left of the pin (which then needs no margin of its own) */
 .card-head .manual-btn { margin-left: auto; width: 34px; height: 34px; flex: none; }
 .card-head .manual-btn + .pin-btn { margin-left: 0; }
-.ext-card { position: relative; }
-.ext-card .manual-btn { position: absolute; top: 12px; right: 12px; width: 34px; height: 34px; }
-.ext-card.has-manual .ext-head { padding-right: 44px; }
 .pin-btn.on { background: var(--mp-accent); color: var(--mp-on-accent); border-color: transparent; }
 .card.pin-flash { box-shadow: 0 0 0 3px var(--mp-accent); transition: box-shadow .4s; }
 .pin-row .lbl .seg.sm { margin-top: 6px; max-width: 280px; }

@@ -18081,7 +18081,7 @@ function extGroups(fields) {
 }
 
 // The extensions that have a page in the manual of the box: the id of the extension -> the page below "erweiterungen/". The icon of
-// the manual shows on its card only while that page is there (the box asks for it once; the English page - every manual has all
+// the manual shows on its settings page only while that page is there (the box asks for it once; the English page - every manual has all
 // languages - and the manual's front door finds the language of the app by itself).
 const EXT_MANUAL = {
   buttons: 'buttons',
@@ -18115,11 +18115,10 @@ function extManualUrl(id) {
   return extManualAsked.get(id)
 }
 /**
- * The icon of the manual on a card of an extension, when the manual has a page for it. On the page of the extension it stands in the
- * head of the card, left of the pin (or where the pin is, when the card has none); on the cards of the list of extensions, which
- * have no pin, at the same place - the top right corner (see .ext-card in the stylesheet).
+ * The icon of the manual on the settings page of an extension, when the manual has a page for it: in the head of the card, left of
+ * the pin (or where the pin is, when the card has none). Not on the cards of the list of extensions.
  */
-async function extManualInject(id, card, inList = false) {
+async function extManualInject(id, card) {
   const url = await extManualUrl(id)
   if (!url || !card?.isConnected || card.querySelector('.manual-btn')) return
   const b = document.createElement('button')
@@ -18129,11 +18128,6 @@ async function extManualInject(id, card, inList = false) {
   b.title = 'Handbuch'
   b.innerHTML = icon('book', 16)
   b.onclick = () => window.open(url, '_blank', 'noopener')
-  if (inList) {
-    card.classList.add('has-manual')
-    card.appendChild(b)
-    return
-  }
   let head = card.querySelector(':scope > .card-head')
   if (!head) {
     const h2 = card.querySelector(':scope > h2')
@@ -20850,7 +20844,7 @@ const CONTROLLERS = {
           ? `<div class="note warn ext-problem">${icon('info', 18)}<span><b>${esc(tr('Die MuPiBox hat diese Erweiterung ausgeschaltet.'))}</b> ${esc(tr(e.problem.message))}${e.problem.detail ? ` <small translate="no">(${esc(e.problem.detail)})</small>` : ''}</span></div>`
           : ''
         const retry = installed && e.problem ? `<button type="button" class="btn sm" data-ext-retry="${esc(e.id)}">Erneut versuchen</button>` : ''
-        return `<div class="ext-card${installed ? '' : ' offer'}" data-q="${esc(q)}" data-ext-id="${esc(e.id)}">
+        return `<div class="ext-card${installed ? '' : ' offer'}" data-q="${esc(q)}">
           <div class="ext-head">${ico}<div class="ext-text"><b>${esc(e.name)}</b> <small>${esc(e.version)}</small><p>${esc(e.description)}</p></div></div>
           ${bad}
           <div class="ext-foot"><button type="button" class="btn sm" data-ext-details="${esc(e.id)}" data-installed="${installed}">Details</button>${retry}${action}<span class="grow"></span>${sw}</div>
@@ -20888,8 +20882,6 @@ const CONTROLLERS = {
     },
     mount(root) {
       const entry = (id) => exts.installed.find((e) => e.id === id) ?? exts.catalog.find((e) => e.id === id)
-      // (the manual's page of an extension, where there is one)
-      for (const c of root.querySelectorAll('.ext-card[data-ext-id]')) void extManualInject(c.dataset.extId, c, true)
       // developer mode: switched on only after the warning
       $('[data-ext-devmode]', root)?.addEventListener('change', (ev) => {
         const cb = ev.target
