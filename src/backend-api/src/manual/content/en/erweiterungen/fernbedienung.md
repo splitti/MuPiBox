@@ -1,5 +1,7 @@
 # Bluetooth remote control
 
+![The Bluetooth remote control and its keys: louder, quieter, next, previous, play/pause and the light ring](fernbedienung-tasten.jpg)
+
 The extension **Bluetooth remote control** lets a small **Bluetooth remote control** steer the box: play/pause, next and previous track, louder and quieter. It sets up an access rule for input devices on the box and needs no accessories other than the remote.
 
 ## What you need

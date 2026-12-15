@@ -1,5 +1,7 @@
 # Bluetooth-Fernbedienung
 
+![Die Bluetooth-Fernbedienung mit ihren Tasten: Lauter, Leiser, Weiter, Zurück, Play/Pause und der Leuchtring](fernbedienung-tasten.jpg)
+
 Die Erweiterung **Bluetooth-Fernbedienung** lässt eine kleine **Bluetooth-Fernbedienung** die Box steuern: Play/Pause, nächster und vorheriger Titel, lauter und leiser. Sie richtet auf der Box eine Zugriffsregel für Eingabegeräte ein und braucht sonst kein Zubehör außer der Fernbedienung.
 
 ## Was du brauchst

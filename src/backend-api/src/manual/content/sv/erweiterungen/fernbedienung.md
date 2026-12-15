@@ -1,5 +1,7 @@
 # Bluetooth-fjärrkontroll
 
+![Bluetooth-fjärrkontrollen och dess knappar: högre, lägre, nästa, föregående, play/paus och ljusringen](fernbedienung-tasten.jpg)
+
 Tillägget **Bluetooth-fjärrkontroll** låter en liten **Bluetooth-fjärrkontroll** styra boxen: play/paus, nästa och föregående spår, högre och lägre volym. Det ställer in en åtkomstregel för inmatningsenheter på boxen och behöver ingen annan utrustning än fjärrkontrollen.
 
 ## Det här behöver du
