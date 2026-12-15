@@ -19,7 +19,7 @@ const ACTION_TEXTS = { toggle: 'Play/Pause', next: 'Nächster Titel', prev: 'Vor
 exports.activate = (host, deps = {}) => {
   const log = host.log ?? console
   const makeRunner = deps.createRunner ?? createRunner
-  const actions = deps.actions ?? createActions({ playerUrl: host.playerUrl, log, fetchFn: deps.fetchFn })
+  const actions = deps.actions ?? createActions({ playerUrl: host.playerUrl, apiUrl: host.apiUrl, log, fetchFn: deps.fetchFn })
   let settings = readSettings({})
   let runner = null
   const devices = new Map() // name -> true while connected
@@ -33,7 +33,11 @@ exports.activate = (host, deps = {}) => {
       return
     }
     const hit = actionFor(settings, event)
-    if (!hit) return
+    if (!hit) {
+      // (a key the remote sends that does nothing: its code is the one to look for)
+      if (event.event === 'key' && event.value === 1) log.info(`[remote] key ${event.code} has no action`)
+      return
+    }
     if (event.value === 1) last = { at: Date.now(), key: KEY_NAMES[event.code] ?? `Taste ${event.code}`, action: ACTION_TEXTS[hit.action] ?? hit.action }
     actions.do(hit.action, hit.step)
   }

@@ -6,7 +6,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 const { EventEmitter } = require('node:events')
 const logic = require('../logic.js')
-const { createActions, isPlaying } = require('../actions.js')
+const { createActions, isPlaying, phoneIsTarget } = require('../actions.js')
 const { createRunner } = require('../runner.js')
 const { activate } = require('../api.js')
 
@@ -249,4 +249,61 @@ test('api: a device name in the settings goes to the reader', async () => {
   })
   await instance.apply({ device: 'C10' })
   assert.deepEqual(args.slice(1), ['--name', 'C10'])
+})
+
+// A phone that plays over Bluetooth (the phone extension): the keys go to the phone, not to the box's own player
+function phoneBox({ phone, box = { currentPlayer: '', playing: false } }) {
+  const calls = []
+  const fetchFn = async (url, init) => {
+    calls.push(init?.method ? `${init.method} ${url} ${init.body ?? ''}` : url)
+    if (url.endsWith('/api/ext/phone/now')) return phone === null ? { ok: false, status: 404 } : { ok: true, json: async () => phone }
+    if (url.endsWith('/local')) return { ok: true, json: async () => box }
+    return { ok: true, status: 200, json: async () => ({ ok: true }) }
+  }
+  return { calls, actions: createActions({ playerUrl: 'http://p', apiUrl: 'http://a', log: silent, fetchFn }) }
+}
+
+test('phoneIsTarget: only a connected phone that plays, or one that is paused while the box is silent', () => {
+  assert.equal(phoneIsTarget(null, null), false)
+  assert.equal(phoneIsTarget({ connected: false, playing: true }, null), false)
+  assert.equal(phoneIsTarget({ connected: true, playing: true }, { playing: true, currentPlayer: 'mplayer' }), true)
+  assert.equal(phoneIsTarget({ connected: true, playing: false, status: 'paused' }, { playing: false, currentPlayer: 'mplayer' }), true)
+  assert.equal(phoneIsTarget({ connected: true, playing: false, status: 'paused' }, { playing: true, currentPlayer: 'mplayer' }), false)
+  assert.equal(phoneIsTarget({ connected: true, playing: false, status: 'stopped' }, null), false)
+})
+
+test('phone: next, previous and play/pause press the phone\'s keys while it plays', async () => {
+  const { calls, actions } = phoneBox({ phone: { connected: true, playing: true, status: 'playing' } })
+  await actions.do('next')
+  await actions.do('prev')
+  await actions.do('toggle')
+  const keys = calls.filter((c) => c.startsWith('POST'))
+  assert.deepEqual(keys, [
+    'POST http://a/api/ext/phone/key {"key":"next"}',
+    'POST http://a/api/ext/phone/key {"key":"prev"}',
+    'POST http://a/api/ext/phone/key {"key":"pause"}',
+  ])
+  assert.equal(calls.some((c) => c.startsWith('http://p/') && !c.endsWith('/local')), false, 'the box player gets no command')
+})
+
+test('phone: a paused phone is woken by play/pause when the box is silent', async () => {
+  const { calls, actions } = phoneBox({ phone: { connected: true, playing: false, status: 'paused' } })
+  await actions.do('toggle')
+  assert.deepEqual(calls.filter((c) => c.startsWith('POST')), ['POST http://a/api/ext/phone/key {"key":"play"}'])
+})
+
+test('phone: without a phone (or without the extension) the box player is steered as before', async () => {
+  for (const phone of [null, { connected: false, playing: false }]) {
+    const { calls, actions } = phoneBox({ phone })
+    await actions.do('next')
+    await actions.do('prev')
+    assert.deepEqual(calls.filter((c) => c.startsWith('http://p/')), ['http://p/next?src=remote', 'http://p/previous?src=remote'])
+    assert.equal(calls.some((c) => c.startsWith('POST')), false)
+  }
+})
+
+test('phone: louder and quieter always change the box volume', async () => {
+  const { calls, actions } = phoneBox({ phone: { connected: true, playing: true, status: 'playing' } })
+  await actions.do('volUp', 5)
+  assert.deepEqual(calls, ['http://p/+5?src=remote'])
 })

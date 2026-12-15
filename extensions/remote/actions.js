@@ -12,20 +12,61 @@ function isPlaying(meta) {
   return false
 }
 
-function createActions({ playerUrl, log = console, fetchFn = fetch }) {
+/**
+ * Is the phone the one to steer? A phone that is connected as the sender of audio (the phone extension) and plays - or that is paused
+ * while the box's own player is not playing: then the key wakes the phone again. `phone` is the answer of the phone extension's /now.
+ */
+function phoneIsTarget(phone, boxMeta) {
+  if (!phone || phone.connected !== true) return false
+  if (phone.playing === true) return true
+  return phone.status === 'paused' && !isPlaying(boxMeta)
+}
+
+function createActions({ playerUrl, apiUrl = '', log = console, fetchFn = fetch }) {
   const percent = (step) => Math.min(10, Math.max(1, Math.round(Number(step) || 5)))
   const player = async (command) => {
     const response = await fetchFn(`${playerUrl}/${command}?src=remote`, { signal: AbortSignal.timeout(4000) })
+    // (what the player answers is the only way to see that a command arrived: a key that does nothing is told here)
+    if (!response.ok) log.warn(`[remote] the player did not take "${command}": HTTP ${response.status}`)
+    else log.info(`[remote] ${command}`)
     return response.ok
   }
   const meta = async () => {
     const response = await fetchFn(`${playerUrl}/local`, { signal: AbortSignal.timeout(4000) })
     return response.ok ? await response.json() : null
   }
+  // The phone that plays over Bluetooth: its own keys (AVRCP) are the ones to press, the box's player has nothing to skip. A box without
+  // the phone extension, or a phone that is not there, gives null: the box's player is steered as before.
+  const phoneState = async () => {
+    if (!apiUrl) return null
+    try {
+      const response = await fetchFn(`${apiUrl}/api/ext/phone/now`, { signal: AbortSignal.timeout(4000) })
+      return response.ok ? await response.json() : null
+    } catch {
+      return null
+    }
+  }
+  const phoneKey = async (key) => {
+    const response = await fetchFn(`${apiUrl}/api/ext/phone/key`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key }), signal: AbortSignal.timeout(4000) })
+    if (!response.ok) log.warn(`[remote] the phone did not take "${key}": HTTP ${response.status}`)
+    else log.info(`[remote] phone ${key}`)
+    return response.ok
+  }
+  // (the player's command, or - when the phone is the one that plays - the same key on the phone)
+  const steer = async (boxCommand, phoneKeyName) => {
+    const phone = await phoneState()
+    if (phone?.connected === true && phoneIsTarget(phone, phone.status === 'paused' ? await meta() : null)) return phoneKey(phoneKeyName ?? boxCommand)
+    return player(boxCommand)
+  }
   const run = {
-    toggle: async () => player(isPlaying(await meta()) ? 'pause' : 'play'),
-    next: () => player('next'),
-    prev: () => player('previous'),
+    toggle: async () => {
+      const phone = await phoneState()
+      const box = await meta()
+      if (phoneIsTarget(phone, box)) return phoneKey(phone.playing === true ? 'pause' : 'play')
+      return player(isPlaying(box) ? 'pause' : 'play')
+    },
+    next: () => steer('next', 'next'),
+    prev: () => steer('previous', 'prev'),
     replay: () => player('replay'),
     volUp: (step) => player(`+${percent(step)}`),
     volDown: (step) => player(`-${percent(step)}`),
@@ -52,4 +93,4 @@ function createActions({ playerUrl, log = console, fetchFn = fetch }) {
   }
 }
 
-module.exports = { isPlaying, createActions }
+module.exports = { isPlaying, phoneIsTarget, createActions }
