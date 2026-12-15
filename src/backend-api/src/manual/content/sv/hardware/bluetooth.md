@@ -16,6 +16,8 @@ Själva **Bluetooth-chippet** slår du av och på i kortet **Hårdvara** (hopfä
 
 Enheter som inte skickar något namn står hopfällda under ”fler enheter utan namn”.
 
+Sökningen hittar också enheter med **Bluetooth Low Energy**, till exempel små fjärrkontroller ([Bluetooth-fjärrkontroll](../erweiterungen/fernbedienung.md)).
+
 ## Anslut automatiskt
 
 **Anslut automatiskt** ansluter en känd enhet av sig själv så fort den är på. Det hjälper om enheter inte ansluter sig själva efter att boxen slagits på.

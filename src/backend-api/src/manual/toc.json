@@ -484,6 +484,14 @@
         }
       },
       {
+        "id": "fernbedienung",
+        "title": {
+          "de": "Bluetooth-Fernbedienung",
+          "en": "Bluetooth remote control",
+          "sv": "Bluetooth-fjärrkontroll"
+        }
+      },
+      {
         "id": "uhrzeit",
         "title": {
           "de": "Uhrzeit in der Kopfzeile",

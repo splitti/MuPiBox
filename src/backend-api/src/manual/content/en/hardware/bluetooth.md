@@ -16,6 +16,8 @@ You switch the **Bluetooth chip** itself in the **Hardware** card (folded under 
 
 Devices that do not send a name are folded away under “further devices without a name”.
 
+The search also finds **Bluetooth Low Energy** devices, for example small remote controls ([Bluetooth remote control](../erweiterungen/fernbedienung.md)).
+
 ## Connect automatically
 
 **Connect automatically** connects a known device by itself as soon as it is on. This helps if devices do not connect by themselves after the box has been switched on.

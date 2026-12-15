@@ -9,6 +9,7 @@ Since MuPiBox 5.1 you can add **extensions**: extra functions that not every box
 | [USB CD drive](cd-laufwerk.md) | play audio CDs from a USB drive |
 | [Phone stream](handy-stream.md) | pair a phone over Bluetooth and hear its music on the box, with a tab of its own on the display |
 | [Media control](media-control.md) | a round control replaces the keys in the player: volume, tracks, winding with a latch, three designs |
+| [Bluetooth remote control](fernbedienung.md) | a Bluetooth remote steers the box: play/pause, next and previous track, louder and quieter |
 | [Time in the header](uhrzeit.md) | the time at the top of the display, digital or analog |
 | [Weather](wetter.md) | the weather of a place as dials on the display |
 | [Football](fussball.md) | your club, the matchday and the table on the display |
