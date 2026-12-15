@@ -1,0 +1,389 @@
+{
+  "id": "remote",
+  "name": "Bluetooth-Fernbedienung",
+  "version": "1.0.0",
+  "description": "Eine Bluetooth-Fernbedienung steuert die Box: Play/Pause, nächster und vorheriger Titel, lauter und leiser (in festen Prozent-Schritten). Gekoppelt wird sie auf der Bluetooth-Seite der Box.",
+  "hostApi": 21,
+  "resources": {},
+  "system": {
+    "udev": [
+      {
+        "name": "99-mpx-remote.rules",
+        "file": "99-mpx-remote.rules"
+      }
+    ]
+  },
+  "api": "api.js",
+  "icon": "icon.svg",
+  "settings": {
+    "playPause": {
+      "type": "string",
+      "default": "toggle",
+      "options": [
+        "none",
+        "toggle",
+        "next",
+        "prev",
+        "replay",
+        "volUp",
+        "volDown",
+        "ffwd",
+        "rewind",
+        "stop"
+      ]
+    },
+    "next": {
+      "type": "string",
+      "default": "next",
+      "options": [
+        "none",
+        "toggle",
+        "next",
+        "prev",
+        "replay",
+        "volUp",
+        "volDown",
+        "ffwd",
+        "rewind",
+        "stop"
+      ]
+    },
+    "prev": {
+      "type": "string",
+      "default": "prev",
+      "options": [
+        "none",
+        "toggle",
+        "next",
+        "prev",
+        "replay",
+        "volUp",
+        "volDown",
+        "ffwd",
+        "rewind",
+        "stop"
+      ]
+    },
+    "volUp": {
+      "type": "string",
+      "default": "volUp",
+      "options": [
+        "none",
+        "toggle",
+        "next",
+        "prev",
+        "replay",
+        "volUp",
+        "volDown",
+        "ffwd",
+        "rewind",
+        "stop"
+      ]
+    },
+    "volDown": {
+      "type": "string",
+      "default": "volDown",
+      "options": [
+        "none",
+        "toggle",
+        "next",
+        "prev",
+        "replay",
+        "volUp",
+        "volDown",
+        "ffwd",
+        "rewind",
+        "stop"
+      ]
+    },
+    "step": {
+      "type": "number",
+      "default": 5,
+      "options": [
+        1,
+        2,
+        3,
+        5,
+        10
+      ]
+    },
+    "device": {
+      "type": "string",
+      "default": ""
+    }
+  },
+  "ui": {
+    "title": "Bluetooth-Fernbedienung",
+    "help": "Welche Taste was tut, steht hier. Eine Änderung gilt sofort.",
+    "place": "system",
+    "items": [
+      {
+        "type": "status",
+        "label": "Fernbedienung",
+        "state": "/api/ext/remote/state",
+        "help": "Zeigt, ob eine gekoppelte Fernbedienung verbunden ist und welche Taste zuletzt gedrückt wurde. Koppeln geht auf der Bluetooth-Seite der Box: Fernbedienung in den Koppelmodus bringen, suchen und auf den Namen tippen."
+      },
+      {
+        "key": "playPause",
+        "label": "Taste Play/Pause",
+        "choices": [
+          {
+            "value": "none",
+            "label": "Keine Aktion"
+          },
+          {
+            "value": "toggle",
+            "label": "Play/Pause"
+          },
+          {
+            "value": "next",
+            "label": "Nächster Titel"
+          },
+          {
+            "value": "prev",
+            "label": "Vorheriger Titel"
+          },
+          {
+            "value": "replay",
+            "label": "Von vorn beginnen"
+          },
+          {
+            "value": "volUp",
+            "label": "Lauter"
+          },
+          {
+            "value": "volDown",
+            "label": "Leiser"
+          },
+          {
+            "value": "ffwd",
+            "label": "30 Sekunden vor"
+          },
+          {
+            "value": "rewind",
+            "label": "30 Sekunden zurück"
+          },
+          {
+            "value": "stop",
+            "label": "Stopp"
+          }
+        ]
+      },
+      {
+        "key": "next",
+        "label": "Taste Nächster Titel",
+        "choices": [
+          {
+            "value": "none",
+            "label": "Keine Aktion"
+          },
+          {
+            "value": "toggle",
+            "label": "Play/Pause"
+          },
+          {
+            "value": "next",
+            "label": "Nächster Titel"
+          },
+          {
+            "value": "prev",
+            "label": "Vorheriger Titel"
+          },
+          {
+            "value": "replay",
+            "label": "Von vorn beginnen"
+          },
+          {
+            "value": "volUp",
+            "label": "Lauter"
+          },
+          {
+            "value": "volDown",
+            "label": "Leiser"
+          },
+          {
+            "value": "ffwd",
+            "label": "30 Sekunden vor"
+          },
+          {
+            "value": "rewind",
+            "label": "30 Sekunden zurück"
+          },
+          {
+            "value": "stop",
+            "label": "Stopp"
+          }
+        ]
+      },
+      {
+        "key": "prev",
+        "label": "Taste Vorheriger Titel",
+        "choices": [
+          {
+            "value": "none",
+            "label": "Keine Aktion"
+          },
+          {
+            "value": "toggle",
+            "label": "Play/Pause"
+          },
+          {
+            "value": "next",
+            "label": "Nächster Titel"
+          },
+          {
+            "value": "prev",
+            "label": "Vorheriger Titel"
+          },
+          {
+            "value": "replay",
+            "label": "Von vorn beginnen"
+          },
+          {
+            "value": "volUp",
+            "label": "Lauter"
+          },
+          {
+            "value": "volDown",
+            "label": "Leiser"
+          },
+          {
+            "value": "ffwd",
+            "label": "30 Sekunden vor"
+          },
+          {
+            "value": "rewind",
+            "label": "30 Sekunden zurück"
+          },
+          {
+            "value": "stop",
+            "label": "Stopp"
+          }
+        ]
+      },
+      {
+        "key": "volUp",
+        "label": "Taste Lauter",
+        "choices": [
+          {
+            "value": "none",
+            "label": "Keine Aktion"
+          },
+          {
+            "value": "toggle",
+            "label": "Play/Pause"
+          },
+          {
+            "value": "next",
+            "label": "Nächster Titel"
+          },
+          {
+            "value": "prev",
+            "label": "Vorheriger Titel"
+          },
+          {
+            "value": "replay",
+            "label": "Von vorn beginnen"
+          },
+          {
+            "value": "volUp",
+            "label": "Lauter"
+          },
+          {
+            "value": "volDown",
+            "label": "Leiser"
+          },
+          {
+            "value": "ffwd",
+            "label": "30 Sekunden vor"
+          },
+          {
+            "value": "rewind",
+            "label": "30 Sekunden zurück"
+          },
+          {
+            "value": "stop",
+            "label": "Stopp"
+          }
+        ]
+      },
+      {
+        "key": "volDown",
+        "label": "Taste Leiser",
+        "choices": [
+          {
+            "value": "none",
+            "label": "Keine Aktion"
+          },
+          {
+            "value": "toggle",
+            "label": "Play/Pause"
+          },
+          {
+            "value": "next",
+            "label": "Nächster Titel"
+          },
+          {
+            "value": "prev",
+            "label": "Vorheriger Titel"
+          },
+          {
+            "value": "replay",
+            "label": "Von vorn beginnen"
+          },
+          {
+            "value": "volUp",
+            "label": "Lauter"
+          },
+          {
+            "value": "volDown",
+            "label": "Leiser"
+          },
+          {
+            "value": "ffwd",
+            "label": "30 Sekunden vor"
+          },
+          {
+            "value": "rewind",
+            "label": "30 Sekunden zurück"
+          },
+          {
+            "value": "stop",
+            "label": "Stopp"
+          }
+        ]
+      },
+      {
+        "key": "step",
+        "label": "Lautstärke pro Tastendruck",
+        "choices": [
+          {
+            "value": 1,
+            "label": "1 %"
+          },
+          {
+            "value": 2,
+            "label": "2 %"
+          },
+          {
+            "value": 3,
+            "label": "3 %"
+          },
+          {
+            "value": 5,
+            "label": "5 %"
+          },
+          {
+            "value": 10,
+            "label": "10 %"
+          }
+        ]
+      },
+      {
+        "key": "device",
+        "label": "Name der Fernbedienung (leer = automatisch)",
+        "help": "Normalerweise erkennt die Erweiterung eine Bluetooth-Fernbedienung selbst: ein Bluetooth-Gerät mit Medientasten, aber ohne Buchstabentasten. Eine Bluetooth-Tastatur wird so nicht übernommen. Hat deine Fernbedienung Buchstabentasten oder wird nicht erkannt, trage hier einen Teil ihres Namens ein (zum Beispiel C10)."
+      }
+    ]
+  }
+}
