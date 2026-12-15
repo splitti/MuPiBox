@@ -18080,6 +18080,74 @@ function extGroups(fields) {
   return groups
 }
 
+// The extensions that have a page in the manual of the box: the id of the extension -> the page below "erweiterungen/". The icon of
+// the manual shows on its card only while that page is there (the box asks for it once; the English page - every manual has all
+// languages - and the manual's front door finds the language of the app by itself).
+const EXT_MANUAL = {
+  buttons: 'buttons',
+  cd: 'cd-laufwerk',
+  phone: 'handy-stream',
+  mediacontrol: 'media-control',
+  clock: 'uhrzeit',
+  weather: 'wetter',
+  football: 'fussball',
+  nfc: 'nfc',
+  oled: 'oled',
+  remote: 'fernbedienung',
+}
+const extManualAsked = new Map()
+function extManualUrl(id) {
+  const page = Object.hasOwn(EXT_MANUAL, id) ? EXT_MANUAL[id] : null
+  if (!page) return Promise.resolve(null)
+  if (!extManualAsked.has(id)) {
+    extManualAsked.set(
+      id,
+      fetch(`/manual/en/erweiterungen/${page}.html`, { method: 'HEAD' }).then(
+        (r) => (r.ok ? `/manual/?p=erweiterungen/${page}.html` : null),
+        () => {
+          // (no answer is no "there is no page": asked again the next time)
+          extManualAsked.delete(id)
+          return null
+        },
+      ),
+    )
+  }
+  return extManualAsked.get(id)
+}
+/**
+ * The icon of the manual on a card of an extension, when the manual has a page for it. On the page of the extension it stands in the
+ * head of the card, left of the pin (or where the pin is, when the card has none); on the cards of the list of extensions, which
+ * have no pin, at the same place - the top right corner (see .ext-card in the stylesheet).
+ */
+async function extManualInject(id, card, inList = false) {
+  const url = await extManualUrl(id)
+  if (!url || !card?.isConnected || card.querySelector('.manual-btn')) return
+  const b = document.createElement('button')
+  b.type = 'button'
+  b.className = 'icon-btn soft manual-btn'
+  b.setAttribute('aria-label', 'Handbuch')
+  b.title = 'Handbuch'
+  b.innerHTML = icon('book', 16)
+  b.onclick = () => window.open(url, '_blank', 'noopener')
+  if (inList) {
+    card.classList.add('has-manual')
+    card.appendChild(b)
+    return
+  }
+  let head = card.querySelector(':scope > .card-head')
+  if (!head) {
+    const h2 = card.querySelector(':scope > h2')
+    if (!h2) return
+    head = document.createElement('div')
+    head.className = 'card-head'
+    h2.replaceWith(head)
+    head.appendChild(h2)
+  }
+  const pin = head.querySelector('.pin-btn')
+  if (pin) pin.before(b)
+  else head.appendChild(b)
+}
+
 // A help text of an extension's field: plain text, in which `[name](https://address)` is a link that opens in a new tab (only https;
 // the name is not translated). The text round it is translated as usual: the observer takes each piece of text by itself.
 // (hostApi 22) `[name](/manual/?p=erweiterungen/seite.html)` is a link to a page of the manual of the box, in the language of the app;
@@ -19660,6 +19728,8 @@ function extPageController(entry, sub = 0) {
     mount(root, page) {
       // (the cards of a split page are among the cards of the pages of the core: the whole page is the form)
       const card = split() ? root : $('#ext-page-card', root)
+      // (the icon of the manual in the head of the first card, beside the pin that comes next)
+      if (!sub && own.e?.id) void extManualInject(own.e.id, root.querySelector('.card.ext-page'))
       if (card && own.e?.enabled && own.e.ui && (sub || !entry.pages.length)) extFormMount(card, own.e, slice(), () => renderPage(page, true), () => renderPage(page, false))
       // (the sub page of the tags has the player pinned at its bottom - not the page above, which lists the sub pages)
       if (card && sub && own.e?.id === 'nfc' && own.e.enabled && slice().some((it) => it.type === 'list' && it.list === `${NFC_ROUTE}/tags`)) mountMiniPlayer(root)
@@ -20780,7 +20850,7 @@ const CONTROLLERS = {
           ? `<div class="note warn ext-problem">${icon('info', 18)}<span><b>${esc(tr('Die MuPiBox hat diese Erweiterung ausgeschaltet.'))}</b> ${esc(tr(e.problem.message))}${e.problem.detail ? ` <small translate="no">(${esc(e.problem.detail)})</small>` : ''}</span></div>`
           : ''
         const retry = installed && e.problem ? `<button type="button" class="btn sm" data-ext-retry="${esc(e.id)}">Erneut versuchen</button>` : ''
-        return `<div class="ext-card${installed ? '' : ' offer'}" data-q="${esc(q)}">
+        return `<div class="ext-card${installed ? '' : ' offer'}" data-q="${esc(q)}" data-ext-id="${esc(e.id)}">
           <div class="ext-head">${ico}<div class="ext-text"><b>${esc(e.name)}</b> <small>${esc(e.version)}</small><p>${esc(e.description)}</p></div></div>
           ${bad}
           <div class="ext-foot"><button type="button" class="btn sm" data-ext-details="${esc(e.id)}" data-installed="${installed}">Details</button>${retry}${action}<span class="grow"></span>${sw}</div>
@@ -20818,6 +20888,8 @@ const CONTROLLERS = {
     },
     mount(root) {
       const entry = (id) => exts.installed.find((e) => e.id === id) ?? exts.catalog.find((e) => e.id === id)
+      // (the manual's page of an extension, where there is one)
+      for (const c of root.querySelectorAll('.ext-card[data-ext-id]')) void extManualInject(c.dataset.extId, c, true)
       // developer mode: switched on only after the warning
       $('[data-ext-devmode]', root)?.addEventListener('change', (ev) => {
         const cb = ev.target
