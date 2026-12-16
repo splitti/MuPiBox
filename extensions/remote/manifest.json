@@ -1,9 +1,9 @@
 {
   "id": "remote",
   "name": "Bluetooth-Fernbedienung",
-  "version": "1.0.0",
-  "description": "Eine Bluetooth-Fernbedienung steuert die Box: Play/Pause, nächster und vorheriger Titel, lauter und leiser (in festen Prozent-Schritten). Gekoppelt wird sie auf der Bluetooth-Seite der Box.",
-  "hostApi": 21,
+  "version": "1.1.0",
+  "description": "Eine Bluetooth-Fernbedienung steuert die Box: Play/Pause, nächster und vorheriger Titel, lauter und leiser (in festen Prozent-Schritten). Gekoppelt wird sie direkt auf der Seite der Erweiterung, mit denselben Bluetooth-Karten wie unter Einstellungen > Ton > Bluetooth.",
+  "hostApi": 24,
   "resources": {},
   "system": {
     "udev": [
@@ -114,14 +114,30 @@
   },
   "ui": {
     "title": "Bluetooth-Fernbedienung",
-    "help": "Welche Taste was tut, steht hier. Eine Änderung gilt sofort.",
+    "help": "Hier koppelst du die Fernbedienung und legst fest, welche Taste was tut. Eine Änderung gilt sofort.",
     "place": "system",
     "items": [
+      {
+        "type": "heading",
+        "label": "Verbindung",
+        "card": true
+      },
       {
         "type": "status",
         "label": "Fernbedienung",
         "state": "/api/ext/remote/state",
-        "help": "Zeigt, ob eine gekoppelte Fernbedienung verbunden ist und welche Taste zuletzt gedrückt wurde. Koppeln geht auf der Bluetooth-Seite der Box: Fernbedienung in den Koppelmodus bringen, suchen und auf den Namen tippen."
+        "help": "Zeigt, ob eine gekoppelte Fernbedienung verbunden ist und welche Taste zuletzt gedrückt wurde. Koppeln geht in den Bluetooth-Karten darunter: Fernbedienung in den Koppelmodus bringen, suchen und auf „Koppeln“ tippen."
+      },
+      {
+        "type": "heading",
+        "label": "Bluetooth",
+        "card": true,
+        "core": "bluetooth"
+      },
+      {
+        "type": "heading",
+        "label": "Tasten",
+        "card": true
       },
       {
         "key": "playPause",

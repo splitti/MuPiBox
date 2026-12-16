@@ -53,8 +53,10 @@ if (!process.env.MUPIBOX_EXT_DIR && process.env.NODE_ENV !== 'test' && process.e
 // 22: a help text may link to a page of the manual of the box: `[name](/manual/?p=erweiterungen/seite.html)`, the name is translated
 //     (Handy-Stream 0.11.0: the guide to the cover sources); a `form` may have a `dep` (shown only while that switch is on)
 //     23: a `checklist` item - plain lines with a checkbox at the left, kept up to date while the card is open and sent back at every tick
-//     (for example the entries of a list to choose from); a tap on a button of the page makes the lists draw themselves again
-export const HOST_API = 23
+//     (for example the entries of a list to choose from); a tap on a button of the page makes the lists draw themselves again;
+//     24: a heading with `core: "bluetooth"` - the cards of Einstellungen > Audio > Bluetooth (switches, paired devices, search and pair,
+//     the chip) on the page of the extension, without settings of its own: Bluetooth-Fernbedienung 1.1.0)
+export const HOST_API = 24
 // (the catalog of the MuPiBox, in its repository: what is in it is trusted - an extension can do everything on the box; while 5.1
 // is not with splitti yet, the 5.1 branch of the fork that builds it)
 const DEFAULT_CATALOG = 'https://raw.githubusercontent.com/wowa1990/MuPiBox/upstream-v5.1-pr/extensions/catalog.json'
@@ -74,6 +76,8 @@ const ALLOWED_FILES = /\.(js|mjs|json|svg|png|jpg|css|txt|md|rules|html)$/i
 const CORE_CARDS: Record<string, [string, string][]> = {
   brightness: [['contrast', 'number'], ['sleepAfter', 'number']],
   evening: [['nightDim', 'boolean'], ['nightContrast', 'number']],
+  // (hostApi 24: the Bluetooth page of the box - no settings, the cards work on the box itself)
+  bluetooth: [],
 }
 // (the picture of a choice: a file of the extension, shown above the button - no folder up, and a kind a browser shows)
 const CHOICE_PICTURE = /^[A-Za-z0-9_][A-Za-z0-9_/-]{0,60}\.(png|jpg|svg)$/i
@@ -702,6 +706,7 @@ export function checkManifest(m: unknown, files: Set<string>): string | null {
         // know it draws the fields of the group as usual)
         if (item.core !== undefined) {
           const need = CORE_CARDS[String(item.core)]
+          if (item.core === 'bluetooth' && x.hostApi < 24) return `ui: a bluetooth card needs hostApi 24: ${item.label}`
           if (!need || item.card !== true || need.some(([key, kind]) => !Object.hasOwn(settings, key) || settings[key].type !== kind)) return `ui: bad core card: ${item.label}`
         }
         continue

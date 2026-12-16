@@ -15,7 +15,7 @@ Tillägget **Bluetooth-fjärrkontroll** låter en liten **Bluetooth-fjärrkontro
 Parkopplingen behövs bara en gång. Det går som med hörlurar:
 
 1. Sätt fjärrkontrollen i **parkopplingsläge** (oftast håller du en knapp nedtryckt en stund; ofta blinkar en lampa).
-2. Tryck i appen under **Inställningar › Ljud › Bluetooth** vid **Parkoppla ny enhet** på **Sök**.
+2. Tryck i appen vid **Parkoppla ny enhet** på **Sök**. Korten för det finns på själva tilläggets sida, och likadant under **Inställningar › Ljud › Bluetooth**.
 3. Tryck vid fjärrkontrollen på **Parkoppla**. Den dyker därefter upp under **Parkopplade enheter**.
 
 Sökningen hittar också enheter med **Bluetooth Low Energy**, vilket de flesta fjärrkontroller är. Hittar den inte din fjärrkontroll fastän den är i parkopplingsläge har boxen inte den nya sökningen än (den hittar då bara klassiska Bluetooth-enheter): uppdatera boxen.

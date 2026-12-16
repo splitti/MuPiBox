@@ -15,7 +15,7 @@ Die Erweiterung **Bluetooth-Fernbedienung** lässt eine kleine **Bluetooth-Fernb
 Das Koppeln ist nur einmal nötig. Es geht wie bei Kopfhörern:
 
 1. Bringe die Fernbedienung in den **Kopplungsmodus** (meist eine Taste lange halten; oft blinkt dann eine Leuchte).
-2. Tippe in der App unter **Einstellungen › Audio › Bluetooth** bei **Neues Gerät koppeln** auf **Suchen**.
+2. Tippe in der App bei **Neues Gerät koppeln** auf **Suchen**. Die Karten dafür stehen auf der Seite der Erweiterung selbst und genauso unter **Einstellungen › Audio › Bluetooth**.
 3. Tippe bei der Fernbedienung auf **Koppeln**. Sie erscheint danach unter **Gekoppelte Geräte**.
 
 Die Suche findet auch Geräte mit **Bluetooth Low Energy**, zu denen die meisten Fernbedienungen gehören. Findet sie deine Fernbedienung nicht, obwohl sie im Kopplungsmodus ist, kennt die Box die neue Suche noch nicht (sie findet dann nur klassische Bluetooth-Geräte): Aktualisiere die Box.

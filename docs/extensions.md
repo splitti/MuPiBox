@@ -217,6 +217,9 @@ Die Nummer 5 (Taster) bringt im Manifest:
   gezeichnet werden (eine Box, die `core` nicht kennt, zeigt sie wie gewohnt). `brightness` braucht die Einstellungen `contrast` und `sleepAfter`
   (Zahlen), `evening` die Einstellungen `nightDim` (Schalter) und `nightContrast` (Zahl). Das Zeitfenster des Abends (Sonnenuntergang oder
   Uhrzeiten, Abdunkeln, Ruhezeiten) ist das des Displays und wird hier wie dort eingestellt.
+  Mit `hostApi` 24 gibt es **`core: "bluetooth"`** (mit `card: true`, ohne Felder und ohne Einstellung): die Webapp zeichnet dort die Karten der
+  Seite Einstellungen › Audio › Bluetooth – Schalter, gekoppelte Geräte, „Neues Gerät koppeln“ mit der Suche, Hardware – und bedient sie mit
+  demselben Code wie diese Seite. Die Bluetooth-Fernbedienung (1.1.0) koppelt so direkt auf ihrer eigenen Seite.
   Eine Überschrift und die Felder bis zur nächsten sind eine Gruppe. Mit **`rename`** (eine `string`-Einstellung) gibt der Benutzer der Gruppe
   einen Namen: die Überschrift ist dann ein Textfeld, `label` steht als Platzhalter darin. Mit **`optional`** (eine `boolean`-Einstellung) ist
   die Gruppe erst da, wenn man sie hinzufügt: aufeinanderfolgende Gruppen mit demselben `label` sind eine Reihe, unter der rechts ein

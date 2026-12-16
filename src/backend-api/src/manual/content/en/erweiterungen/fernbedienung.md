@@ -15,7 +15,7 @@ The extension **Bluetooth remote control** lets a small **Bluetooth remote contr
 Pairing is needed only once. It works as with headphones:
 
 1. Put the remote into **pairing mode** (usually hold a key for a while; often a light blinks).
-2. In the app, under **Settings › Audio › Bluetooth**, tap **Search** at **Pair new device**.
+2. In the app, tap **Search** at **Pair new device**. The cards for it are on the extension's own page, and the same ones under **Settings › Audio › Bluetooth**.
 3. Tap **Pair** next to the remote. It then appears under **Paired devices**.
 
 The search also finds **Bluetooth Low Energy** devices, which most remotes are. If it does not find your remote although it is in pairing mode, the box does not have the new search yet (it then finds only classic Bluetooth devices): update the box.

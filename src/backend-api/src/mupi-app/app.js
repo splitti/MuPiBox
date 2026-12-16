@@ -19541,6 +19541,9 @@ const extCoreKind = (it) => (it.type === 'heading' && it.card && EXT_CORE_CARDS.
 // (the keys of the cards on the page, and the setting of the extension each stands for)
 const EXT_CORE_KEYS = { oledBright: 'contrast', oledOff: 'sleepAfter', oledNight: 'nightDim', oledLevel: 'nightContrast' }
 const EXT_CORE_SHARED = ['ndSun', 'ndFade', 'ndQuiet', 'ndFrom', 'ndTo']
+// (hostApi 24: `core: "bluetooth"` - the cards of Einstellungen > Ton > Bluetooth, drawn and run by the page of the box itself, see btTop and
+// mountBluetooth; the heading has no fields and no settings)
+const extBluetoothCard = (it) => it.type === 'heading' && it.card === true && it.core === 'bluetooth'
 // the fields of such a group are not drawn by the form: the card is
 function extWithoutCore(items) {
   let skip = false
@@ -19613,9 +19616,12 @@ function extPageController(entry, sub = 0) {
   const coreHeadings = () => (own.e?.enabled ? rawSlice().filter(extCoreKind) : [])
   const slice = () => (coreHeadings().length ? extWithoutCore(rawSlice()) : rawSlice())
   const coreCards = () => coreHeadings().map((h) => extCoreSection(own.e, h, own.dimmed))
+  const hasBluetoothCard = () => !!own.e?.enabled && rawSlice().some(extBluetoothCard)
   // (their place in the form: the card the form drew for the heading - it has no fields - is replaced by it)
   const withCore = (form, items) =>
     items.reduce((html, it, i) => {
+      // (the cards of the Bluetooth page take the place of the empty card the form drew for the heading)
+      if (extBluetoothCard(it)) return html.replace(new RegExp(`<section class="card[^"]*ext-sec" data-xcard="${i}">[\\s\\S]*?</section>`), () => btTop().join(''))
       if (!extCoreKind(it)) return html
       const sec = extCoreSection(own.e, it, own.dimmed)
       return html.replace(new RegExp(`<section class="card[^"]*ext-sec" data-xcard="${i}">[\\s\\S]*?</section>`), () => renderSection(sec))
@@ -19654,6 +19660,8 @@ function extPageController(entry, sub = 0) {
       own.dimmed = false
       own.shared = true
       if (coreHeadings().length) ({ dimmed: own.dimmed, shared: own.shared } = await extCoreLoad(own.e))
+      // (the Bluetooth cards: the devices and the state of the chip, as the page of the box has them)
+      if (hasBluetoothCard()) await loadBluetooth().catch(() => undefined)
       // (hostApi 13: settings per user - the users for the choice above the form; whose values /info holds is not named, so
       // the form loads them for the user it shows, see extFormMount)
       if (own.e.perUser?.length) await loadUsers().catch(() => undefined)
@@ -19728,6 +19736,8 @@ function extPageController(entry, sub = 0) {
       // (the sub page of the tags has the player pinned at its bottom - not the page above, which lists the sub pages)
       if (card && sub && own.e?.id === 'nfc' && own.e.enabled && slice().some((it) => it.type === 'list' && it.list === `${NFC_ROUTE}/tags`)) mountMiniPlayer(root)
       for (const a of adopted()) a.ctrl.mount?.(root, a.page)
+      // (the Bluetooth cards: the switches, the paired devices, the search - the same code as the page of the box)
+      if (hasBluetoothCard() && $('#bt-on', root)) mountBluetooth(root, page)
       // (the place of the box for the sunset, as on the display's page)
       if (coreHeadings().length) {
         drawNdPlace()
