@@ -1,0 +1,20 @@
+{
+  "Bluetooth-Fernbedienung": "Bluetooth-fjernbetjening",
+  "Eine Bluetooth-Fernbedienung steuert die Box: Play/Pause, nächster und vorheriger Titel, lauter und leiser (in festen Prozent-Schritten). Gekoppelt wird sie direkt auf der Seite der Erweiterung, mit denselben Bluetooth-Karten wie unter Einstellungen > Audio > Bluetooth.": "En Bluetooth-fjernbetjening styrer boksen: play/pause, næste og forrige nummer, højere og lavere (i faste procenttrin). Den parres direkte på udvidelsens side med de samme Bluetooth-kort som under Indstillinger > Lyd > Bluetooth.",
+  "Hier koppelst du die Fernbedienung und legst fest, welche Taste was tut. Eine Änderung gilt sofort.": "Her parrer du fjernbetjeningen og bestemmer, hvad hver knap gør. En ændring gælder med det samme.",
+  "Fernbedienung": "Fjernbetjening",
+  "Zeigt, ob eine gekoppelte Fernbedienung verbunden ist und welche Taste zuletzt gedrückt wurde. Koppeln geht in den Bluetooth-Karten darunter: Fernbedienung in den Koppelmodus bringen, suchen und auf „Koppeln“ tippen.": "Viser, om en parret fjernbetjening er forbundet, og hvilken knap der sidst blev trykket på. Parring foregår i Bluetooth-kortene nedenfor: sæt fjernbetjeningen i parringstilstand, søg og tryk på ”Par”.",
+  "Tasten": "Knapper",
+  "Taste {}": "Knap {}",
+  "Taste Play/Pause": "Knap Play/pause",
+  "Taste Nächster Titel": "Knap Næste nummer",
+  "Taste Vorheriger Titel": "Knap Forrige nummer",
+  "Taste Lauter": "Knap Højere",
+  "Taste Leiser": "Knap Lavere",
+  "Lautstärke pro Tastendruck": "Lydstyrke pr. tryk",
+  "Name der Fernbedienung (leer = automatisch)": "Fjernbetjeningens navn (tom = automatisk)",
+  "Normalerweise erkennt die Erweiterung eine Bluetooth-Fernbedienung selbst: ein Bluetooth-Gerät mit Medientasten, aber ohne Buchstabentasten. Eine Bluetooth-Tastatur wird so nicht übernommen. Hat deine Fernbedienung Buchstabentasten oder wird nicht erkannt, trage hier einen Teil ihres Namens ein (zum Beispiel C10).": "Normalt genkender udvidelsen selv en Bluetooth-fjernbetjening: en Bluetooth-enhed med medietaster, men uden bogstavtaster. Et Bluetooth-tastatur overtages ikke på den måde. Har din fjernbetjening bogstavtaster, eller bliver den ikke genkendt, så skriv en del af dens navn her (for eksempel C10).",
+  "Zuletzt gedrückt": "Sidst trykket",
+  "Nicht bereit: {}": "Ikke klar: {}",
+  "Keine verbunden – auf der Bluetooth-Seite der Box koppeln": "Ingen forbundet – par på boksens Bluetooth-side"
+}

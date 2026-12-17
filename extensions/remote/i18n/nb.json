@@ -1,0 +1,20 @@
+{
+  "Bluetooth-Fernbedienung": "Bluetooth-fjernkontroll",
+  "Eine Bluetooth-Fernbedienung steuert die Box: Play/Pause, nächster und vorheriger Titel, lauter und leiser (in festen Prozent-Schritten). Gekoppelt wird sie direkt auf der Seite der Erweiterung, mit denselben Bluetooth-Karten wie unter Einstellungen > Audio > Bluetooth.": "En Bluetooth-fjernkontroll styrer boksen: play/pause, neste og forrige spor, høyere og lavere (i faste prosenttrinn). Den pares direkte på utvidelsens side, med de samme Bluetooth-kortene som under Innstillinger > Lyd > Bluetooth.",
+  "Hier koppelst du die Fernbedienung und legst fest, welche Taste was tut. Eine Änderung gilt sofort.": "Her parer du fjernkontrollen og bestemmer hva hver knapp gjør. En endring gjelder umiddelbart.",
+  "Fernbedienung": "Fjernkontroll",
+  "Zeigt, ob eine gekoppelte Fernbedienung verbunden ist und welche Taste zuletzt gedrückt wurde. Koppeln geht in den Bluetooth-Karten darunter: Fernbedienung in den Koppelmodus bringen, suchen und auf „Koppeln“ tippen.": "Viser om en paret fjernkontroll er tilkoblet og hvilken knapp som sist ble trykket. Paring gjøres i Bluetooth-kortene under: sett fjernkontrollen i paringsmodus, søk og trykk på «Pare».",
+  "Tasten": "Knapper",
+  "Taste {}": "Knapp {}",
+  "Taste Play/Pause": "Knapp Play/pause",
+  "Taste Nächster Titel": "Knapp Neste spor",
+  "Taste Vorheriger Titel": "Knapp Forrige spor",
+  "Taste Lauter": "Knapp Høyere",
+  "Taste Leiser": "Knapp Lavere",
+  "Lautstärke pro Tastendruck": "Volum per knappetrykk",
+  "Name der Fernbedienung (leer = automatisch)": "Fjernkontrollens navn (tomt = automatisk)",
+  "Normalerweise erkennt die Erweiterung eine Bluetooth-Fernbedienung selbst: ein Bluetooth-Gerät mit Medientasten, aber ohne Buchstabentasten. Eine Bluetooth-Tastatur wird so nicht übernommen. Hat deine Fernbedienung Buchstabentasten oder wird nicht erkannt, trage hier einen Teil ihres Namens ein (zum Beispiel C10).": "Vanligvis gjenkjenner utvidelsen en Bluetooth-fjernkontroll selv: en Bluetooth-enhet med mediataster, men uten bokstavtaster. Et Bluetooth-tastatur overtas ikke på den måten. Har fjernkontrollen din bokstavtaster, eller blir den ikke gjenkjent, skriv inn en del av navnet her (for eksempel C10).",
+  "Zuletzt gedrückt": "Sist trykket",
+  "Nicht bereit: {}": "Ikke klar: {}",
+  "Keine verbunden – auf der Bluetooth-Seite der Box koppeln": "Ingen tilkoblet – par på Bluetooth-siden til boksen"
+}

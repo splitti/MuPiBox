@@ -1,0 +1,20 @@
+{
+  "Bluetooth-Fernbedienung": "Pilot Bluetooth",
+  "Eine Bluetooth-Fernbedienung steuert die Box: Play/Pause, nächster und vorheriger Titel, lauter und leiser (in festen Prozent-Schritten). Gekoppelt wird sie direkt auf der Seite der Erweiterung, mit denselben Bluetooth-Karten wie unter Einstellungen > Audio > Bluetooth.": "Pilot Bluetooth steruje boxem: odtwarzanie/pauza, następny i poprzedni utwór, głośniej i ciszej (w stałych krokach procentowych). Paruje się go bezpośrednio na stronie rozszerzenia, tymi samymi kartami Bluetooth co w Ustawienia > Audio > Bluetooth.",
+  "Hier koppelst du die Fernbedienung und legst fest, welche Taste was tut. Eine Änderung gilt sofort.": "Tutaj parujesz pilota i ustalasz, co robi każdy przycisk. Zmiana działa od razu.",
+  "Fernbedienung": "Pilot",
+  "Zeigt, ob eine gekoppelte Fernbedienung verbunden ist und welche Taste zuletzt gedrückt wurde. Koppeln geht in den Bluetooth-Karten darunter: Fernbedienung in den Koppelmodus bringen, suchen und auf „Koppeln“ tippen.": "Pokazuje, czy sparowany pilot jest połączony i który przycisk naciśnięto ostatnio. Parowanie odbywa się w kartach Bluetooth poniżej: przełącz pilota w tryb parowania, wyszukaj i dotknij „Paruj”.",
+  "Tasten": "Przyciski",
+  "Taste {}": "Przycisk {}",
+  "Taste Play/Pause": "Przycisk Odtwórz/pauza",
+  "Taste Nächster Titel": "Przycisk Następny utwór",
+  "Taste Vorheriger Titel": "Przycisk Poprzedni utwór",
+  "Taste Lauter": "Przycisk Głośniej",
+  "Taste Leiser": "Przycisk Ciszej",
+  "Lautstärke pro Tastendruck": "Głośność na jedno naciśnięcie",
+  "Name der Fernbedienung (leer = automatisch)": "Nazwa pilota (puste = automatycznie)",
+  "Normalerweise erkennt die Erweiterung eine Bluetooth-Fernbedienung selbst: ein Bluetooth-Gerät mit Medientasten, aber ohne Buchstabentasten. Eine Bluetooth-Tastatur wird so nicht übernommen. Hat deine Fernbedienung Buchstabentasten oder wird nicht erkannt, trage hier einen Teil ihres Namens ein (zum Beispiel C10).": "Zwykle rozszerzenie samo rozpoznaje pilota Bluetooth: urządzenie Bluetooth z klawiszami multimedialnymi, ale bez klawiszy z literami. Klawiatura Bluetooth nie jest w ten sposób przejmowana. Jeśli twój pilot ma klawisze z literami albo nie jest rozpoznawany, wpisz tutaj część jego nazwy (na przykład C10).",
+  "Zuletzt gedrückt": "Ostatnio naciśnięto",
+  "Nicht bereit: {}": "Niegotowy: {}",
+  "Keine verbunden – auf der Bluetooth-Seite der Box koppeln": "Brak połączonych – sparuj na stronie Bluetooth boxa"
+}

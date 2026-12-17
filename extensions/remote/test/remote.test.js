@@ -307,3 +307,20 @@ test('phone: louder and quieter always change the box volume', async () => {
   await actions.do('volUp', 5)
   assert.deepEqual(calls, ['http://p/+5?src=remote'])
 })
+
+test('translations: every language of the app has the same texts, with the same {} as the German key', () => {
+  const dir = path.join(__dirname, '..', 'i18n')
+  const en = JSON.parse(fs.readFileSync(path.join(dir, 'en.json'), 'utf8'))
+  const files = fs.readdirSync(dir).filter((f) => f.endsWith('.json'))
+  assert.equal(files.length, 16)
+  for (const file of files) {
+    const texts = JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8'))
+    assert.deepEqual(Object.keys(texts), Object.keys(en), file)
+    for (const [key, value] of Object.entries(texts)) {
+      assert.equal(value.split('{}').length, key.split('{}').length, `${file}: ${key}`)
+    }
+  }
+  // the texts the extension shows by itself are keys (a text of the manifest or of /state without a translation shows German)
+  const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'manifest.json'), 'utf8'))
+  for (const text of [manifest.name, manifest.description, manifest.ui.help, 'Taste {}', 'Zuletzt gedrückt', 'Nicht bereit: {}']) assert.ok(en[text], text)
+})

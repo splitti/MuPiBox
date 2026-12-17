@@ -14,7 +14,7 @@ const { createRunner } = require('./runner.js')
 const { createActions } = require('./actions.js')
 
 const KEY_NAMES = { 164: 'Play/Pause', 200: 'Play/Pause', 201: 'Play/Pause', 207: 'Play/Pause', 163: 'Nächster Titel', 165: 'Vorheriger Titel', 115: 'Lauter', 114: 'Leiser' }
-const ACTION_TEXTS = { toggle: 'Play/Pause', next: 'Nächster Titel', prev: 'Vorheriger Titel', replay: 'Von vorn', volUp: 'Lauter', volDown: 'Leiser', ffwd: '30 Sekunden vor', rewind: '30 Sekunden zurück', stop: 'Stopp' }
+const ACTION_TEXTS = { toggle: 'Play/Pause', next: 'Nächster Titel', prev: 'Vorheriger Titel', replay: 'Von vorn beginnen', volUp: 'Lauter', volDown: 'Leiser', ffwd: '30 Sekunden vor', rewind: '30 Sekunden zurück', stop: 'Stopp' }
 
 exports.activate = (host, deps = {}) => {
   const log = host.log ?? console
@@ -80,7 +80,7 @@ exports.activate = (host, deps = {}) => {
           ? { label: 'Fernbedienung', value: names.join(', '), tone: 'ok' }
           : { label: 'Fernbedienung', value: run.error ? `Nicht bereit: ${run.error}` : 'Keine verbunden – auf der Bluetooth-Seite der Box koppeln', tone: run.error ? 'error' : 'warn' },
       ]
-      if (last) rows.push({ label: 'Zuletzt gedrückt', value: `${last.key} → ${last.action}` })
+      if (last) rows.push({ label: 'Zuletzt gedrückt', value: `${last.key} › ${last.action}` })
       res.json({ rows })
     },
     { session: true },

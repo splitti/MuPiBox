@@ -1,0 +1,20 @@
+{
+  "Bluetooth-Fernbedienung": "Telecomando Bluetooth",
+  "Eine Bluetooth-Fernbedienung steuert die Box: Play/Pause, nächster und vorheriger Titel, lauter und leiser (in festen Prozent-Schritten). Gekoppelt wird sie direkt auf der Seite der Erweiterung, mit denselben Bluetooth-Karten wie unter Einstellungen > Audio > Bluetooth.": "Un telecomando Bluetooth comanda la box: play/pausa, brano successivo e precedente, volume più alto e più basso (a passi fissi in percentuale). Si accoppia direttamente nella pagina dell’estensione, con le stesse schede Bluetooth di Impostazioni > Audio > Bluetooth.",
+  "Hier koppelst du die Fernbedienung und legst fest, welche Taste was tut. Eine Änderung gilt sofort.": "Qui accoppi il telecomando e stabilisci che cosa fa ogni tasto. Una modifica vale subito.",
+  "Fernbedienung": "Telecomando",
+  "Zeigt, ob eine gekoppelte Fernbedienung verbunden ist und welche Taste zuletzt gedrückt wurde. Koppeln geht in den Bluetooth-Karten darunter: Fernbedienung in den Koppelmodus bringen, suchen und auf „Koppeln“ tippen.": "Mostra se un telecomando accoppiato è connesso e quale tasto è stato premuto per ultimo. L’accoppiamento si fa nelle schede Bluetooth qui sotto: metti il telecomando in modalità di accoppiamento, cerca e tocca «Accoppia».",
+  "Tasten": "Tasti",
+  "Taste {}": "Tasto {}",
+  "Taste Play/Pause": "Tasto Play/Pausa",
+  "Taste Nächster Titel": "Tasto Brano successivo",
+  "Taste Vorheriger Titel": "Tasto Brano precedente",
+  "Taste Lauter": "Tasto Più alta",
+  "Taste Leiser": "Tasto Più bassa",
+  "Lautstärke pro Tastendruck": "Volume per ogni pressione",
+  "Name der Fernbedienung (leer = automatisch)": "Nome del telecomando (vuoto = automatico)",
+  "Normalerweise erkennt die Erweiterung eine Bluetooth-Fernbedienung selbst: ein Bluetooth-Gerät mit Medientasten, aber ohne Buchstabentasten. Eine Bluetooth-Tastatur wird so nicht übernommen. Hat deine Fernbedienung Buchstabentasten oder wird nicht erkannt, trage hier einen Teil ihres Namens ein (zum Beispiel C10).": "Di norma l’estensione riconosce da sola un telecomando Bluetooth: un dispositivo Bluetooth con tasti multimediali ma senza tasti alfabetici. Una tastiera Bluetooth così non viene accettata. Se il tuo telecomando ha tasti alfabetici o non viene riconosciuto, inserisci qui una parte del suo nome (per esempio C10).",
+  "Zuletzt gedrückt": "Ultimo tasto premuto",
+  "Nicht bereit: {}": "Non pronto: {}",
+  "Keine verbunden – auf der Bluetooth-Seite der Box koppeln": "Nessuno connesso – accoppia nella pagina Bluetooth della box"
+}

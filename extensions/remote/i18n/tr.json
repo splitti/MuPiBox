@@ -1,0 +1,20 @@
+{
+  "Bluetooth-Fernbedienung": "Bluetooth uzaktan kumandası",
+  "Eine Bluetooth-Fernbedienung steuert die Box: Play/Pause, nächster und vorheriger Titel, lauter und leiser (in festen Prozent-Schritten). Gekoppelt wird sie direkt auf der Seite der Erweiterung, mit denselben Bluetooth-Karten wie unter Einstellungen > Audio > Bluetooth.": "Bir Bluetooth uzaktan kumandası kutuyu yönetir: oynat/duraklat, sonraki ve önceki parça, sesi aç ve kıs (sabit yüzde adımlarıyla). Doğrudan eklentinin sayfasında, Ayarlar > Ses > Bluetooth altındaki aynı Bluetooth kartlarıyla eşleştirilir.",
+  "Hier koppelst du die Fernbedienung und legst fest, welche Taste was tut. Eine Änderung gilt sofort.": "Burada uzaktan kumandayı eşleştirir ve her tuşun ne yapacağını belirlersiniz. Bir değişiklik hemen geçerli olur.",
+  "Fernbedienung": "Uzaktan kumanda",
+  "Zeigt, ob eine gekoppelte Fernbedienung verbunden ist und welche Taste zuletzt gedrückt wurde. Koppeln geht in den Bluetooth-Karten darunter: Fernbedienung in den Koppelmodus bringen, suchen und auf „Koppeln“ tippen.": "Eşleştirilmiş bir uzaktan kumandanın bağlı olup olmadığını ve en son hangi tuşa basıldığını gösterir. Eşleştirme aşağıdaki Bluetooth kartlarında yapılır: uzaktan kumandayı eşleştirme moduna alın, arayın ve “Eşleştir”e dokunun.",
+  "Tasten": "Tuşlar",
+  "Taste {}": "{} tuşu",
+  "Taste Play/Pause": "Oynat/Duraklat tuşu",
+  "Taste Nächster Titel": "Sonraki parça tuşu",
+  "Taste Vorheriger Titel": "Önceki parça tuşu",
+  "Taste Lauter": "Daha yüksek tuşu",
+  "Taste Leiser": "Daha kısık tuşu",
+  "Lautstärke pro Tastendruck": "Tuş başına ses düzeyi",
+  "Name der Fernbedienung (leer = automatisch)": "Uzaktan kumandanın adı (boş = otomatik)",
+  "Normalerweise erkennt die Erweiterung eine Bluetooth-Fernbedienung selbst: ein Bluetooth-Gerät mit Medientasten, aber ohne Buchstabentasten. Eine Bluetooth-Tastatur wird so nicht übernommen. Hat deine Fernbedienung Buchstabentasten oder wird nicht erkannt, trage hier einen Teil ihres Namens ein (zum Beispiel C10).": "Eklenti genellikle bir Bluetooth uzaktan kumandasını kendisi tanır: medya tuşları olan ama harf tuşları olmayan bir Bluetooth cihazı. Bir Bluetooth klavyesi bu şekilde alınmaz. Uzaktan kumandanızda harf tuşları varsa ya da tanınmıyorsa, buraya adının bir bölümünü yazın (örneğin C10).",
+  "Zuletzt gedrückt": "En son basılan",
+  "Nicht bereit: {}": "Hazır değil: {}",
+  "Keine verbunden – auf der Bluetooth-Seite der Box koppeln": "Bağlı olan yok – kutunun Bluetooth sayfasında eşleştirin"
+}

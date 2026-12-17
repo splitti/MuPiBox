@@ -1,0 +1,20 @@
+{
+  "Bluetooth-Fernbedienung": "Télécommande Bluetooth",
+  "Eine Bluetooth-Fernbedienung steuert die Box: Play/Pause, nächster und vorheriger Titel, lauter und leiser (in festen Prozent-Schritten). Gekoppelt wird sie direkt auf der Seite der Erweiterung, mit denselben Bluetooth-Karten wie unter Einstellungen > Audio > Bluetooth.": "Une télécommande Bluetooth commande la box : lecture/pause, titre suivant et précédent, plus fort et plus bas (par paliers fixes en pourcentage). Elle se jumelle directement sur la page de l’extension, avec les mêmes cartes Bluetooth que sous Réglages > Audio > Bluetooth.",
+  "Hier koppelst du die Fernbedienung und legst fest, welche Taste was tut. Eine Änderung gilt sofort.": "Ici, vous jumelez la télécommande et vous définissez ce que fait chaque touche. Une modification s’applique tout de suite.",
+  "Fernbedienung": "Télécommande",
+  "Zeigt, ob eine gekoppelte Fernbedienung verbunden ist und welche Taste zuletzt gedrückt wurde. Koppeln geht in den Bluetooth-Karten darunter: Fernbedienung in den Koppelmodus bringen, suchen und auf „Koppeln“ tippen.": "Indique si une télécommande jumelée est connectée et quelle touche a été pressée en dernier. Le jumelage se fait dans les cartes Bluetooth en dessous : mettre la télécommande en mode jumelage, rechercher, puis toucher « Jumeler ».",
+  "Tasten": "Touches",
+  "Taste {}": "Touche {}",
+  "Taste Play/Pause": "Touche Play/Pause",
+  "Taste Nächster Titel": "Touche Titre suivant",
+  "Taste Vorheriger Titel": "Touche Titre précédent",
+  "Taste Lauter": "Touche Plus fort",
+  "Taste Leiser": "Touche Plus bas",
+  "Lautstärke pro Tastendruck": "Volume par pression de touche",
+  "Name der Fernbedienung (leer = automatisch)": "Nom de la télécommande (vide = automatique)",
+  "Normalerweise erkennt die Erweiterung eine Bluetooth-Fernbedienung selbst: ein Bluetooth-Gerät mit Medientasten, aber ohne Buchstabentasten. Eine Bluetooth-Tastatur wird so nicht übernommen. Hat deine Fernbedienung Buchstabentasten oder wird nicht erkannt, trage hier einen Teil ihres Namens ein (zum Beispiel C10).": "En général, l’extension reconnaît elle-même une télécommande Bluetooth : un appareil Bluetooth avec des touches multimédia mais sans touches de lettres. Un clavier Bluetooth n’est pas repris ainsi. Si votre télécommande a des touches de lettres ou n’est pas reconnue, saisissez ici une partie de son nom (par exemple C10).",
+  "Zuletzt gedrückt": "Dernière touche pressée",
+  "Nicht bereit: {}": "Pas prête : {}",
+  "Keine verbunden – auf der Bluetooth-Seite der Box koppeln": "Aucune connectée – jumeler sur la page Bluetooth de la box"
+}

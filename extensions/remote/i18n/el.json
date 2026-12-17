@@ -1,0 +1,20 @@
+{
+  "Bluetooth-Fernbedienung": "Τηλεχειριστήριο Bluetooth",
+  "Eine Bluetooth-Fernbedienung steuert die Box: Play/Pause, nächster und vorheriger Titel, lauter und leiser (in festen Prozent-Schritten). Gekoppelt wird sie direkt auf der Seite der Erweiterung, mit denselben Bluetooth-Karten wie unter Einstellungen > Audio > Bluetooth.": "Ένα τηλεχειριστήριο Bluetooth ελέγχει το box: αναπαραγωγή/παύση, επόμενο και προηγούμενο κομμάτι, δυνατότερα και χαμηλότερα (με σταθερά βήματα ποσοστού). Ζευγαρώνει απευθείας στη σελίδα της επέκτασης, με τις ίδιες κάρτες Bluetooth όπως στις Ρυθμίσεις > Ήχος > Bluetooth.",
+  "Hier koppelst du die Fernbedienung und legst fest, welche Taste was tut. Eine Änderung gilt sofort.": "Εδώ ζευγαρώνετε το τηλεχειριστήριο και ορίζετε τι κάνει κάθε πλήκτρο. Μια αλλαγή ισχύει αμέσως.",
+  "Fernbedienung": "Τηλεχειριστήριο",
+  "Zeigt, ob eine gekoppelte Fernbedienung verbunden ist und welche Taste zuletzt gedrückt wurde. Koppeln geht in den Bluetooth-Karten darunter: Fernbedienung in den Koppelmodus bringen, suchen und auf „Koppeln“ tippen.": "Δείχνει αν ένα ζευγαρωμένο τηλεχειριστήριο είναι συνδεδεμένο και ποιο πλήκτρο πατήθηκε τελευταίο. Το ζευγάρωμα γίνεται στις κάρτες Bluetooth παρακάτω: βάλτε το τηλεχειριστήριο σε λειτουργία ζευγαρώματος, κάντε αναζήτηση και πατήστε «Ζευγάρωμα».",
+  "Tasten": "Πλήκτρα",
+  "Taste {}": "Πλήκτρο {}",
+  "Taste Play/Pause": "Πλήκτρο Play/Pause",
+  "Taste Nächster Titel": "Πλήκτρο Επόμενο κομμάτι",
+  "Taste Vorheriger Titel": "Πλήκτρο Προηγούμενο κομμάτι",
+  "Taste Lauter": "Πλήκτρο Δυνατότερα",
+  "Taste Leiser": "Πλήκτρο Χαμηλότερα",
+  "Lautstärke pro Tastendruck": "Ένταση ανά πάτημα",
+  "Name der Fernbedienung (leer = automatisch)": "Όνομα του τηλεχειριστηρίου (κενό = αυτόματα)",
+  "Normalerweise erkennt die Erweiterung eine Bluetooth-Fernbedienung selbst: ein Bluetooth-Gerät mit Medientasten, aber ohne Buchstabentasten. Eine Bluetooth-Tastatur wird so nicht übernommen. Hat deine Fernbedienung Buchstabentasten oder wird nicht erkannt, trage hier einen Teil ihres Namens ein (zum Beispiel C10).": "Συνήθως η επέκταση αναγνωρίζει μόνη της ένα τηλεχειριστήριο Bluetooth: μια συσκευή Bluetooth με πλήκτρα πολυμέσων αλλά χωρίς πλήκτρα γραμμάτων. Ένα πληκτρολόγιο Bluetooth δεν γίνεται δεκτό με αυτόν τον τρόπο. Αν το τηλεχειριστήριό σας έχει πλήκτρα γραμμάτων ή δεν αναγνωρίζεται, γράψτε εδώ ένα μέρος του ονόματός του (για παράδειγμα C10).",
+  "Zuletzt gedrückt": "Τελευταίο πάτημα",
+  "Nicht bereit: {}": "Δεν είναι έτοιμο: {}",
+  "Keine verbunden – auf der Bluetooth-Seite der Box koppeln": "Κανένα συνδεδεμένο – ζευγαρώστε στη σελίδα Bluetooth του box"
+}
