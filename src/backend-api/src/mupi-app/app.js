@@ -5,7 +5,7 @@
 // the light/dark switch and the login. Pages are connected to the box one by one (see docs/app-mapping.md): until a
 // page is in CONNECTED, its controls only change locally and the page says so.
 
-import { getLang, getLangPref, langBadge, LANGS, loadLanguage as loadAppLanguage, localeTag, setLangPref, tr, watchDocument } from './i18n.js'
+import { getLang, getLangPref, langBadge, LANGS, loadLanguage as loadAppLanguage, localeTag, refreshExtensionTexts, setExtensionTextLoader, setLangPref, tr, watchDocument } from './i18n.js'
 import { icon } from './icons.js'
 
 const API = '/api/app'
@@ -100,6 +100,12 @@ async function boot() {
   // (extensions with a page of their own: before the first page is drawn - the address may be one of theirs, and a page of the
   // core may have moved to one; a box that does not answer this in time starts without them)
   await withinBoot(loadExtPages()).catch(() => undefined)
+  // (the texts the extensions bring along, in the language shown; asked again whenever the language changes - see i18n.js)
+  setExtensionTextLoader(async (lang) => {
+    const r = await api(`${API}/extensions/texts?lang=${encodeURIComponent(lang)}`)
+    return r.ok ? r.body : null
+  })
+  await withinBoot(refreshExtensionTexts()).catch(() => undefined)
   // (back and forward: popstate; an address typed or a link with #/…: hashchange)
   window.addEventListener('popstate', routeIfMoved)
   window.addEventListener('hashchange', routeIfMoved)
@@ -17786,6 +17792,8 @@ async function loadExtensions() {
   const r = await api(`${API}/extensions`)
   if (!r.ok) throw new Error(`extensions ${r.status}`)
   Object.assign(exts, { installed: [], catalog: [], catalogError: null }, r.body)
+  // (an extension installed, removed or updated: its texts come or go with it)
+  void refreshExtensionTexts().catch(() => undefined)
   // (an extension switched on or off, installed or removed: its page comes or goes with it)
   setExtPages(exts.installed.filter((e) => e.enabled && e.ui?.place === 'system').map((e) => ({ id: e.id, title: e.ui.title, icon: e.icon, adopt: e.ui.adopt ?? [], pages: e.ui.items.filter((i) => i.type === 'heading' && i.page).map((i) => ({ title: i.label, help: i.help ?? '' })) })))
   // (the side bar lists the settings pages of the extensions under "Erweiterungen": it follows when one comes or goes)

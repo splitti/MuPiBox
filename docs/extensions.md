@@ -220,6 +220,15 @@ Die Nummer 5 (Taster) bringt im Manifest:
   Mit `hostApi` 24 gibt es **`core: "bluetooth"`** (mit `card: true`, ohne Felder und ohne Einstellung): die Webapp zeichnet dort die Karten der
   Seite Einstellungen › Audio › Bluetooth – Schalter, gekoppelte Geräte, „Neues Gerät koppeln“ mit der Suche, Hardware – und bedient sie mit
   demselben Code wie diese Seite. Die Bluetooth-Fernbedienung (1.1.0) koppelt so direkt auf ihrer eigenen Seite.
+  **Übersetzungen** bringt eine Extension selbst mit (ohne neue `hostApi`-Nummer; eine Box, die sie nicht kennt, zeigt die deutschen Texte): im Paket
+  eine Datei `i18n/<sprache>.json` je Sprache der Webapp (`en`, `sv`, `fr` …), Schlüssel ist der **deutsche Text** der Seite, Wert die Übersetzung –
+  genau wie `mupi-app/i18n/<sprache>.json`. Gilt für alles, was die Webapp übersetzt: Texte aus dem Manifest und Texte, die der API-Teil schickt
+  (Zeilen von `status`, Meldungen, Listen). Werte, die der Code einsetzt (ein Titel, eine Zahl), stehen als `{}` im Schlüssel und im Text
+  (`"{}: fertig ({} Titel)"`); die Reihenfolge darf sich ändern (`{1}` `{0}`). Mehrere Zahlformen vermeidet man mit einem Satz, der für alle passt
+  („Titel: {}“), oder mit zwei Schlüsseln. Zusammengesetzte Sätze melden die Zeilen besser in Teilen, getrennt durch ` · ` – die Webapp übersetzt jeden Teil für sich.
+  Fehlt ein Text in einer Sprache, gilt `en.json` der Extension, dann der Rest der Webapp. Die Box liefert die Dateien aller installierten
+  Extensions gesammelt aus (`GET /api/extensions/texts?lang=sv`, mit Anmeldung, höchstens 512 KB je Datei); die Webapp lädt sie beim Start, beim
+  Wechsel der Sprache und wenn sich die Liste der Extensions ändert, und übersetzt die offene Seite danach neu.
   Eine Überschrift und die Felder bis zur nächsten sind eine Gruppe. Mit **`rename`** (eine `string`-Einstellung) gibt der Benutzer der Gruppe
   einen Namen: die Überschrift ist dann ein Textfeld, `label` steht als Platzhalter darin. Mit **`optional`** (eine `boolean`-Einstellung) ist
   die Gruppe erst da, wenn man sie hinzufügt: aufeinanderfolgende Gruppen mit demselben `label` sind eine Reihe, unter der rechts ein

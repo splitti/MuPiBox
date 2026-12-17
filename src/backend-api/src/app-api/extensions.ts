@@ -62,6 +62,8 @@ export const HOST_API = 24
 const DEFAULT_CATALOG = 'https://raw.githubusercontent.com/wowa1990/MuPiBox/upstream-v5.1-pr/extensions/catalog.json'
 // the largest package (the file as it is sent and downloaded; what is in it may be three times that, unpacked)
 const MAX_MPX = 16 * 1024 * 1024
+// the largest file of translations (i18n/<language>.json) an extension may bring
+const MAX_TEXTS_FILE = 512 * 1024
 const ID = /^[a-z][a-z0-9-]{1,30}$/
 // (folders of EXT_DIR that are not an extension: an extension of that name replaced the settings or the data of all of them)
 // (hostApi 17) the local media folders (media/<category>/<artist>/<album>), as the app's upload writes there
@@ -1467,6 +1469,33 @@ export function registerExtensionRoutes(router: Router, deps: ExtensionDeps): vo
       out.push({ id: m.id, name: m.name, title: m.ui.title, description: m.description ?? '', icon: m.icon ? `/api/ext-files/${m.id}/${m.icon}` : null, adopt: m.ui.adopt ?? [], pages })
     }
     res.json(out)
+  })
+
+  // The texts the extensions bring along (their package holds i18n/<language>.json: the German text of the page -> its translation; no new
+  // hostApi - a box that does not know it shows the German texts). The app asks for the language it shows: `en` is the English of all of them
+  // (what a language that lacks a text falls back to), `own` the language asked for.
+  router.get('/extensions/texts', requireSession, async (req, res) => {
+    const lang = String(req.query.lang ?? '')
+    if (!/^[a-z]{2}$/.test(lang)) {
+      res.status(400).json({ error: 'bad_language' })
+      return
+    }
+    const ids = Object.keys(await readState()).filter((id) => validId(id))
+    const gather = async (code: string) => {
+      const out: Record<string, string> = {}
+      for (const id of ids) {
+        const file = path.join(EXT_DIR, id, 'i18n', `${code}.json`)
+        const size = await fsp.stat(file).then((s) => s.size, () => 0)
+        if (size === 0 || size > MAX_TEXTS_FILE) continue
+        const texts = await readJson<unknown>(file, null)
+        if (!texts || typeof texts !== 'object' || Array.isArray(texts)) continue
+        for (const [key, value] of Object.entries(texts as Record<string, unknown>).slice(0, 3000)) {
+          if (typeof value === 'string' && value !== '' && key !== '' && key.length <= 2000 && value.length <= 2000 && !key.startsWith('_')) out[key] = value
+        }
+      }
+      return out
+    }
+    res.json({ en: await gather('en'), own: lang === 'en' ? {} : await gather(lang) })
   })
 
   router.get('/extensions', requireSession, async (_req, res) => {

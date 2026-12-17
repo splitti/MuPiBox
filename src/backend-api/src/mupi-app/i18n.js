@@ -102,6 +102,35 @@ let patterns = [] // texts with {} (values put in by the code): [regex, translat
 const SEPARATORS = /( · | – | — | › | \| |: )/
 const JOINERS = / · | › | \| /
 
+// Texts the extensions bring along (i18n/<language>.json in their package: the German text -> its translation). The app sets how they are
+// fetched (the box answers { en, own } for a language - see setExtensionTextLoader); they win over the app's own file of the same language
+// and over the English of both, so an extension that has its texts does not show a fallback.
+let extLoader = null
+let extSeen = '' // what the last answer was (the page is translated again only when it changed)
+export function setExtensionTextLoader(fn) {
+  extLoader = fn
+}
+async function loadExtensionTexts() {
+  if (!extLoader || lang === 'de') return { en: {}, own: {} }
+  try {
+    const r = await extLoader(lang)
+    const out = { en: r?.en ?? {}, own: r?.own ?? {} }
+    extSeen = `${lang}:${JSON.stringify(out)}`
+    return out
+  } catch {
+    return { en: {}, own: {} }
+  }
+}
+/** Loads the texts of the extensions again (installed, removed, a new version) and translates what is on the page */
+export async function refreshExtensionTexts() {
+  if (!extLoader) return
+  const before = extSeen
+  await loadLanguage()
+  if (extSeen === before) return
+  done = new WeakMap()
+  tree(document.body)
+}
+
 async function loadFile(code) {
   try {
     const r = await fetch(`i18n/${code}.json`, { cache: 'no-cache' })
@@ -117,7 +146,8 @@ const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 export async function loadLanguage() {
   document.documentElement.lang = lang
   const [own, en] = lang === 'de' ? [{}, {}] : await Promise.all([loadFile(lang), lang === DEFAULT ? {} : loadFile(DEFAULT)])
-  const all = { ...en, ...own }
+  const ext = await loadExtensionTexts()
+  const all = { ...en, ...ext.en, ...own, ...ext.own }
   exact = new Map()
   patterns = []
   for (const [src, dst] of Object.entries(all)) {
@@ -227,7 +257,7 @@ const ATTRS = ['placeholder', 'aria-label', 'title', 'alt', 'label'] // (label: 
 // everything marked translate="no"
 const REJECT = new Set(['SCRIPT', 'STYLE', 'PRE', 'CODE', 'svg'])
 const SKIP = new Set([...REJECT, 'TEXTAREA'])
-const done = new WeakMap() // node -> the text it got from here (it is not translated twice)
+let done = new WeakMap() // node -> the text it got from here (it is not translated twice)
 
 function skipped(el) {
   for (let e = el; e && e.nodeType === 1; e = e.parentNode) {
