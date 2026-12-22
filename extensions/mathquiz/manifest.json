@@ -1,0 +1,181 @@
+{
+  "id": "mathquiz",
+  "name": "Rechen-Quiz",
+  "version": "0.3.0",
+  "description": "Kopfrechnen am Display für Kinder von 6 bis 12 Jahren. Richtige Antworten verlängern die Hörzeit des Tages. Ohne Internet.",
+  "hostApi": 13,
+  "api": "api.js",
+  "display": "display.js",
+  "icon": "icon.svg",
+  "resources": {},
+  "settings": {
+    "age": {
+      "type": "number",
+      "default": 8,
+      "options": [
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "perUser": true
+    },
+    "adapt": {
+      "type": "boolean",
+      "default": true,
+      "perUser": true
+    },
+    "minutesPerCorrect": {
+      "type": "number",
+      "default": 2,
+      "min": 1,
+      "max": 10
+    },
+    "dailyMax": {
+      "type": "number",
+      "default": 20,
+      "min": 0,
+      "max": 120
+    },
+    "onlyWhenLow": {
+      "type": "boolean",
+      "default": false
+    },
+    "timeLimit": {
+      "type": "number",
+      "default": 30,
+      "options": [
+        0,
+        10,
+        15,
+        20,
+        30,
+        45,
+        60,
+        90,
+        120
+      ],
+      "perUser": true
+    }
+  },
+  "ui": {
+    "place": "system",
+    "heading": "Rechen-Quiz",
+    "title": "Rechen-Quiz",
+    "help": "Das Kind öffnet das Quiz am Display über den Knopf „1+2“ oben (auch wenn die Hörzeit aufgebraucht ist) oder über den Reiter. Jede richtige Antwort verlängert die Hörzeit des Tages, bis zum Höchstwert. Wirkt nur, wenn unter Spielzeit ein Hörzeit-Limit an ist; in der Ruhezeit gibt es keine Minuten.",
+    "items": [
+      {
+        "type": "heading",
+        "card": true,
+        "label": "Schwierigkeit",
+        "help": "Die Aufgaben passen zum Alter des Kindes. Mit mehreren Benutzern hat jedes Kind seine eigene Stufe."
+      },
+      {
+        "key": "age",
+        "label": "Stufe (Alter)",
+        "choices": [
+          {
+            "value": 6,
+            "label": "6 Jahre – bis 10"
+          },
+          {
+            "value": 7,
+            "label": "7 Jahre – bis 20"
+          },
+          {
+            "value": 8,
+            "label": "8 Jahre – bis 100, 2er/5er/10er"
+          },
+          {
+            "value": 9,
+            "label": "9 Jahre – Einmaleins"
+          },
+          {
+            "value": 10,
+            "label": "10 Jahre – dreistellig, ÷"
+          },
+          {
+            "value": 11,
+            "label": "11 Jahre – Punkt vor Strich"
+          },
+          {
+            "value": 12,
+            "label": "12 Jahre – negativ, %, x"
+          }
+        ]
+      },
+      {
+        "key": "adapt",
+        "label": "Schwierigkeit anpassen",
+        "help": "Vier richtige Antworten nacheinander: eine Stufe schwerer (höchstens zwei über dem Alter). Zwei falsche: eine leichter."
+      },
+      {
+        "key": "timeLimit",
+        "label": "Zeit je Aufgabe",
+        "help": "So lange hat das Kind für eine Aufgabe Zeit; ein Balken zeigt die Restzeit. Ist die Zeit um, zählt die Aufgabe als falsch.",
+        "choices": [
+          {
+            "value": 0,
+            "label": "ohne Zeitlimit"
+          },
+          {
+            "value": 10,
+            "label": "10 Sekunden"
+          },
+          {
+            "value": 15,
+            "label": "15 Sekunden"
+          },
+          {
+            "value": 20,
+            "label": "20 Sekunden"
+          },
+          {
+            "value": 30,
+            "label": "30 Sekunden"
+          },
+          {
+            "value": 45,
+            "label": "45 Sekunden"
+          },
+          {
+            "value": 60,
+            "label": "1 Minute"
+          },
+          {
+            "value": 90,
+            "label": "1½ Minuten"
+          },
+          {
+            "value": 120,
+            "label": "2 Minuten"
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "card": true,
+        "label": "Hörzeit verdienen"
+      },
+      {
+        "key": "dailyMax",
+        "label": "Höchstens Minuten pro Tag",
+        "help": "So viele Minuten kann das Kind an einem Tag mit dem Quiz dazuverdienen. 0: Das Quiz ist nur zum Spaß.",
+        "slider": true
+      },
+      {
+        "key": "minutesPerCorrect",
+        "label": "Minuten je richtiger Antwort",
+        "slider": true
+      },
+      {
+        "key": "onlyWhenLow",
+        "label": "Erst ab 10 Minuten Resthörzeit",
+        "help": "Das Quiz öffnet erst, wenn nur noch 10 Minuten übrig sind oder die Hörzeit aufgebraucht ist."
+      }
+    ]
+  }
+}
