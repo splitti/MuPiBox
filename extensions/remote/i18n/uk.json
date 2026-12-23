@@ -1,0 +1,20 @@
+{
+  "Bluetooth-Fernbedienung": "Bluetooth-пульт",
+  "Eine Bluetooth-Fernbedienung steuert die Box: Play/Pause, nächster und vorheriger Titel, lauter und leiser (in festen Prozent-Schritten). Gekoppelt wird sie direkt auf der Seite der Erweiterung, mit denselben Bluetooth-Karten wie unter Einstellungen > Audio > Bluetooth.": "Bluetooth-пульт керує боксом: відтворення/пауза, наступний і попередній трек, голосніше й тихіше (фіксованими кроками у відсотках). Його спарюють безпосередньо на сторінці розширення, тими самими картками Bluetooth, що й у Налаштування > Аудіо > Bluetooth.",
+  "Hier koppelst du die Fernbedienung und legst fest, welche Taste was tut. Eine Änderung gilt sofort.": "Тут ви спарюєте пульт і визначаєте, що робить кожна кнопка. Зміна діє одразу.",
+  "Fernbedienung": "Пульт",
+  "Zeigt, ob eine gekoppelte Fernbedienung verbunden ist und welche Taste zuletzt gedrückt wurde. Koppeln geht in den Bluetooth-Karten darunter: Fernbedienung in den Koppelmodus bringen, suchen und auf „Koppeln“ tippen.": "Показує, чи підключено спарений пульт і яку кнопку натиснули востаннє. Спарювання виконується в картках Bluetooth нижче: переведіть пульт у режим спарювання, виконайте пошук і торкніться «Спарувати».",
+  "Tasten": "Кнопки",
+  "Taste {}": "Кнопка {}",
+  "Taste Play/Pause": "Кнопка Відтворення/пауза",
+  "Taste Nächster Titel": "Кнопка Наступний трек",
+  "Taste Vorheriger Titel": "Кнопка Попередній трек",
+  "Taste Lauter": "Кнопка Голосніше",
+  "Taste Leiser": "Кнопка Тихіше",
+  "Lautstärke pro Tastendruck": "Гучність на одне натискання",
+  "Name der Fernbedienung (leer = automatisch)": "Назва пульта (порожньо = автоматично)",
+  "Normalerweise erkennt die Erweiterung eine Bluetooth-Fernbedienung selbst: ein Bluetooth-Gerät mit Medientasten, aber ohne Buchstabentasten. Eine Bluetooth-Tastatur wird so nicht übernommen. Hat deine Fernbedienung Buchstabentasten oder wird nicht erkannt, trage hier einen Teil ihres Namens ein (zum Beispiel C10).": "Зазвичай розширення саме розпізнає Bluetooth-пульт: пристрій Bluetooth з медіаклавішами, але без літерних клавіш. Bluetooth-клавіатуру так не береться. Якщо у вашого пульта є літерні клавіші або його не розпізнано, впишіть тут частину його назви (наприклад, C10).",
+  "Zuletzt gedrückt": "Востаннє натиснуто",
+  "Nicht bereit: {}": "Не готовий: {}",
+  "Keine verbunden – auf der Bluetooth-Seite der Box koppeln": "Жодного не підключено – спаруйте на сторінці Bluetooth бокса"
+}

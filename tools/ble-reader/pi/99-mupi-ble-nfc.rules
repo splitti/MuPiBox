@@ -1,0 +1,2 @@
+# The virtual keyboard of the BLE NFC bridge: the box's user (group gpio) has to read it, like the NFC extension's own rule does for USB readers.
+SUBSYSTEM=="input", KERNEL=="event[0-9]*", ATTRS{name}=="MuPi BLE NFC", GROUP="gpio", MODE="0660"

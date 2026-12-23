@@ -460,6 +460,17 @@ describe('GPIO pins the user chooses, and a page of its own (hostApi 5)', () => 
   })
 })
 
+describe('the Bluetooth card of the box (hostApi 24)', () => {
+  const manifest = (items: unknown[], hostApi = 24) => base({ id: 'xy', hostApi, settings: { t: { type: 'string' } }, ui: { title: 'T', items } })
+  const card = { type: 'heading', label: 'Bluetooth', card: true, core: 'bluetooth' }
+  it('a heading may ask for it, without any setting of its own', () => {
+    assert.strictEqual(checkManifest(manifest([card, { key: 't', label: 'T' }]), files()), null)
+    assert.match(String(checkManifest(manifest([card], 23), files())), /bluetooth card needs hostApi 24/)
+    assert.ok(checkManifest(manifest([{ ...card, card: undefined }]), files()), 'only as a card')
+    assert.ok(checkManifest(manifest([{ ...card, core: 'wifi' }]), files()), 'only what the box draws')
+  })
+})
+
 describe('a checklist (hostApi 23)', () => {
   const manifest = (items: unknown[], hostApi = 23) => base({ id: 'xy', hostApi, settings: { t: { type: 'string' } }, ui: { title: 'T', items } })
   const list = { type: 'checklist', label: 'Titel', state: '/api/ext/xy/rows', post: '/api/ext/xy/tick', empty: 'Nichts da.' }

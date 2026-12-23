@@ -5,7 +5,7 @@
 // the light/dark switch and the login. Pages are connected to the box one by one (see docs/app-mapping.md): until a
 // page is in CONNECTED, its controls only change locally and the page says so.
 
-import { getLang, getLangPref, langBadge, LANGS, loadLanguage as loadAppLanguage, localeTag, setLangPref, tr, watchDocument } from './i18n.js'
+import { getLang, getLangPref, langBadge, LANGS, loadLanguage as loadAppLanguage, localeTag, refreshExtensionTexts, setExtensionTextLoader, setLangPref, tr, watchDocument } from './i18n.js'
 import { icon } from './icons.js'
 
 const API = '/api/app'
@@ -100,6 +100,12 @@ async function boot() {
   // (extensions with a page of their own: before the first page is drawn - the address may be one of theirs, and a page of the
   // core may have moved to one; a box that does not answer this in time starts without them)
   await withinBoot(loadExtPages()).catch(() => undefined)
+  // (the texts the extensions bring along, in the language shown; asked again whenever the language changes - see i18n.js)
+  setExtensionTextLoader(async (lang) => {
+    const r = await api(`${API}/extensions/texts?lang=${encodeURIComponent(lang)}`)
+    return r.ok ? r.body : null
+  })
+  await withinBoot(refreshExtensionTexts()).catch(() => undefined)
   // (back and forward: popstate; an address typed or a link with #/…: hashchange)
   window.addEventListener('popstate', routeIfMoved)
   window.addEventListener('hashchange', routeIfMoved)
@@ -17786,6 +17792,8 @@ async function loadExtensions() {
   const r = await api(`${API}/extensions`)
   if (!r.ok) throw new Error(`extensions ${r.status}`)
   Object.assign(exts, { installed: [], catalog: [], catalogError: null }, r.body)
+  // (an extension installed, removed or updated: its texts come or go with it)
+  void refreshExtensionTexts().catch(() => undefined)
   // (an extension switched on or off, installed or removed: its page comes or goes with it)
   setExtPages(exts.installed.filter((e) => e.enabled && e.ui?.place === 'system').map((e) => ({ id: e.id, title: e.ui.title, icon: e.icon, adopt: e.ui.adopt ?? [], pages: e.ui.items.filter((i) => i.type === 'heading' && i.page).map((i) => ({ title: i.label, help: i.help ?? '' })) })))
   // (the side bar lists the settings pages of the extensions under "Erweiterungen": it follows when one comes or goes)
@@ -18078,6 +18086,68 @@ function extGroups(fields) {
     }
   })
   return groups
+}
+
+// The extensions that have a page in the manual of the box: the id of the extension -> the page below "erweiterungen/". The icon of
+// the manual shows on its settings page only while that page is there (the box asks for it once; the English page - every manual has all
+// languages - and the manual's front door finds the language of the app by itself).
+const EXT_MANUAL = {
+  buttons: 'buttons',
+  cd: 'cd-laufwerk',
+  phone: 'handy-stream',
+  mediacontrol: 'media-control',
+  clock: 'uhrzeit',
+  weather: 'wetter',
+  football: 'fussball',
+  nfc: 'nfc',
+  oled: 'oled',
+  remote: 'fernbedienung',
+}
+const extManualAsked = new Map()
+function extManualUrl(id) {
+  const page = Object.hasOwn(EXT_MANUAL, id) ? EXT_MANUAL[id] : null
+  if (!page) return Promise.resolve(null)
+  if (!extManualAsked.has(id)) {
+    extManualAsked.set(
+      id,
+      fetch(`/manual/en/erweiterungen/${page}.html`, { method: 'HEAD' }).then(
+        (r) => (r.ok ? `/manual/?p=erweiterungen/${page}.html` : null),
+        () => {
+          // (no answer is no "there is no page": asked again the next time)
+          extManualAsked.delete(id)
+          return null
+        },
+      ),
+    )
+  }
+  return extManualAsked.get(id)
+}
+/**
+ * The icon of the manual on the settings page of an extension, when the manual has a page for it: in the head of the card, left of
+ * the pin (or where the pin is, when the card has none). Not on the cards of the list of extensions.
+ */
+async function extManualInject(id, card) {
+  const url = await extManualUrl(id)
+  if (!url || !card?.isConnected || card.querySelector('.manual-btn')) return
+  const b = document.createElement('button')
+  b.type = 'button'
+  b.className = 'icon-btn soft manual-btn'
+  b.setAttribute('aria-label', 'Handbuch')
+  b.title = 'Handbuch'
+  b.innerHTML = icon('book', 16)
+  b.onclick = () => window.open(url, '_blank', 'noopener')
+  let head = card.querySelector(':scope > .card-head')
+  if (!head) {
+    const h2 = card.querySelector(':scope > h2')
+    if (!h2) return
+    head = document.createElement('div')
+    head.className = 'card-head'
+    h2.replaceWith(head)
+    head.appendChild(h2)
+  }
+  const pin = head.querySelector('.pin-btn')
+  if (pin) pin.before(b)
+  else head.appendChild(b)
 }
 
 // A help text of an extension's field: plain text, in which `[name](https://address)` is a link that opens in a new tab (only https;
@@ -19486,6 +19556,9 @@ const extCoreKind = (it) => (it.type === 'heading' && it.card && EXT_CORE_CARDS.
 // (the keys of the cards on the page, and the setting of the extension each stands for)
 const EXT_CORE_KEYS = { oledBright: 'contrast', oledOff: 'sleepAfter', oledNight: 'nightDim', oledLevel: 'nightContrast' }
 const EXT_CORE_SHARED = ['ndSun', 'ndFade', 'ndQuiet', 'ndFrom', 'ndTo']
+// (hostApi 24: `core: "bluetooth"` - the cards of Einstellungen > Ton > Bluetooth, drawn and run by the page of the box itself, see btTop and
+// mountBluetooth; the heading has no fields and no settings)
+const extBluetoothCard = (it) => it.type === 'heading' && it.card === true && it.core === 'bluetooth'
 // the fields of such a group are not drawn by the form: the card is
 function extWithoutCore(items) {
   let skip = false
@@ -19558,9 +19631,12 @@ function extPageController(entry, sub = 0) {
   const coreHeadings = () => (own.e?.enabled ? rawSlice().filter(extCoreKind) : [])
   const slice = () => (coreHeadings().length ? extWithoutCore(rawSlice()) : rawSlice())
   const coreCards = () => coreHeadings().map((h) => extCoreSection(own.e, h, own.dimmed))
+  const hasBluetoothCard = () => !!own.e?.enabled && rawSlice().some(extBluetoothCard)
   // (their place in the form: the card the form drew for the heading - it has no fields - is replaced by it)
   const withCore = (form, items) =>
     items.reduce((html, it, i) => {
+      // (the cards of the Bluetooth page take the place of the empty card the form drew for the heading)
+      if (extBluetoothCard(it)) return html.replace(new RegExp(`<section class="card[^"]*ext-sec" data-xcard="${i}">[\\s\\S]*?</section>`), () => btTop().join(''))
       if (!extCoreKind(it)) return html
       const sec = extCoreSection(own.e, it, own.dimmed)
       return html.replace(new RegExp(`<section class="card[^"]*ext-sec" data-xcard="${i}">[\\s\\S]*?</section>`), () => renderSection(sec))
@@ -19599,6 +19675,8 @@ function extPageController(entry, sub = 0) {
       own.dimmed = false
       own.shared = true
       if (coreHeadings().length) ({ dimmed: own.dimmed, shared: own.shared } = await extCoreLoad(own.e))
+      // (the Bluetooth cards: the devices and the state of the chip, as the page of the box has them)
+      if (hasBluetoothCard()) await loadBluetooth().catch(() => undefined)
       // (hostApi 13: settings per user - the users for the choice above the form; whose values /info holds is not named, so
       // the form loads them for the user it shows, see extFormMount)
       if (own.e.perUser?.length) await loadUsers().catch(() => undefined)
@@ -19667,10 +19745,14 @@ function extPageController(entry, sub = 0) {
     mount(root, page) {
       // (the cards of a split page are among the cards of the pages of the core: the whole page is the form)
       const card = split() ? root : $('#ext-page-card', root)
+      // (the icon of the manual in the head of the first card, beside the pin that comes next)
+      if (!sub && own.e?.id) void extManualInject(own.e.id, root.querySelector('.card.ext-page'))
       if (card && own.e?.enabled && own.e.ui && (sub || !entry.pages.length)) extFormMount(card, own.e, slice(), () => renderPage(page, true), () => renderPage(page, false))
       // (the sub page of the tags has the player pinned at its bottom - not the page above, which lists the sub pages)
       if (card && sub && own.e?.id === 'nfc' && own.e.enabled && slice().some((it) => it.type === 'list' && it.list === `${NFC_ROUTE}/tags`)) mountMiniPlayer(root)
       for (const a of adopted()) a.ctrl.mount?.(root, a.page)
+      // (the Bluetooth cards: the switches, the paired devices, the search - the same code as the page of the box)
+      if (hasBluetoothCard() && $('#bt-on', root)) mountBluetooth(root, page)
       // (the place of the box for the sunset, as on the display's page)
       if (coreHeadings().length) {
         drawNdPlace()

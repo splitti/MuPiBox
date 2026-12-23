@@ -53,13 +53,17 @@ if (!process.env.MUPIBOX_EXT_DIR && process.env.NODE_ENV !== 'test' && process.e
 // 22: a help text may link to a page of the manual of the box: `[name](/manual/?p=erweiterungen/seite.html)`, the name is translated
 //     (Handy-Stream 0.11.0: the guide to the cover sources); a `form` may have a `dep` (shown only while that switch is on)
 //     23: a `checklist` item - plain lines with a checkbox at the left, kept up to date while the card is open and sent back at every tick
-//     (for example the entries of a list to choose from); a tap on a button of the page makes the lists draw themselves again
-export const HOST_API = 23
+//     (for example the entries of a list to choose from); a tap on a button of the page makes the lists draw themselves again;
+//     24: a heading with `core: "bluetooth"` - the cards of Einstellungen > Audio > Bluetooth (switches, paired devices, search and pair,
+//     the chip) on the page of the extension, without settings of its own: Bluetooth-Fernbedienung 1.1.0)
+export const HOST_API = 24
 // (the catalog of the MuPiBox, in its repository: what is in it is trusted - an extension can do everything on the box; while 5.1
 // is not with splitti yet, the 5.1 branch of the fork that builds it)
 const DEFAULT_CATALOG = 'https://raw.githubusercontent.com/wowa1990/MuPiBox/upstream-v5.1-pr/extensions/catalog.json'
 // the largest package (the file as it is sent and downloaded; what is in it may be three times that, unpacked)
 const MAX_MPX = 16 * 1024 * 1024
+// the largest file of translations (i18n/<language>.json) an extension may bring
+const MAX_TEXTS_FILE = 512 * 1024
 const ID = /^[a-z][a-z0-9-]{1,30}$/
 // (folders of EXT_DIR that are not an extension: an extension of that name replaced the settings or the data of all of them)
 // (hostApi 17) the local media folders (media/<category>/<artist>/<album>), as the app's upload writes there
@@ -74,6 +78,8 @@ const ALLOWED_FILES = /\.(js|mjs|json|svg|png|jpg|css|txt|md|rules|html)$/i
 const CORE_CARDS: Record<string, [string, string][]> = {
   brightness: [['contrast', 'number'], ['sleepAfter', 'number']],
   evening: [['nightDim', 'boolean'], ['nightContrast', 'number']],
+  // (hostApi 24: the Bluetooth page of the box - no settings, the cards work on the box itself)
+  bluetooth: [],
 }
 // (the picture of a choice: a file of the extension, shown above the button - no folder up, and a kind a browser shows)
 const CHOICE_PICTURE = /^[A-Za-z0-9_][A-Za-z0-9_/-]{0,60}\.(png|jpg|svg)$/i
@@ -702,6 +708,7 @@ export function checkManifest(m: unknown, files: Set<string>): string | null {
         // know it draws the fields of the group as usual)
         if (item.core !== undefined) {
           const need = CORE_CARDS[String(item.core)]
+          if (item.core === 'bluetooth' && x.hostApi < 24) return `ui: a bluetooth card needs hostApi 24: ${item.label}`
           if (!need || item.card !== true || need.some(([key, kind]) => !Object.hasOwn(settings, key) || settings[key].type !== kind)) return `ui: bad core card: ${item.label}`
         }
         continue
@@ -1462,6 +1469,33 @@ export function registerExtensionRoutes(router: Router, deps: ExtensionDeps): vo
       out.push({ id: m.id, name: m.name, title: m.ui.title, description: m.description ?? '', icon: m.icon ? `/api/ext-files/${m.id}/${m.icon}` : null, adopt: m.ui.adopt ?? [], pages })
     }
     res.json(out)
+  })
+
+  // The texts the extensions bring along (their package holds i18n/<language>.json: the German text of the page -> its translation; no new
+  // hostApi - a box that does not know it shows the German texts). The app asks for the language it shows: `en` is the English of all of them
+  // (what a language that lacks a text falls back to), `own` the language asked for.
+  router.get('/extensions/texts', requireSession, async (req, res) => {
+    const lang = String(req.query.lang ?? '')
+    if (!/^[a-z]{2}$/.test(lang)) {
+      res.status(400).json({ error: 'bad_language' })
+      return
+    }
+    const ids = Object.keys(await readState()).filter((id) => validId(id))
+    const gather = async (code: string) => {
+      const out: Record<string, string> = {}
+      for (const id of ids) {
+        const file = path.join(EXT_DIR, id, 'i18n', `${code}.json`)
+        const size = await fsp.stat(file).then((s) => s.size, () => 0)
+        if (size === 0 || size > MAX_TEXTS_FILE) continue
+        const texts = await readJson<unknown>(file, null)
+        if (!texts || typeof texts !== 'object' || Array.isArray(texts)) continue
+        for (const [key, value] of Object.entries(texts as Record<string, unknown>).slice(0, 3000)) {
+          if (typeof value === 'string' && value !== '' && key !== '' && key.length <= 2000 && value.length <= 2000 && !key.startsWith('_')) out[key] = value
+        }
+      }
+      return out
+    }
+    res.json({ en: await gather('en'), own: lang === 'en' ? {} : await gather(lang) })
   })
 
   router.get('/extensions', requireSession, async (_req, res) => {

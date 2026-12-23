@@ -484,6 +484,14 @@
         }
       },
       {
+        "id": "fernbedienung",
+        "title": {
+          "de": "Bluetooth-Fernbedienung",
+          "en": "Bluetooth remote control",
+          "sv": "Bluetooth-fjärrkontroll"
+        }
+      },
+      {
         "id": "uhrzeit",
         "title": {
           "de": "Uhrzeit in der Kopfzeile",
@@ -609,6 +617,14 @@
           "de": "NFC: USB-Leser anschließen",
           "en": "NFC: Connecting a USB reader",
           "sv": "NFC: Ansluta en USB-läsare"
+        }
+      },
+      {
+        "id": "nfc-ble",
+        "title": {
+          "de": "NFC: BLE-Leser anschließen",
+          "en": "NFC: Connecting the BLE reader",
+          "sv": "NFC: Ansluta BLE-läsaren"
         }
       }
     ]

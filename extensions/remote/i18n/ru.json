@@ -1,0 +1,20 @@
+{
+  "Bluetooth-Fernbedienung": "Bluetooth-пульт",
+  "Eine Bluetooth-Fernbedienung steuert die Box: Play/Pause, nächster und vorheriger Titel, lauter und leiser (in festen Prozent-Schritten). Gekoppelt wird sie direkt auf der Seite der Erweiterung, mit denselben Bluetooth-Karten wie unter Einstellungen > Audio > Bluetooth.": "Bluetooth-пульт управляет боксом: воспроизведение/пауза, следующий и предыдущий трек, громче и тише (фиксированными шагами в процентах). Его сопрягают прямо на странице расширения, теми же карточками Bluetooth, что и в Настройки > Аудио > Bluetooth.",
+  "Hier koppelst du die Fernbedienung und legst fest, welche Taste was tut. Eine Änderung gilt sofort.": "Здесь вы сопрягаете пульт и определяете, что делает каждая кнопка. Изменение действует сразу.",
+  "Fernbedienung": "Пульт",
+  "Zeigt, ob eine gekoppelte Fernbedienung verbunden ist und welche Taste zuletzt gedrückt wurde. Koppeln geht in den Bluetooth-Karten darunter: Fernbedienung in den Koppelmodus bringen, suchen und auf „Koppeln“ tippen.": "Показывает, подключён ли сопряжённый пульт и какая кнопка была нажата последней. Сопряжение выполняется в карточках Bluetooth ниже: переведите пульт в режим сопряжения, выполните поиск и нажмите «Сопрячь».",
+  "Tasten": "Кнопки",
+  "Taste {}": "Кнопка {}",
+  "Taste Play/Pause": "Кнопка Play/Pause",
+  "Taste Nächster Titel": "Кнопка Следующий трек",
+  "Taste Vorheriger Titel": "Кнопка Предыдущий трек",
+  "Taste Lauter": "Кнопка Громче",
+  "Taste Leiser": "Кнопка Тише",
+  "Lautstärke pro Tastendruck": "Громкость на одно нажатие",
+  "Name der Fernbedienung (leer = automatisch)": "Название пульта (пусто = автоматически)",
+  "Normalerweise erkennt die Erweiterung eine Bluetooth-Fernbedienung selbst: ein Bluetooth-Gerät mit Medientasten, aber ohne Buchstabentasten. Eine Bluetooth-Tastatur wird so nicht übernommen. Hat deine Fernbedienung Buchstabentasten oder wird nicht erkannt, trage hier einen Teil ihres Namens ein (zum Beispiel C10).": "Обычно расширение само распознаёт Bluetooth-пульт: устройство Bluetooth с медиаклавишами, но без буквенных клавиш. Bluetooth-клавиатура таким образом не принимается. Если у вашего пульта есть буквенные клавиши или он не распознаётся, впишите здесь часть его названия (например, C10).",
+  "Zuletzt gedrückt": "Последнее нажатие",
+  "Nicht bereit: {}": "Не готов: {}",
+  "Keine verbunden – auf der Bluetooth-Seite der Box koppeln": "Нет подключённых – выполните сопряжение на странице Bluetooth бокса"
+}

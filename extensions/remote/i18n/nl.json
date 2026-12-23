@@ -1,0 +1,20 @@
+{
+  "Bluetooth-Fernbedienung": "Bluetooth-afstandsbediening",
+  "Eine Bluetooth-Fernbedienung steuert die Box: Play/Pause, nächster und vorheriger Titel, lauter und leiser (in festen Prozent-Schritten). Gekoppelt wird sie direkt auf der Seite der Erweiterung, mit denselben Bluetooth-Karten wie unter Einstellungen > Audio > Bluetooth.": "Een Bluetooth-afstandsbediening bedient de box: play/pause, volgend en vorig nummer, harder en zachter (in vaste procentstappen). Hij wordt rechtstreeks op de pagina van de extensie gekoppeld, met dezelfde Bluetooth-kaarten als onder Instellingen > Audio > Bluetooth.",
+  "Hier koppelst du die Fernbedienung und legst fest, welche Taste was tut. Eine Änderung gilt sofort.": "Hier koppel je de afstandsbediening en stel je in wat elke toets doet. Een wijziging geldt meteen.",
+  "Fernbedienung": "Afstandsbediening",
+  "Zeigt, ob eine gekoppelte Fernbedienung verbunden ist und welche Taste zuletzt gedrückt wurde. Koppeln geht in den Bluetooth-Karten darunter: Fernbedienung in den Koppelmodus bringen, suchen und auf „Koppeln“ tippen.": "Toont of een gekoppelde afstandsbediening verbonden is en welke toets het laatst is ingedrukt. Koppelen gaat in de Bluetooth-kaarten hieronder: zet de afstandsbediening in koppelmodus, zoek en tik op ‘Koppelen’.",
+  "Tasten": "Toetsen",
+  "Taste {}": "Toets {}",
+  "Taste Play/Pause": "Toets Play/Pause",
+  "Taste Nächster Titel": "Toets Volgend nummer",
+  "Taste Vorheriger Titel": "Toets Vorig nummer",
+  "Taste Lauter": "Toets Harder",
+  "Taste Leiser": "Toets Zachter",
+  "Lautstärke pro Tastendruck": "Volume per toetsaanslag",
+  "Name der Fernbedienung (leer = automatisch)": "Naam van de afstandsbediening (leeg = automatisch)",
+  "Normalerweise erkennt die Erweiterung eine Bluetooth-Fernbedienung selbst: ein Bluetooth-Gerät mit Medientasten, aber ohne Buchstabentasten. Eine Bluetooth-Tastatur wird so nicht übernommen. Hat deine Fernbedienung Buchstabentasten oder wird nicht erkannt, trage hier einen Teil ihres Namens ein (zum Beispiel C10).": "Normaal herkent de extensie een Bluetooth-afstandsbediening zelf: een Bluetooth-apparaat met mediatoetsen maar zonder lettertoetsen. Een Bluetooth-toetsenbord wordt zo niet overgenomen. Heeft je afstandsbediening lettertoetsen of wordt hij niet herkend, vul dan hier een deel van zijn naam in (bijvoorbeeld C10).",
+  "Zuletzt gedrückt": "Laatst ingedrukt",
+  "Nicht bereit: {}": "Niet gereed: {}",
+  "Keine verbunden – auf der Bluetooth-Seite der Box koppeln": "Geen verbonden – koppel op de Bluetooth-pagina van de box"
+}
