@@ -23,6 +23,7 @@ Efter [installationen](installieren.md) står inställningarna under **Inställn
 | [Ansluta RC522](nfc-rc522.md) | koppling, SPI, inställningar |
 | [Ansluta PN532](nfc-pn532.md) | koppling för I2C, SPI och seriellt |
 | [Ansluta USB-läsare](nfc-usb.md) | USB Reader 1 och 2, streckkodsläsare |
+| [Ansluta BLE-läsaren](nfc-ble.md) | ESP32 med PN5180 och batteri, via Bluetooth |
 
 ## Vilken läsare?
 

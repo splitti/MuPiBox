@@ -915,6 +915,10 @@ input[type="range"]:disabled { opacity: .4; cursor: default; }
 .sp-head h2 { margin: 0; }
 .sp-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 28px; }
 @media (max-width: 640px) { .sp-cols { grid-template-columns: minmax(0, 1fr); } .sp-cols > div + div .kv div:first-child { border-top: 1px solid var(--mp-border); } }
+.sp-terms { border: 1px solid var(--mp-warn, #c9a227); }
+.sp-terms a { color: var(--mp-accent); }
+.sp-terms-check { display: flex; align-items: flex-start; gap: 12px; cursor: pointer; }
+.sp-terms-check input { flex: none; width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--mp-accent); }
 .sp-checks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .sp-checks li { display: flex; align-items: center; gap: 10px; color: var(--mp-muted); }
 .sp-checks li .ic { flex: none; width: 24px; height: 24px; padding: 4px; border-radius: 50%; background: var(--mp-chip); }
@@ -1222,6 +1226,9 @@ textarea[hidden] { display: none; }
 .pin-chip svg { color: var(--mp-accent); }
 /* the pin at the end of a card's head (after its title and chips) */
 .card-head .pin-btn { margin-left: auto; width: 34px; height: 34px; flex: none; }
+/* the icon of the manual in the head of the first card of an extension's settings page: left of the pin (which then needs no margin of its own) */
+.card-head .manual-btn { margin-left: auto; width: 34px; height: 34px; flex: none; }
+.card-head .manual-btn + .pin-btn { margin-left: 0; }
 .pin-btn.on { background: var(--mp-accent); color: var(--mp-on-accent); border-color: transparent; }
 .card.pin-flash { box-shadow: 0 0 0 3px var(--mp-accent); transition: box-shadow .4s; }
 .pin-row .lbl .seg.sm { margin-top: 6px; max-width: 280px; }

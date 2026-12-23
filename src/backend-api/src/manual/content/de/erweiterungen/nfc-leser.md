@@ -7,7 +7,7 @@ Die Leser richtest du auf der Unterseite **NFC-Reader** ein (**Einstellungen ›
 Die Seite beginnt mit einer Karte, die die Seite erklärt. Darunter folgen die Karte **Anschlüsse** (siehe unten) und die Karte **Leser 1**. **Leser 1** hat:
 
 - die Karte **Zustand**: ob der Leser läuft (siehe unten),
-- den **Typ**: **Kein Leser** (Standard), **PN5180**, **RC522**, **PN532**, **USB Reader 1** oder **USB Reader 2**,
+- den **Typ**: **Kein Leser** (Standard), **PN5180**, **RC522**, **PN532**, **USB Reader 1**, **USB Reader 2** oder **BLE-Leser (ESP32)**,
 - darunter nur die Einstellungen, die zu diesem Typ gehören.
 
 ![Die Seite NFC-Reader mit Leser 1](nfc-reader-page.png)
@@ -67,6 +67,7 @@ Ein Tag zählt bei jedem Leser gleich: Welches Medium er startet, hängt nur von
 | **RC522** | [RC522 anschließen](nfc-rc522.md) |
 | **PN532** | [PN532 anschließen](nfc-pn532.md) |
 | **USB Reader 1**, **USB Reader 2** | [USB-Leser anschließen](nfc-usb.md) |
+| **BLE-Leser (ESP32)** | [BLE-Leser anschließen](nfc-ble.md) |
 
 ## Zustand
 

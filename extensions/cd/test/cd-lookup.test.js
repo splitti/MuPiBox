@@ -189,11 +189,42 @@ test('Open Library: the first hit that is this book and has a cover; a book of a
   assert.match(net.asked[0].url, /title=Den%20hemliga%20koden&limit/)
 })
 
-test('a hit by another author is not taken when the author is known; the same title word for word is', async () => {
+test('a hit by another author is not taken when the author is known; the same title of two words or more word for word is (the artist may be the reader)', async () => {
   const wrong = pretendInternet([['https://openlibrary.org/', openLibrary([{ title: 'Kodens hemlighet', author_name: ['Annan Person'], cover_i: 7 }])], ['https://www.googleapis.com/', google([])]])
   assert.equal(await L.lookupCover({ album: 'Hemlighet', artist: 'Lena Författare' }, { fetchImpl: wrong.fetchImpl, googleKey: 'K' }), null)
-  const same = pretendInternet([['https://openlibrary.org/', openLibrary([{ title: 'Hemlighet', author_name: ['Annan Person'], cover_i: 8 }])]])
-  assert.match(await L.lookupCover({ album: 'Hemlighet', artist: 'Lena Författare' }, { fetchImpl: same.fetchImpl }), /\/8-L\.jpg/)
+  const same = pretendInternet([['https://openlibrary.org/', openLibrary([{ title: 'Den hemliga koden', author_name: ['Annan Person'], cover_i: 8 }])]])
+  assert.match(await L.lookupCover({ album: 'Den hemliga koden', artist: 'Lena Läsare' }, { fetchImpl: same.fetchImpl }), /\/8-L\.jpg/)
+})
+
+test('a title of one word needs its author even when it is the same word for word', async () => {
+  const other = pretendInternet([['https://openlibrary.org/', openLibrary([{ title: 'Hamlet', author_name: ['Annan Person'], cover_i: 9 }])]])
+  assert.equal(await L.lookupCover({ album: 'Hamlet', artist: 'William Shakespeare' }, { fetchImpl: other.fetchImpl }), null)
+  const right = pretendInternet([['https://openlibrary.org/', openLibrary([{ title: 'Hamlet', author_name: ['William Shakespeare'], cover_i: 10 }])]])
+  assert.match(await L.lookupCover({ album: 'Hamlet', artist: 'Shakespeare' }, { fetchImpl: right.fetchImpl }), /\/10-L\.jpg/)
+})
+
+test('the key of Google Books is not in the log when Google refuses', async () => {
+  const net = pretendInternet([['https://openlibrary.org/', openLibrary([])], ['https://www.googleapis.com/', json({}, 403)]])
+  const logged = []
+  await L.lookupCover({ album: 'Någon bok', artist: '' }, { fetchImpl: net.fetchImpl, googleKey: 'SECRETKEY', log: (m) => logged.push(m) })
+  assert.ok(logged.some((m) => /403/.test(m)))
+  assert.ok(!logged.join('\n').includes('SECRETKEY'))
+})
+
+test('CD-TEXT with an album but no title of a track: the services are asked, CD-TEXT stays the last resort', async () => {
+  const noTitles = { ...disc, cdtext: { album: 'Den hemliga koden CD 1', artist: '', titles: [], artists: [] } }
+  // the service knows the disc: its names win
+  const mb = pretendInternet([['https://musicbrainz.org/', json(mbRelease())]])
+  const found = await L.lookupDisc(noTitles, { fetchImpl: mb.fetchImpl, sources: { openlibrary: false, googlebooks: false } })
+  assert.equal(found.source, 'musicbrainz')
+  // nobody knows it: the album name of the disc is kept
+  const none = pretendInternet([['https://musicbrainz.org/', json({ releases: [] })]])
+  const kept = await L.lookupDisc(noTitles, { fetchImpl: none.fetchImpl, sources: { openlibrary: false, googlebooks: false } })
+  assert.equal(kept.source, 'cdtext')
+  assert.equal(kept.album, 'Den hemliga koden CD 1')
+  // services switched off: the same
+  const off = await L.lookupDisc(noTitles, { fetchImpl: none.fetchImpl, sources: { discogs: false, musicbrainz: false, openlibrary: false, googlebooks: false } })
+  assert.equal(off.source, 'cdtext')
 })
 
 test('Google Books comes after Open Library, takes the largest picture over https; a key is sent when there is one', async () => {

@@ -1,0 +1,4 @@
+# A Bluetooth remote control (HID over GATT, or a classic one) shows up as an input device that is root:input, mode 660. The program of the
+# extension (keys.py) runs as the user of the box, which has the group gpio (the one the NFC extension uses for its USB reader as well).
+# Only HID devices with keys (not a mouse or a touch screen); whether it is a Bluetooth device and a remote is decided by the program.
+SUBSYSTEM=="input", SUBSYSTEMS=="hid", KERNEL=="event[0-9]*", ENV{ID_INPUT_KEY}=="1", GROUP="gpio", MODE="0660"

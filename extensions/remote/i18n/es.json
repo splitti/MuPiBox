@@ -1,0 +1,20 @@
+{
+  "Bluetooth-Fernbedienung": "Mando a distancia Bluetooth",
+  "Eine Bluetooth-Fernbedienung steuert die Box: Play/Pause, nächster und vorheriger Titel, lauter und leiser (in festen Prozent-Schritten). Gekoppelt wird sie direkt auf der Seite der Erweiterung, mit denselben Bluetooth-Karten wie unter Einstellungen > Audio > Bluetooth.": "Un mando a distancia Bluetooth controla la caja: reproducir/pausa, pista siguiente y anterior, más alto y más bajo (en pasos fijos de porcentaje). Se empareja directamente en la página de la extensión, con las mismas tarjetas Bluetooth que en Ajustes > Audio > Bluetooth.",
+  "Hier koppelst du die Fernbedienung und legst fest, welche Taste was tut. Eine Änderung gilt sofort.": "Aquí emparejas el mando a distancia y defines qué hace cada botón. Un cambio se aplica al instante.",
+  "Fernbedienung": "Mando a distancia",
+  "Zeigt, ob eine gekoppelte Fernbedienung verbunden ist und welche Taste zuletzt gedrückt wurde. Koppeln geht in den Bluetooth-Karten darunter: Fernbedienung in den Koppelmodus bringen, suchen und auf „Koppeln“ tippen.": "Muestra si hay un mando a distancia emparejado conectado y qué botón se pulsó por última vez. El emparejamiento se hace en las tarjetas Bluetooth de abajo: pon el mando en modo de emparejamiento, busca y toca «Emparejar».",
+  "Tasten": "Botones",
+  "Taste {}": "Botón {}",
+  "Taste Play/Pause": "Botón Play/Pause",
+  "Taste Nächster Titel": "Botón Siguiente pista",
+  "Taste Vorheriger Titel": "Botón Pista anterior",
+  "Taste Lauter": "Botón Más alto",
+  "Taste Leiser": "Botón Más bajo",
+  "Lautstärke pro Tastendruck": "Volumen por pulsación",
+  "Name der Fernbedienung (leer = automatisch)": "Nombre del mando a distancia (vacío = automático)",
+  "Normalerweise erkennt die Erweiterung eine Bluetooth-Fernbedienung selbst: ein Bluetooth-Gerät mit Medientasten, aber ohne Buchstabentasten. Eine Bluetooth-Tastatur wird so nicht übernommen. Hat deine Fernbedienung Buchstabentasten oder wird nicht erkannt, trage hier einen Teil ihres Namens ein (zum Beispiel C10).": "Normalmente la extensión reconoce sola un mando a distancia Bluetooth: un dispositivo Bluetooth con teclas multimedia pero sin teclas de letras. Así no se admite un teclado Bluetooth. Si tu mando tiene teclas de letras o no se reconoce, escribe aquí una parte de su nombre (por ejemplo C10).",
+  "Zuletzt gedrückt": "Última pulsación",
+  "Nicht bereit: {}": "No está listo: {}",
+  "Keine verbunden – auf der Bluetooth-Seite der Box koppeln": "Ninguno conectado – empareja en la página Bluetooth de la caja"
+}

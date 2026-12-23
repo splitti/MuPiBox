@@ -1,3 +1,25 @@
+<h3>DEV 5.1.9 - changes compared to 5.1.8</h3>
+<b>Spotify</b>
+</ul>
+<ul id='ulnews' class='ulnews'>
+<li id='linews' class='linews'>Spotify's terms do not allow its platform in offers made for children. As in the MuPiBox NG, setting up Spotify now starts with a confirmation that the box is used by grown-ups only; until it is given, the box takes no Spotify keys and starts no Spotify login. A box signed in to Spotify already goes on playing as before; the app shows it the same note once (start page and Spotify page), with the confirmation, and blocks nothing.</li>
+</ul>
+<b>Bluetooth and extensions</b>
+</ul>
+<ul id='ulnews' class='ulnews'>
+<li id='linews' class='linews'>The Bluetooth search finds Low Energy devices too (most small remote controls and selfie buttons): it uses bluetoothctl instead of hcitool and lists the named devices in reach.</li>
+<li id='linews' class='linews'>New extension "Bluetooth-Fernbedienung" (remote 1.1.1): the keys of a Bluetooth remote control play, pause, skip and change the volume of the box; with a phone that plays over Bluetooth they press the keys of the phone. Its page shows the Bluetooth cards of the box. Manual page "Bluetooth-Fernbedienung".</li>
+<li id='linews' class='linews'>NFC 0.16.0: reader type "BLE-Leser", an ESP32 with a PN5180 that sends the tags over Bluetooth LE (also tags of the ISO 15693 kind) and tells when a tag is taken off; bridge, firmware and manual page in tools/ble-reader.</li>
+<li id='linews' class='linews'>Extensions can bring their own translations (i18n/&lt;language&gt;.json in the package, hostApi 24); the texts of the app always win over those of an extension with the same key.</li>
+<li id='linews' class='linews'>OLED-Display 0.7.11: the bar of the update picture shows how far the update is.</li>
+<li id='linews' class='linews'>USB-CD-Laufwerk 1.1.6: a CD whose CD-Text has the album but no titles asks the online services for the titles first; a book title of one word ("Hamlet") is no longer taken without the author; the address of a failed request is logged without its key.</li>
+<li id='linews' class='linews'>Settings of extensions: a field of a stored key that is left empty deletes the key only after a question (before, the empty field and "Speichern" deleted it at once); the manual icon shows on the extensions that have a manual page. Fußball 0.2.1: the way to the settings in its hint is the one of the new side bar.</li>
+</ul>
+<b>Podcasts</b>
+</ul>
+<ul id='ulnews' class='ulnews'>
+<li id='linews' class='linews'>An episode that a podcast took down is taken as such after the start: the same older answer twice no longer counts as a stale mirror, so the list stops waiting for the episode that is gone.</li>
+</ul>
 <h3>DEV 5.1.8 - changes compared to 5.1.7</h3>
 <ul>
 <li>Backups now include the resume list on boxes without users (PR #225). Malformed optional lists are skipped, failed writes are reported, and existing per-user backup behavior is preserved.</li>

@@ -23,7 +23,7 @@ Finns det en överlappning installeras **ingenting**, och appen nämner vem som 
 
 Via ett tilläggs kort öppnar du dess detaljer med inställningarna. Reglage och val sparas direkt, textfält med **Spara**.
 
-Vissa tillägg har en **egen sida**: den står då under **Inställningar › System** direkt efter **Tillägg**, och kortet leder dit med **Till inställningarna**. Så är det med [Buttons & GPIO Input](buttons.md).
+Vissa tillägg har en **egen sida**: den står då i sidofältet under **Tillägg** (på mobilen utan sidofält i listan med inställningar direkt efter **Tillägg**), och kortet leder dit med **Till inställningarna**. Så är det med [Buttons & GPIO Input](buttons.md).
 
 ## Slå på och av, ta bort, uppdatera
 

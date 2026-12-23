@@ -16,6 +16,8 @@ Den **Bluetooth-Chip** selbst schaltest du in der Karte **Hardware** (zugeklappt
 
 Geräte, die keinen Namen senden, stehen zugeklappt unter „weitere Geräte ohne Namen“.
 
+Die Suche findet auch Geräte mit **Bluetooth Low Energy**, zum Beispiel kleine Fernbedienungen ([Bluetooth-Fernbedienung](../erweiterungen/fernbedienung.md)).
+
 ## Automatisch verbinden
 
 **Automatisch verbinden** verbindet ein bekanntes Gerät von selbst, sobald es an ist. Das hilft, wenn sich Geräte nach dem Einschalten der Box nicht von selbst verbinden.

@@ -646,6 +646,45 @@ class PicturesTest(unittest.TestCase):
                 self.assertEqual(got.tobytes(), want.convert('1').tobytes(), view)
         self.assertEqual(self.screens.boot().size, (128, 64))
 
+    def test_the_bar_of_the_update_picture_shows_the_progress(self):
+        def bar(image):
+            left, top, right, bottom = render.UPDATE_BAR
+            return [sum(1 for y in range(top, bottom + 1) if image.getpixel((x, y))) for x in range(left, right + 1)]
+        with Image.open(os.path.join(self.builtin, 'update.png')) as original:
+            frame = original.convert('1')
+        empty = self.screens.render({'view': 'update', 'progress': 0}, 0)
+        half = self.screens.render({'view': 'update', 'progress': 50}, 0)
+        full = self.screens.render({'view': 'update', 'progress': 100}, 0)
+        self.assertEqual(sum(bar(empty)), 0)
+        self.assertEqual(sum(1 for n in bar(full) if n == 3), render.UPDATE_BAR[2] - render.UPDATE_BAR[0] + 1)
+        width = render.UPDATE_BAR[2] - render.UPDATE_BAR[0] + 1
+        self.assertAlmostEqual(sum(1 for n in bar(half) if n == 3), width / 2, delta=1)
+        # (a bar that fills from the left; the rest of the picture - the frame, the gears, the word - stays as it is)
+        self.assertEqual([n > 0 for n in bar(half)], sorted((n > 0 for n in bar(half)), reverse=True))
+        left, top, right, bottom = render.UPDATE_BAR
+        for image in (empty, half, full):
+            outside = image.copy()
+            outside.paste(0, (left, top, right + 1, bottom + 1))
+            want = frame.copy()
+            want.paste(0, (left, top, right + 1, bottom + 1))
+            self.assertEqual(outside.tobytes(), want.tobytes())
+        # (no progress said, or none that is a number: the picture as it is; more than 100 and less than 0 stop at the ends)
+        self.assertEqual(self.screens.render({'view': 'update'}, 0).tobytes(), frame.tobytes())
+        self.assertEqual(self.screens.render({'view': 'update', 'progress': None}, 0).tobytes(), frame.tobytes())
+        self.assertEqual(self.screens.render({'view': 'update', 'progress': 'x'}, 0).tobytes(), frame.tobytes())
+        self.assertEqual(self.screens.render({'view': 'update', 'progress': 250}, 0).tobytes(), full.tobytes())
+        self.assertEqual(self.screens.render({'view': 'update', 'progress': -5}, 0).tobytes(), empty.tobytes())
+
+    def test_a_picture_of_the_users_own_gets_a_line_along_its_foot(self):
+        mine = Image.new('1', (128, 64), 0)
+        mine.paste(1, (10, 10, 60, 40))
+        self.own('update', mine)
+        self.assertEqual(self.screens.render({'view': 'update'}, 0).tobytes(), mine.tobytes())
+        half = self.screens.render({'view': 'update', 'progress': 50}, 0)
+        self.assertEqual([half.getpixel((x, 63)) for x in (0, 63, 64, 127)], [255, 255, 0, 0])
+        self.assertEqual(half.crop((0, 0, 128, 62)).tobytes(), mine.crop((0, 0, 128, 62)).tobytes())
+        self.assertEqual(self.screens.render({'view': 'update', 'progress': 0}, 0).tobytes(), mine.tobytes())
+
     def test_the_idle_display_shows_the_reader_the_scanner_or_the_clock(self):
         def pic(name):
             with Image.open(os.path.join(self.builtin, name + '.png')) as image:

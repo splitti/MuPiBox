@@ -62,12 +62,15 @@ export function feedSignature(feed: unknown): string {
 }
 
 /** Is the feed just fetched good to be the one of the box: with episodes, and not older than the copy kept before? */
-export function feedCheck(before: unknown | null, now: unknown): { ok: true } | { ok: false; why: string } {
+export function feedCheck(
+  before: unknown | null,
+  now: unknown,
+): { ok: true } | { ok: false; why: string; older?: true } {
   if (itemsOf(now).length === 0) return { ok: false, why: 'no episodes in the answer' }
   const was = newestEpisodeMs(before)
   const is = newestEpisodeMs(now)
   if (was !== null && is !== null && is < was)
-    return { ok: false, why: 'the answer is older than the copy kept (its newest episode is gone)' }
+    return { ok: false, why: 'the answer is older than the copy kept (its newest episode is gone)', older: true }
   return { ok: true }
 }
 
@@ -80,6 +83,8 @@ export async function checkFeedsAtStart(
   const feeds = [...new Set(await deps.feeds())]
   const current: string[] = []
   const why = new Map<string, string>()
+  // (what each feed answered last time: an older answer that comes twice the same is no stale mirror, the newest episode was taken down)
+  const lastAnswer = new Map<string, string>()
   let pending = feeds
   const began = deps.now()
   for (let attempt = 1; attempt <= attempts && pending.length; attempt++) {
@@ -91,11 +96,14 @@ export async function checkFeedsAtStart(
         const before = await deps.cached(feed).catch(() => null)
         const now = await deps.refresh(feed)
         const verdict = feedCheck(before, now)
-        if (verdict.ok) {
+        const signature = feedSignature(now)
+        const withdrawn = !verdict.ok && verdict.older === true && lastAnswer.get(feed) === signature
+        lastAnswer.set(feed, signature)
+        if (verdict.ok || withdrawn) {
           current.push(feed)
           deps.current?.(feed, now)
         } else {
-          why.set(feed, verdict.why)
+          why.set(feed, verdict.ok ? 'unknown' : verdict.why)
           left.push(feed)
         }
       } catch (error) {

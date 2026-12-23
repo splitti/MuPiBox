@@ -3139,7 +3139,6 @@
  "wird angezeigt": "visualizzata",
  "Erweiterungen": "Estensioni",
  "Zusatzfunktionen installieren, zum Beispiel das USB-CD-Laufwerk": "Installa funzioni aggiuntive, ad esempio il lettore CD USB",
- "System › Erweiterungen": "Sistema › Estensioni",
  "Alle Erweiterungen": "Tutte le estensioni",
  "Erweiterungen suchen": "Cerca estensioni",
  "Datei hochladen": "Carica file",
@@ -3909,7 +3908,7 @@
  "Gelb: angefangen, grün: zu Ende gehört – in der Folgenliste des Displays und in der Bibliothek. Ändern in der Bibliothek beim Album.": "Giallo: iniziato, verde: ascoltato fino alla fine – nell’elenco degli episodi del display e nella libreria. Si cambia nella libreria, sull’album.",
  "Haken an": "Spunte attive",
  "Haken aus": "Spunte disattivate",
- "Eingespielt – die Box startet gleich neu. Danach diese Erweiterungen neu installieren (Einstellungen › System › Erweiterungen), ihre Einstellungen sind schon da: {}": "Ripristinato – il box si riavvia tra poco. Poi reinstalla queste estensioni (Impostazioni › Sistema › Estensioni), le loro impostazioni ci sono già: {}",
+ "Eingespielt – die Box startet gleich neu. Danach diese Erweiterungen neu installieren (Einstellungen › Erweiterungen), ihre Einstellungen sind schon da: {}": "Ripristinato – il box si riavvia tra poco. Poi reinstalla queste estensioni (Impostazioni › Estensioni), le loro impostazioni ci sono già: {}",
  "Auswahl": "Selezione",
  "Alben und Personen": "Album e persone",
  "Favoriten": "Preferiti",
@@ -4881,5 +4880,15 @@
  "Nur ausgewählte Erweiterungen mit eigener Seite am Display werden gezählt, zum Beispiel Fußball oder Wetter. Uhr, NFC oder Musiksteuerung bitte nicht auswählen.": "Vengono contate solo le estensioni scelte con una propria pagina sul display, per esempio calcio o meteo. Non scegliere l’orologio, l’NFC o il controllo della musica.",
  "Status nicht verfügbar": "Stato non disponibile",
  "Tageslimit in Minuten": "Limite giornaliero in minuti",
- "Verbleibend": "Rimanente"
+ "Verbleibend": "Rimanente",
+ "Gespeicherten Wert löschen?": "Eliminare il valore salvato?",
+ "Das Feld ist leer. Der gespeicherte Wert wird gelöscht und die Erweiterung nutzt ihn nicht mehr.": "Il campo è vuoto. Il valore salvato verrà eliminato e l’estensione non lo userà più.",
+ "Spotify-Nutzungsbedingungen": "Condizioni d’uso di Spotify",
+ "Spotify untersagt den Einsatz seiner Plattform in Angeboten, die sich an Kinder richten. Richte Spotify deshalb nicht auf Boxen für Kinder ein.": "Spotify vieta l’uso della sua piattaforma in servizi rivolti ai bambini. Quindi non configurare Spotify su box per bambini.",
+ "Ich bestätige, dass diese MuPiBox ausschließlich von Erwachsenen genutzt wird und ich Spotify gemäß den geltenden Spotify-Bedingungen nutze.": "Confermo che questa MuPiBox è usata esclusivamente da adulti e che uso Spotify secondo le condizioni Spotify in vigore.",
+ "Spotify lässt sich erst einrichten, wenn du das bestätigt hast.": "Spotify può essere configurato solo dopo questa conferma.",
+ "Diese Box ist schon bei Spotify angemeldet und spielt weiter. Die Bestätigung gibt es seit Version 5.1.9.": "Questo box è già connesso a Spotify e continua a suonare. La conferma esiste dalla versione 5.1.9.",
+ "Bestätigt": "Confermato",
+ "Bitte zuerst die Spotify-Nutzungsbedingungen bestätigen.": "Conferma prima le condizioni d’uso di Spotify.",
+ "Spotify untersagt den Einsatz in Angeboten für Kinder. Antippen, um zu bestätigen, dass die Box von Erwachsenen genutzt wird.": "Spotify vieta l’uso in servizi per bambini. Tocca per confermare che il box è usato da adulti."
 }

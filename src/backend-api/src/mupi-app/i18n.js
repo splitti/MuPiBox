@@ -102,6 +102,38 @@ let patterns = [] // texts with {} (values put in by the code): [regex, translat
 const SEPARATORS = /( · | – | — | › | \| |: )/
 const JOINERS = / · | › | \| /
 
+// Texts the extensions bring along (i18n/<language>.json in their package: the German text -> its translation). The app sets how they are
+// fetched (the box answers { en, own } for a language - see setExtensionTextLoader); they win over the English of both, so an extension
+// that has its texts does not show a fallback - but not over the app's own file: a key of an extension ("Speichern") does not change the
+// texts of the core.
+let extLoader = null
+let extSeen = '' // what the last answer was (the page is translated again only when it changed)
+export function setExtensionTextLoader(fn) {
+  extLoader = fn
+}
+async function loadExtensionTexts() {
+  if (!extLoader || lang === 'de') return { en: {}, own: {} }
+  try {
+    const r = await extLoader(lang)
+    const out = { en: r?.en ?? {}, own: r?.own ?? {} }
+    extSeen = `${lang}:${JSON.stringify(out)}`
+    return out
+  } catch {
+    return { en: {}, own: {} }
+  }
+}
+/** Loads the texts of the extensions again (installed, removed, a new version). When they changed, `redraw` draws the page anew (it
+ *  is translated as it is drawn); without one - at the start, before a page is there - what is on the page is translated. */
+export async function refreshExtensionTexts(redraw) {
+  if (!extLoader) return
+  const before = extSeen
+  await loadLanguage()
+  if (extSeen === before) return
+  if (redraw) return redraw()
+  // (a page already translated is not translated a second time: a translation that is by chance a German key would change again)
+  tree(document.body)
+}
+
 async function loadFile(code) {
   try {
     const r = await fetch(`i18n/${code}.json`, { cache: 'no-cache' })
@@ -114,10 +146,15 @@ async function loadFile(code) {
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 /** Loads the language (and English for what it lacks). German needs nothing. */
+let loadingGen = 0
 export async function loadLanguage() {
+  // (two loads at once - the language changed while the texts of the extensions are asked again: the later one counts)
+  const gen = ++loadingGen
   document.documentElement.lang = lang
   const [own, en] = lang === 'de' ? [{}, {}] : await Promise.all([loadFile(lang), lang === DEFAULT ? {} : loadFile(DEFAULT)])
-  const all = { ...en, ...own }
+  const ext = await loadExtensionTexts()
+  if (gen !== loadingGen) return
+  const all = { ...en, ...ext.en, ...ext.own, ...own }
   exact = new Map()
   patterns = []
   for (const [src, dst] of Object.entries(all)) {
@@ -227,7 +264,7 @@ const ATTRS = ['placeholder', 'aria-label', 'title', 'alt', 'label'] // (label: 
 // everything marked translate="no"
 const REJECT = new Set(['SCRIPT', 'STYLE', 'PRE', 'CODE', 'svg'])
 const SKIP = new Set([...REJECT, 'TEXTAREA'])
-const done = new WeakMap() // node -> the text it got from here (it is not translated twice)
+let done = new WeakMap() // node -> the text it got from here (it is not translated twice)
 
 function skipped(el) {
   for (let e = el; e && e.nodeType === 1; e = e.parentNode) {

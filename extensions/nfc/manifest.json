@@ -1,7 +1,7 @@
 {
   "id": "nfc",
   "name": "NFC-Extension",
-  "version": "0.15.3",
+  "version": "0.16.0",
   "description": "Bis zu drei NFC-Leser lesen Tags und Karten, auch gleichzeitig: der PN5180 (ISO 14443 A und ISO 15693), der RC522 und der PN532 (ISO 14443 A) oder ein USB-Leser, der die Kartennummer wie eine Tastatur tippt (auch ein USB-Barcodeleser). Jeder Tag kann ein Album, ein Hörspiel, einen Sender oder einen Podcast starten: In der Bibliothek das Medium öffnen, „NFC-Tag“ antippen und den Tag auflegen. Die Einstellungen stehen unter Einstellungen › NFC-Extension.",
   "hostApi": 16,
   "resources": {},
@@ -18,7 +18,8 @@
         "rc522",
         "pn532",
         "hid",
-        "hid2"
+        "hid2",
+        "ble"
       ]
     },
     "spiDevice": {
@@ -79,7 +80,8 @@
         "rc522",
         "pn532",
         "hid",
-        "hid2"
+        "hid2",
+        "ble"
       ]
     },
     "spiDevice2": {
@@ -140,7 +142,8 @@
         "rc522",
         "pn532",
         "hid",
-        "hid2"
+        "hid2",
+        "ble"
       ]
     },
     "spiDevice3": {
@@ -378,6 +381,10 @@
           {
             "value": "hid2",
             "label": "USB Reader 2"
+          },
+          {
+            "value": "ble",
+            "label": "BLE-Leser (ESP32)"
           }
         ],
         "live": "/api/ext/nfc/usbstate"
@@ -534,6 +541,10 @@
           {
             "value": "hid2",
             "label": "USB Reader 2"
+          },
+          {
+            "value": "ble",
+            "label": "BLE-Leser (ESP32)"
           }
         ],
         "live": "/api/ext/nfc/usbstate"
@@ -690,6 +701,10 @@
           {
             "value": "hid2",
             "label": "USB Reader 2"
+          },
+          {
+            "value": "ble",
+            "label": "BLE-Leser (ESP32)"
           }
         ],
         "live": "/api/ext/nfc/usbstate"
@@ -852,7 +867,7 @@
             "label": "Stoppen"
           }
         ],
-        "help": "Mit „Pausieren“ geht das Hörspiel weiter, wo es war, wenn der Tag innerhalb einer halben Stunde wieder aufliegt. Ein USB-Leser meldet das Abnehmen nicht: für ihn gilt das nicht."
+        "help": "Mit „Pausieren“ geht das Hörspiel weiter, wo es war, wenn der Tag innerhalb einer halben Stunde wieder aufliegt. Ein USB-Leser meldet das Abnehmen nicht: für ihn gilt das nicht. Der BLE-Leser meldet es nur in der Betriebsart „Anwesenheit“ (PRESENCE_MODE 1 in seiner Firmware)."
       },
       {
         "type": "heading",

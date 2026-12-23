@@ -288,7 +288,8 @@ def settings_args(args):
 
 def show_picture(args, screens):
     """--show: the picture on the display, then the program ends - the picture stays (the panel is not switched off)."""
-    picture = screens.pictures.get(args.show)
+    # (the update with its progress: the bar shows it)
+    picture = screens.update(getattr(args, 'progress', None)) if args.show == 'update' else screens.pictures.get(args.show)
     if picture is None:
         emit(event='error', code='no_picture', message='there is no picture %s' % args.show)
         return 3
@@ -319,6 +320,7 @@ def main(argv=None):
     parser.add_argument('--images', help='the folder of the pictures the extension brings (images/)')
     parser.add_argument('--custom', help='the folder of the pictures the user chose')
     parser.add_argument('--show', metavar='NAME', help='draw one picture (boot, update, rest, shutdown, nfc, barcode, idle) and end')
+    parser.add_argument('--progress', type=int, help='with --show update: the progress of the update in percent, shown in its bar')
     parser.add_argument('--settings', help='the settings file of the extension: the display --show draws on')
     parser.add_argument('--check', nargs=2, metavar=('IN', 'OUT'), help='take a picture if it is a 1-bit picture of exactly 128 x 64 (or --picture-size)')
     parser.add_argument('--picture-size', default='128x64', choices=('128x64', '128x50'), help='the size --check wants: 128x64, or 128x50 for the picture of a tag')

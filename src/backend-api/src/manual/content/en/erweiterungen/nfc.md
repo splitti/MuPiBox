@@ -23,6 +23,7 @@ After the [installation](installieren.md) the settings are under **Settings › 
 | [Connecting the RC522](nfc-rc522.md) | wiring, SPI, settings |
 | [Connecting the PN532](nfc-pn532.md) | wiring for I2C, SPI and serial |
 | [Connecting a USB reader](nfc-usb.md) | USB Reader 1 and 2, barcode readers |
+| [Connecting the BLE reader](nfc-ble.md) | ESP32 with PN5180 and battery, by Bluetooth |
 
 ## Which reader?
 

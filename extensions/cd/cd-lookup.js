@@ -76,14 +76,18 @@ function bookTitle(album) {
 /** A text for comparing: lower case, no accents, letters and digits only, one space between the words. */
 const plain = (text) => String(text ?? '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
 
-/** Is a hit of a catalogue this book? The title has to match (one holds the other), and when both sides know an author, one of them too. */
+/**
+ * Is a hit of a catalogue this book? The title has to match (one holds the other), and when both sides know an author, one of them too.
+ * The author is not asked for a title of two or more words that is the same word for word: the artist of an audio book is often
+ * the reader, not the author. A title of one word ("Hamlet") is too common for that.
+ */
 function sameBook(hit, title, artist) {
   const a = plain(hit.title)
   const b = plain(title)
   if (a.length < 3 || b.length < 3 || !(a === b || a.includes(b) || b.includes(a))) return false
   const wanted = plain(artist)
   const authors = (hit.authors ?? []).map(plain).filter(Boolean)
-  if (!wanted || authors.length === 0 || a === b) return true
+  if (!wanted || authors.length === 0 || (a === b && a.includes(' '))) return true
   return authors.some((name) => name.includes(wanted) || wanted.includes(name))
 }
 
@@ -147,7 +151,8 @@ async function request(fetchImpl, url, options, ms) {
 async function getJson(fetchImpl, url, headers = {}) {
   const res = await request(fetchImpl, url, { headers: { 'User-Agent': USER_AGENT, Accept: 'application/json', ...headers } }, TIMEOUT_MS)
   if (res.status === 404) return null
-  if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`)
+  // (the address without its query: that may carry a key of the user's own - it must not end up in the log)
+  if (!res.ok) throw new Error(`${new URL(url).origin}${new URL(url).pathname}: HTTP ${res.status}`)
   return res.json()
 }
 
@@ -234,6 +239,14 @@ async function lookupMusicBrainz({ first, last, lbas }, fetchImpl) {
  */
 async function lookupDisc(disc, { token = '', sources = {}, googleKey = '', fetchImpl = fetch, log = () => {} } = {}) {
   if (!Array.isArray(disc?.lbas) || disc.lbas.length < 2) return null
+  // (names without a picture - CD-TEXT, a MusicBrainz release without one - may get it from the book catalogues)
+  const withCover = async (info) => {
+    if (info.coverUrl || !info.album) return info
+    const coverUrl = await lookupCover(info, { sources, googleKey, fetchImpl, log })
+    return coverUrl ? { ...info, coverUrl, coverHeaders: {} } : info
+  }
+  // (CD-TEXT with an album but no title of a track: the services may know the titles, so this one waits as the last resort)
+  let fallback = null
   for (const [name, ask] of [
     ...(sources.cdtext === false ? [] : [['CD-Text', async () => fromCdText(disc.cdtext, disc.last - disc.first + 1)]]),
     ...(sources.discogs === false ? [] : [['Discogs', () => lookupDiscogs({ barcode: disc.barcode, token, lbas: disc.lbas }, fetchImpl)]]),
@@ -243,19 +256,18 @@ async function lookupDisc(disc, { token = '', sources = {}, googleKey = '', fetc
       const info = await ask()
       if (info) {
         log(`${name}: ${info.artist} - ${info.album}`)
-        // names without a picture (CD-TEXT, a MusicBrainz release without one): the book catalogues may have it
-        if (!info.coverUrl && info.album) {
-          const coverUrl = await lookupCover(info, { sources, googleKey, fetchImpl, log })
-          if (coverUrl) return { ...info, coverUrl, coverHeaders: {} }
+        if (info.source === 'cdtext' && !info.tracks.some((track) => track.title)) {
+          fallback = info
+          continue
         }
-        return info
+        return await withCover(info)
       }
       log(`${name}: nothing found`)
     } catch (err) {
       log(`${name}: ${err.message}`)
     }
   }
-  return null
+  return fallback ? await withCover(fallback) : null
 }
 
 /** The picture of the info as a JPEG/PNG in `bytes`, or null (a cover is nice to have, never a reason to lose the names). */

@@ -5,7 +5,7 @@
 // the light/dark switch and the login. Pages are connected to the box one by one (see docs/app-mapping.md): until a
 // page is in CONNECTED, its controls only change locally and the page says so.
 
-import { getLang, getLangPref, langBadge, LANGS, loadLanguage as loadAppLanguage, localeTag, setLangPref, tr, watchDocument } from './i18n.js'
+import { getLang, getLangPref, langBadge, LANGS, loadLanguage as loadAppLanguage, localeTag, refreshExtensionTexts, setExtensionTextLoader, setLangPref, tr, watchDocument } from './i18n.js'
 import { icon } from './icons.js'
 
 const API = '/api/app'
@@ -100,6 +100,12 @@ async function boot() {
   // (extensions with a page of their own: before the first page is drawn - the address may be one of theirs, and a page of the
   // core may have moved to one; a box that does not answer this in time starts without them)
   await withinBoot(loadExtPages()).catch(() => undefined)
+  // (the texts the extensions bring along, in the language shown; asked again whenever the language changes - see i18n.js)
+  setExtensionTextLoader(async (lang) => {
+    const r = await api(`${API}/extensions/texts?lang=${encodeURIComponent(lang)}`)
+    return r.ok ? r.body : null
+  })
+  await withinBoot(refreshExtensionTexts()).catch(() => undefined)
   // (back and forward: popstate; an address typed or a link with #/…: hashchange)
   window.addEventListener('popstate', routeIfMoved)
   window.addEventListener('hashchange', routeIfMoved)
@@ -1800,6 +1806,11 @@ async function loadNotices(root) {
     notes.push(['sync', 'Spotify: Ablauf der Anmeldung unbekannt', 'Einmal neu anmelden, dann erinnert die Box rechtzeitig. Antippen zum Anmelden.', connectSpotify, () => remember('mupi-spotify-unknown-dismissed', '1')])
   } else if (sync.body?.enabled && tok?.configured && tok.scopes_ok === false) {
     notes.push(['sync', 'Spotify-Anmeldung abgelaufen', 'Bitte neu verbinden, damit der Sync weiterläuft.', 'spotify'])
+  }
+  // Spotify's terms (5.1.9): a box signed in before is asked once to confirm them; closed, the note stays away
+  if (access.body?.terms?.notice) {
+    const seen = () => api(`${API}/spotify-access/terms`, { method: 'POST', body: { noticeSeen: true } })
+    notes.push(['info', 'Spotify-Nutzungsbedingungen', 'Spotify untersagt den Einsatz in Angeboten für Kinder. Antippen, um zu bestätigen, dass die Box von Erwachsenen genutzt wird.', 'spotify', seen])
   }
   // Spotify blocks the box's requests (too many - see spotify-block.ts): until when, without reading logs
   const block = sync.body?.spotify_block
@@ -7258,6 +7269,10 @@ async function connectSpotify() {
     toast('Erst die Client ID eintragen (Assistent, Schritt 3)', 'info')
     return go('wizard')
   }
+  if (r.body?.error === 'spotify_terms') {
+    toast('Bitte zuerst die Spotify-Nutzungsbedingungen bestätigen.', 'info')
+    return go('wizard')
+  }
   toast('Die Anmeldung ließ sich nicht starten', 'info')
 }
 
@@ -7293,7 +7308,50 @@ function spotifySteps() {
   ]
 }
 
-const spKv = (rows) => `<dl class="kv">${rows.filter(Boolean).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`
+// Spotify's terms (5.1.9, as in the MuPiBox NG): a first set-up waits for the confirmation that the box is used by
+// grown-ups only; a box signed in before goes on playing and shows the same card once (see app-api/spotify-terms.ts)
+function spotifyTermsCard(a = spot.access ?? {}) {
+  const t = a.terms ?? {}
+  if (!t.required && !t.notice) return ''
+  const link = (href, text) => `<a href="${href}" target="_blank" rel="noopener noreferrer">${esc(text)}</a>`
+  return `<section class="card wide sp-terms"><h2>Spotify-Nutzungsbedingungen</h2>
+    <p class="help"><span>Spotify untersagt den Einsatz seiner Plattform in Angeboten, die sich an Kinder richten. Richte Spotify deshalb nicht auf Boxen für Kinder ein.</span> ${link('https://developer.spotify.com/policy', 'Spotify Developer Policy')} · ${link('https://www.spotify.com/legal/end-user-agreement/', 'Spotify-Nutzungsbedingungen')}</p>
+    <label class="sp-terms-check"><input type="checkbox" id="sp-terms" ${t.accepted ? 'checked' : ''}><span>Ich bestätige, dass diese MuPiBox ausschließlich von Erwachsenen genutzt wird und ich Spotify gemäß den geltenden Spotify-Bedingungen nutze.</span></label>
+    <p class="help" style="margin:0">${esc(t.required ? 'Spotify lässt sich erst einrichten, wenn du das bestätigt hast.' : 'Diese Box ist schon bei Spotify angemeldet und spielt weiter. Die Bestätigung gibt es seit Version 5.1.9.')}</p>
+    ${t.notice ? `<div class="btns"><button class="btn" data-terms="seen">Ausblenden</button></div>` : ''}</section>`
+}
+
+// The card's checkbox and its "Ausblenden": stored at once, then the page anew
+function mountSpotifyTerms(root, page) {
+  const again = async () => {
+    await loadSpotify().catch(() => undefined)
+    if (currentPage()?.id === page.id) renderPage(page, false)
+  }
+  const box = $('#sp-terms', root)
+  if (box) {
+    box.onchange = async () => {
+      box.disabled = true
+      const r = await api(`${API}/spotify-access/terms`, { method: 'POST', body: { accepted: box.checked } })
+      if (!r.ok) {
+        box.checked = !box.checked
+        box.disabled = false
+        return toast('Nicht gespeichert', 'info')
+      }
+      if (box.checked) toast('Bestätigt')
+      await again()
+    }
+  }
+  const seen = root.querySelector('[data-terms="seen"]')
+  if (seen) {
+    seen.onclick = async () => {
+      const r = await api(`${API}/spotify-access/terms`, { method: 'POST', body: { noticeSeen: true } })
+      if (!r.ok) return toast('Nicht gespeichert', 'info')
+      await again()
+    }
+  }
+}
+
+const spKv = (rows) =>`<dl class="kv">${rows.filter(Boolean).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`
 
 function spotifyTop() {
   const s = spot.status ?? {}
@@ -7308,6 +7366,9 @@ function spotifyTop() {
   const conflicts = st.conflicts ?? []
   const prefix = s.playlist_prefix || state.boxName || 'MuPiBox'
   const parts = []
+  // (Spotify's terms: before the set-up, or once on a box signed in before)
+  const terms = spotifyTermsCard(a)
+  if (terms) parts.push(terms)
 
   if (!ready) {
     // not (fully) set up, or the login is gone: what is missing, and the way there
@@ -7458,6 +7519,7 @@ function mountSpotify(root, page) {
       }),
   }
   for (const b of root.querySelectorAll('[data-sp]')) b.onclick = () => acts[b.dataset.sp]()
+  mountSpotifyTerms(root, page)
   const pl = $('#sp-pl', root)
   if (pl) {
     pl.onchange = async (e) => {
@@ -7566,7 +7628,7 @@ function mountSpotifyAccess(root, page) {
       if (!/^[A-Za-z0-9]{16,64}$/.test(clientId)) return toast('Die Client ID hat 16–64 Buchstaben und Ziffern', 'info')
       if (secret && !/^[A-Za-z0-9]{16,64}$/.test(secret)) return toast('Der Client Secret hat 16–64 Buchstaben und Ziffern', 'info')
       const r = await api(`${API}/spotify-credentials`, { method: 'POST', body: secret ? { clientId, clientSecret: secret } : { clientId } })
-      if (!r.ok) return toast(r.body?.error ?? 'Nicht gespeichert', 'info')
+      if (!r.ok) return toast(r.body?.message ?? r.body?.error ?? 'Nicht gespeichert', 'info')
       toast('Gespeichert')
       await loadSpotify().catch(() => undefined)
       if (currentPage()?.id === page.id) renderPage(page, false)
@@ -7622,11 +7684,15 @@ function wizardTop() {
   const at = wz.step
   const a = spot.access ?? {}
   const login = spotifyLogin(a)
+  // (Spotify's terms not confirmed yet: the card above the step, and no step on before it is)
+  const terms = spotifyTermsCard(a)
+  const held = a.terms?.required ? ' disabled' : ''
   const bar = `<ol class="wz-steps">${steps
     .map((x, i) => `<li class="${x.done ? 'done' : ''}${i === at ? ' current' : ''}"><button type="button" data-step="${i}"${i === at ? ' aria-current="step"' : ''}><span class="bar"></span><span class="lbl">${x.done ? icon('check', 14) : `<i>${i + 1}</i>`}${esc(x.short)}</span></button></li>`)
     .join('')}</ol>`
   if (at < 0) {
     return [
+      ...(terms ? [terms] : []),
       `<section class="card wide wz">${bar}<h2>Alles eingerichtet</h2><p class="help">${spot.status?.enabled ? 'Die Box spielt Spotify, und der Smart-Sync holt deine Playlists.' : 'Die Box spielt Spotify.'} Einen Schritt antippen, um ihn noch einmal anzusehen.</p>
         <ul class="sp-checks">${steps.map((x) => `<li class="${x.done ? 'done' : ''}">${icon(x.done ? 'check' : 'chevron', 16)}<span>${esc(x.title)}${x.optional && !x.done ? ' <small>(optional, aus)</small>' : ''}</span></li>`).join('')}</ul>
         ${login.days != null ? `<p class="help" style="margin:0">${esc(`Die Anmeldung gilt bis ${login.until}; die Box erinnert rechtzeitig.`)}</p>` : ''}
@@ -7637,7 +7703,7 @@ function wizardTop() {
   const body = {
     app: `<h2>Spotify-App anlegen</h2>
       <p class="help">Die Box braucht eine eigene, kostenlose Spotify-App. Auf developer.spotify.com mit deinem Spotify-Konto anmelden und „Create app“ wählen – die Felder dafür kommen im nächsten Schritt.</p>
-      <div class="btns"><button class="btn" data-wz="devsite">${icon('ext', 18)}developer.spotify.com öffnen</button></div>`,
+      <div class="btns"><button class="btn" data-wz="devsite"${held}>${icon('ext', 18)}developer.spotify.com öffnen</button></div>`,
     fields: `<h2>Felder ausfüllen</h2><p class="help">Diese Werte in die neue Spotify-App eintragen (nachträglich: „Settings“ › „Edit“).</p>
       ${spKv([
         ['App name', state.boxName || 'MuPiBox'],
@@ -7651,7 +7717,7 @@ function wizardTop() {
       <div class="field"><label for="wz-secret">Client Secret</label><div class="input-wrap"><input class="input has-eye mono" id="wz-secret" type="password" ${NO_PW_MANAGER} placeholder="${a.hasSecret ? 'gespeichert – leer lassen = behalten' : 'aus der Spotify-App'}"><button type="button" class="eye" data-eye aria-label="Anzeigen">${icon('eye', 18)}</button></div></div>`,
     login: `<h2>Bei Spotify anmelden</h2><p class="help">Öffnet Spotify: anmelden und zustimmen, danach kommst du hierher zurück. Die Anmeldung gilt 6 Monate – die Box erinnert 14 und 3 Tage vorher.</p>
       ${a.connected ? spKv([['Status', login.state === 'refused' ? 'Von Spotify abgelehnt – bitte neu anmelden' : 'Angemeldet'], login.until && ['Gültig bis', login.until]]) : ''}
-      <div class="btns"><button class="btn${step.done ? '' : ' primary'}" data-wz="connect">${icon('sync', 18)}${a.connected ? 'Neu anmelden' : 'Mit Spotify verbinden'}</button></div>`,
+      <div class="btns"><button class="btn${step.done ? '' : ' primary'}" data-wz="connect"${held}>${icon('sync', 18)}${a.connected ? 'Neu anmelden' : 'Mit Spotify verbinden'}</button></div>`,
     sync: `<h2>Smart-Sync <small class="wz-opt">optional</small></h2><p class="help">Playlists in deinem Spotify, deren Name mit dem Präfix beginnt, landen von selbst auf der Box – z. B. „${esc(String(state.values.get('prefix') ?? state.boxName ?? 'MuPiBox'))} Hörspiele“. Ohne Smart-Sync fügst du Spotify-Inhalte von Hand hinzu.</p>
       <div class="field"><label for="wz-prefix">Playlist-Präfix</label><input class="input" id="wz-prefix" value="${esc(String(state.values.get('prefix') ?? state.boxName ?? ''))}" maxlength="30" autocomplete="off"></div>`,
   }[step.id]
@@ -7660,9 +7726,10 @@ function wizardTop() {
   const nextBtn = last
     ? `<button class="btn" data-wz="skip">Ohne Smart-Sync</button><button class="btn primary" data-wz="finish">${spot.status?.enabled ? 'Speichern' : 'Smart-Sync einschalten'}</button>`
     : step.id === 'keys'
-      ? `<button class="btn primary" data-wz="savekeys">Speichern und weiter</button>`
-      : `<button class="btn primary" data-wz="next"${step.id === 'login' && !step.done ? ' disabled' : ''}>Weiter</button>`
+      ? `<button class="btn primary" data-wz="savekeys"${held}>Speichern und weiter</button>`
+      : `<button class="btn primary" data-wz="next"${(step.id === 'login' && !step.done) || held ? ' disabled' : ''}>Weiter</button>`
   return [
+    ...(terms ? [terms] : []),
     `<section class="card wide wz">${bar}<div class="wz-count">${esc(`Schritt ${at + 1} von ${steps.length}`)}</div>${body}
       <div class="wz-foot"><button class="btn" data-wz="back"${at === 0 ? ' disabled' : ''}>${icon('back', 18)}Zurück</button><span class="wz-next">${nextBtn}</span></div></section>`,
   ]
@@ -7691,7 +7758,7 @@ function mountWizard(root, page) {
       const unchanged = clientId === spot.access?.clientId && !clientSecret
       if (!unchanged) {
         const r = await api(`${API}/spotify-credentials`, { method: 'POST', body: clientSecret ? { clientId, clientSecret } : { clientId } })
-        if (!r.ok) return toast(r.body?.error ?? 'Nicht gespeichert', 'info')
+        if (!r.ok) return toast(r.body?.message ?? r.body?.error ?? 'Nicht gespeichert', 'info')
         toast(clientSecret ? 'Client ID und Secret gespeichert' : 'Client ID gespeichert')
         await loadSpotify().catch(() => undefined)
       }
@@ -7714,6 +7781,7 @@ function mountWizard(root, page) {
   }
   for (const b of root.querySelectorAll('[data-wz]')) b.onclick = () => acts[b.dataset.wz]()
   for (const b of root.querySelectorAll('[data-step]')) b.onclick = () => show(Number(b.dataset.step))
+  mountSpotifyTerms(root, page)
 }
 
 /* Cover: own pictures (e.g. for radio streams) and the online covers of NAS and local albums */
@@ -10437,8 +10505,8 @@ async function loadBluetooth() {
 
 // (a found device that told no name: its address only - those go under "Weitere Geräte")
 const btNameless = (d) => !d.name || d.name === d.mac || /^([0-9A-F]{2}[:-]){5}[0-9A-F]{2}$/i.test(d.name)
-// how long a search takes about (the backend scans ~20 s, see /bluetooth/scan)
-const BT_SCAN_S = 25
+// how long a search takes about (the backend scans ~10 s, see /bluetooth/scan)
+const BT_SCAN_S = 15
 
 function btTop() {
   const b = hw.bt ?? {}
@@ -17786,6 +17854,11 @@ async function loadExtensions() {
   const r = await api(`${API}/extensions`)
   if (!r.ok) throw new Error(`extensions ${r.status}`)
   Object.assign(exts, { installed: [], catalog: [], catalogError: null }, r.body)
+  // (an extension installed, removed or updated: its texts come or go with it)
+  void refreshExtensionTexts(() => {
+    const page = currentPage()
+    if (page) renderPage(page, false)
+  }).catch(() => undefined)
   // (an extension switched on or off, installed or removed: its page comes or goes with it)
   setExtPages(exts.installed.filter((e) => e.enabled && e.ui?.place === 'system').map((e) => ({ id: e.id, title: e.ui.title, icon: e.icon, adopt: e.ui.adopt ?? [], pages: e.ui.items.filter((i) => i.type === 'heading' && i.page).map((i) => ({ title: i.label, help: i.help ?? '' })) })))
   // (the side bar lists the settings pages of the extensions under "Erweiterungen": it follows when one comes or goes)
@@ -18080,6 +18153,68 @@ function extGroups(fields) {
   return groups
 }
 
+// The extensions that have a page in the manual of the box: the id of the extension -> the page below "erweiterungen/". The icon of
+// the manual shows on its settings page only while that page is there (the box asks for it once; the English page - every manual has all
+// languages - and the manual's front door finds the language of the app by itself).
+const EXT_MANUAL = {
+  buttons: 'buttons',
+  cd: 'cd-laufwerk',
+  phone: 'handy-stream',
+  mediacontrol: 'media-control',
+  clock: 'uhrzeit',
+  weather: 'wetter',
+  football: 'fussball',
+  nfc: 'nfc',
+  oled: 'oled',
+  remote: 'fernbedienung',
+}
+const extManualAsked = new Map()
+function extManualUrl(id) {
+  const page = Object.hasOwn(EXT_MANUAL, id) ? EXT_MANUAL[id] : null
+  if (!page) return Promise.resolve(null)
+  if (!extManualAsked.has(id)) {
+    extManualAsked.set(
+      id,
+      fetch(`/manual/en/erweiterungen/${page}.html`, { method: 'HEAD' }).then(
+        (r) => (r.ok ? `/manual/?p=erweiterungen/${page}.html` : null),
+        () => {
+          // (no answer is no "there is no page": asked again the next time)
+          extManualAsked.delete(id)
+          return null
+        },
+      ),
+    )
+  }
+  return extManualAsked.get(id)
+}
+/**
+ * The icon of the manual on the settings page of an extension, when the manual has a page for it: in the head of the card, left of
+ * the pin (or where the pin is, when the card has none). Not on the cards of the list of extensions.
+ */
+async function extManualInject(id, card) {
+  const url = await extManualUrl(id)
+  if (!url || !card?.isConnected || card.querySelector('.manual-btn')) return
+  const b = document.createElement('button')
+  b.type = 'button'
+  b.className = 'icon-btn soft manual-btn'
+  b.setAttribute('aria-label', 'Handbuch')
+  b.title = 'Handbuch'
+  b.innerHTML = icon('book', 16)
+  b.onclick = () => window.open(url, '_blank', 'noopener')
+  let head = card.querySelector(':scope > .card-head')
+  if (!head) {
+    const h2 = card.querySelector(':scope > h2')
+    if (!h2) return
+    head = document.createElement('div')
+    head.className = 'card-head'
+    h2.replaceWith(head)
+    head.appendChild(h2)
+  }
+  const pin = head.querySelector('.pin-btn')
+  if (pin) pin.before(b)
+  else head.appendChild(b)
+}
+
 // A help text of an extension's field: plain text, in which `[name](https://address)` is a link that opens in a new tab (only https;
 // the name is not translated). The text round it is translated as usual: the observer takes each piece of text by itself.
 // (hostApi 22) `[name](/manual/?p=erweiterungen/seite.html)` is a link to a page of the manual of the box, in the language of the app;
@@ -18257,6 +18392,11 @@ function extFormHtml(e, fields, cards = false) {
 // page), saved() is called after the "Speichern" button stored its fields
 function extFormMount(sheet, e, fields, saved, redraw) {
   const type = (it) => e.settingTypes?.[it.key]
+  // (the card of a page may be set up again on the same element after a redraw: what the earlier set-up listened for on it ends here)
+  sheet._extMount?.abort()
+  const mounted = new AbortController()
+  sheet._extMount = mounted
+  const onSheet = (name, listener) => sheet.addEventListener(name, listener, { signal: mounted.signal })
   // (a group that is optional is there when its switch says so - or while one of its pins is chosen: settings from before the
   // switch existed)
   const groups = extGroups(fields)
@@ -18895,7 +19035,7 @@ function extFormMount(sheet, e, fields, saved, redraw) {
     }
     draw()
     timer = setInterval(draw, 2500)
-    sheet.addEventListener('xlist-refresh', () => {
+    onSheet('xlist-refresh', () => {
       shown = null
       draw()
     })
@@ -19021,7 +19161,7 @@ function extFormMount(sheet, e, fields, saved, redraw) {
     // (an inline form lies in the card and loads itself)
     const inline = sheet.querySelector(`[data-xforminline="${index}"]`)
     if (inline) {
-      sheet.addEventListener('xsetting-saved', async () => {
+      onSheet('xsetting-saved', async () => {
         const r = await api(item.form, { timeoutMs: 30000 })
         const note = inline.querySelector('.xf-message')
         if (note && r.ok && typeof r.body?.message === 'string') note.textContent = tr(r.body.message)
@@ -19066,7 +19206,7 @@ function extFormMount(sheet, e, fields, saved, redraw) {
     }
     draw()
     // (after a file was taken in by a button of the page)
-    sheet.addEventListener('xlist-refresh', draw)
+    onSheet('xlist-refresh', draw)
   })
   // (a roster: the extension's list route says who is there and who is the current one; a change goes through the add, remove
   // and select routes. Choosing takes the box a while - it restarts - so the app waits for it and then loads itself again.)
@@ -19296,16 +19436,20 @@ function extFormMount(sheet, e, fields, saved, redraw) {
     const go = async () => {
       const secret = input.dataset.secret === 'true'
       const text = input.value.trim()
-      if (secret && !text) return toast('Bitte etwas eintragen', 'info')
+      const numeric = input.type === 'number'
+      // (an empty number is no 0; an empty secret clears the one that is stored - and asks for something only when none is)
+      if ((numeric || (secret && !e.settings?.[`${key}Set`])) && !text) return toast('Bitte etwas eintragen', 'info')
+      // (the field of a stored secret looks empty: a tap on its button without a new one deletes it only when asked)
+      if (secret && !text && !(await ask('Gespeicherten Wert löschen?', 'Das Feld ist leer. Der gespeicherte Wert wird gelöscht und die Erweiterung nutzt ihn nicht mehr.', 'Löschen'))) return
       button.disabled = true
-      const ok = await save({ [key]: input.type === 'number' ? Number(text) : text }, false)
+      const ok = await save({ [key]: numeric ? Number(text) : text }, false)
       button.disabled = false
       if (!ok) return
       if (secret) {
         input.value = ''
-        input.placeholder = 'gespeichert'
-        e.settings[`${key}Set`] = true
-      } else e.settings[key] = input.type === 'number' ? Number(text) : text
+        input.placeholder = text ? 'gespeichert' : ''
+        e.settings[`${key}Set`] = text !== ''
+      } else e.settings[key] = numeric ? Number(text) : text
       dep()
     }
     button.onclick = go
@@ -19479,6 +19623,9 @@ const extCoreKind = (it) => (it.type === 'heading' && it.card && EXT_CORE_CARDS.
 // (the keys of the cards on the page, and the setting of the extension each stands for)
 const EXT_CORE_KEYS = { oledBright: 'contrast', oledOff: 'sleepAfter', oledNight: 'nightDim', oledLevel: 'nightContrast' }
 const EXT_CORE_SHARED = ['ndSun', 'ndFade', 'ndQuiet', 'ndFrom', 'ndTo']
+// (hostApi 24: `core: "bluetooth"` - the cards of Einstellungen > Ton > Bluetooth, drawn and run by the page of the box itself, see btTop and
+// mountBluetooth; the heading has no fields and no settings)
+const extBluetoothCard = (it) => it.type === 'heading' && it.card === true && it.core === 'bluetooth'
 // the fields of such a group are not drawn by the form: the card is
 function extWithoutCore(items) {
   let skip = false
@@ -19551,9 +19698,12 @@ function extPageController(entry, sub = 0) {
   const coreHeadings = () => (own.e?.enabled ? rawSlice().filter(extCoreKind) : [])
   const slice = () => (coreHeadings().length ? extWithoutCore(rawSlice()) : rawSlice())
   const coreCards = () => coreHeadings().map((h) => extCoreSection(own.e, h, own.dimmed))
+  const hasBluetoothCard = () => !!own.e?.enabled && rawSlice().some(extBluetoothCard)
   // (their place in the form: the card the form drew for the heading - it has no fields - is replaced by it)
   const withCore = (form, items) =>
     items.reduce((html, it, i) => {
+      // (the cards of the Bluetooth page take the place of the empty card the form drew for the heading)
+      if (extBluetoothCard(it)) return html.replace(new RegExp(`<section class="card[^"]*ext-sec" data-xcard="${i}">[\\s\\S]*?</section>`), () => btTop().join(''))
       if (!extCoreKind(it)) return html
       const sec = extCoreSection(own.e, it, own.dimmed)
       return html.replace(new RegExp(`<section class="card[^"]*ext-sec" data-xcard="${i}">[\\s\\S]*?</section>`), () => renderSection(sec))
@@ -19592,6 +19742,8 @@ function extPageController(entry, sub = 0) {
       own.dimmed = false
       own.shared = true
       if (coreHeadings().length) ({ dimmed: own.dimmed, shared: own.shared } = await extCoreLoad(own.e))
+      // (the Bluetooth cards: the devices and the state of the chip, as the page of the box has them)
+      if (hasBluetoothCard()) await loadBluetooth().catch(() => undefined)
       // (hostApi 13: settings per user - the users for the choice above the form; whose values /info holds is not named, so
       // the form loads them for the user it shows, see extFormMount)
       if (own.e.perUser?.length) await loadUsers().catch(() => undefined)
@@ -19660,10 +19812,14 @@ function extPageController(entry, sub = 0) {
     mount(root, page) {
       // (the cards of a split page are among the cards of the pages of the core: the whole page is the form)
       const card = split() ? root : $('#ext-page-card', root)
+      // (the icon of the manual in the head of the first card, beside the pin that comes next)
+      if (!sub && own.e?.id) void extManualInject(own.e.id, root.querySelector('.card.ext-page'))
       if (card && own.e?.enabled && own.e.ui && (sub || !entry.pages.length)) extFormMount(card, own.e, slice(), () => renderPage(page, true), () => renderPage(page, false))
       // (the sub page of the tags has the player pinned at its bottom - not the page above, which lists the sub pages)
       if (card && sub && own.e?.id === 'nfc' && own.e.enabled && slice().some((it) => it.type === 'list' && it.list === `${NFC_ROUTE}/tags`)) mountMiniPlayer(root)
       for (const a of adopted()) a.ctrl.mount?.(root, a.page)
+      // (the Bluetooth cards: the switches, the paired devices, the search - the same code as the page of the box)
+      if (hasBluetoothCard() && $('#bt-on', root)) mountBluetooth(root, page)
       // (the place of the box for the sunset, as on the display's page)
       if (coreHeadings().length) {
         drawNdPlace()

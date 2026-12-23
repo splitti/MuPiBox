@@ -1,0 +1,20 @@
+{
+  "Bluetooth-Fernbedienung": "Bluetooth remote control",
+  "Eine Bluetooth-Fernbedienung steuert die Box: Play/Pause, nächster und vorheriger Titel, lauter und leiser (in festen Prozent-Schritten). Gekoppelt wird sie direkt auf der Seite der Erweiterung, mit denselben Bluetooth-Karten wie unter Einstellungen > Audio > Bluetooth.": "A Bluetooth remote control operates the box: play/pause, next and previous track, louder and quieter (in fixed percent steps). It is paired right on the page of the extension, with the same Bluetooth cards as under Settings > Audio > Bluetooth.",
+  "Hier koppelst du die Fernbedienung und legst fest, welche Taste was tut. Eine Änderung gilt sofort.": "Here you pair the remote control and set what each button does. A change takes effect at once.",
+  "Fernbedienung": "Remote control",
+  "Zeigt, ob eine gekoppelte Fernbedienung verbunden ist und welche Taste zuletzt gedrückt wurde. Koppeln geht in den Bluetooth-Karten darunter: Fernbedienung in den Koppelmodus bringen, suchen und auf „Koppeln“ tippen.": "Shows whether a paired remote control is connected and which button was pressed last. Pairing is done in the Bluetooth cards below: put the remote control into pairing mode, search, and tap “Pair”.",
+  "Tasten": "Buttons",
+  "Taste {}": "Button {}",
+  "Taste Play/Pause": "Button Play/Pause",
+  "Taste Nächster Titel": "Button Next track",
+  "Taste Vorheriger Titel": "Button Previous track",
+  "Taste Lauter": "Button Louder",
+  "Taste Leiser": "Button Quieter",
+  "Lautstärke pro Tastendruck": "Volume per button press",
+  "Name der Fernbedienung (leer = automatisch)": "Name of the remote control (empty = automatic)",
+  "Normalerweise erkennt die Erweiterung eine Bluetooth-Fernbedienung selbst: ein Bluetooth-Gerät mit Medientasten, aber ohne Buchstabentasten. Eine Bluetooth-Tastatur wird so nicht übernommen. Hat deine Fernbedienung Buchstabentasten oder wird nicht erkannt, trage hier einen Teil ihres Namens ein (zum Beispiel C10).": "Normally the extension recognises a Bluetooth remote control by itself: a Bluetooth device with media keys but without letter keys. A Bluetooth keyboard is not taken this way. If your remote control has letter keys or is not recognised, enter part of its name here (for example C10).",
+  "Zuletzt gedrückt": "Last pressed",
+  "Nicht bereit: {}": "Not ready: {}",
+  "Keine verbunden – auf der Bluetooth-Seite der Box koppeln": "None connected – pair on the Bluetooth page of the box"
+}

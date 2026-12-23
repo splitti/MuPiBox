@@ -1,0 +1,20 @@
+{
+  "Bluetooth-Fernbedienung": "Bluetooth-fjärrkontroll",
+  "Eine Bluetooth-Fernbedienung steuert die Box: Play/Pause, nächster und vorheriger Titel, lauter und leiser (in festen Prozent-Schritten). Gekoppelt wird sie direkt auf der Seite der Erweiterung, mit denselben Bluetooth-Karten wie unter Einstellungen > Audio > Bluetooth.": "En Bluetooth-fjärrkontroll styr boxen: spela/paus, nästa och föregående spår, högre och lägre (i fasta procentsteg). Den kopplas direkt på tilläggets sida, med samma Bluetooth-kort som under Inställningar > Ljud > Bluetooth.",
+  "Hier koppelst du die Fernbedienung und legst fest, welche Taste was tut. Eine Änderung gilt sofort.": "Här parkopplar du fjärrkontrollen och bestämmer vad varje knapp gör. En ändring gäller direkt.",
+  "Fernbedienung": "Fjärrkontroll",
+  "Zeigt, ob eine gekoppelte Fernbedienung verbunden ist und welche Taste zuletzt gedrückt wurde. Koppeln geht in den Bluetooth-Karten darunter: Fernbedienung in den Koppelmodus bringen, suchen und auf „Koppeln“ tippen.": "Visar om en parkopplad fjärrkontroll är ansluten och vilken knapp som trycktes senast. Parkoppling sker i Bluetooth-korten nedanför: sätt fjärrkontrollen i parkopplingsläge, sök och tryck på ”Parkoppla”.",
+  "Tasten": "Knappar",
+  "Taste {}": "Knapp {}",
+  "Taste Play/Pause": "Knapp Spela/paus",
+  "Taste Nächster Titel": "Knapp Nästa spår",
+  "Taste Vorheriger Titel": "Knapp Föregående spår",
+  "Taste Lauter": "Knapp Högre",
+  "Taste Leiser": "Knapp Lägre",
+  "Lautstärke pro Tastendruck": "Volym per knapptryckning",
+  "Name der Fernbedienung (leer = automatisch)": "Fjärrkontrollens namn (tomt = automatiskt)",
+  "Normalerweise erkennt die Erweiterung eine Bluetooth-Fernbedienung selbst: ein Bluetooth-Gerät mit Medientasten, aber ohne Buchstabentasten. Eine Bluetooth-Tastatur wird so nicht übernommen. Hat deine Fernbedienung Buchstabentasten oder wird nicht erkannt, trage hier einen Teil ihres Namens ein (zum Beispiel C10).": "Normalt känner tillägget själv igen en Bluetooth-fjärrkontroll: en Bluetooth-enhet med mediaknappar men utan bokstavstangenter. Ett Bluetooth-tangentbord tas inte med på det sättet. Har din fjärrkontroll bokstavstangenter eller känns den inte igen, skriv in en del av dess namn här (till exempel C10).",
+  "Zuletzt gedrückt": "Senast tryckt",
+  "Nicht bereit: {}": "Inte redo: {}",
+  "Keine verbunden – auf der Bluetooth-Seite der Box koppeln": "Ingen ansluten – parkoppla på boxens Bluetooth-sida"
+}

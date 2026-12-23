@@ -3139,7 +3139,6 @@
  "wird angezeigt": "gösteriliyor",
  "Erweiterungen": "Eklentiler",
  "Zusatzfunktionen installieren, zum Beispiel das USB-CD-Laufwerk": "Ek özellikleri kur, örneğin USB CD sürücüsü",
- "System › Erweiterungen": "Sistem › Eklentiler",
  "Alle Erweiterungen": "Tüm eklentiler",
  "Erweiterungen suchen": "Eklenti ara",
  "Datei hochladen": "Dosya yükle",
@@ -3909,7 +3908,7 @@
  "Gelb: angefangen, grün: zu Ende gehört – in der Folgenliste des Displays und in der Bibliothek. Ändern in der Bibliothek beim Album.": "Sarı: başlandı, yeşil: sonuna kadar dinlendi – ekrandaki bölüm listesinde ve kitaplıkta. Kitaplıkta albümden değiştirilir.",
  "Haken an": "İşaretler açık",
  "Haken aus": "İşaretler kapalı",
- "Eingespielt – die Box startet gleich neu. Danach diese Erweiterungen neu installieren (Einstellungen › System › Erweiterungen), ihre Einstellungen sind schon da: {}": "Geri yüklendi – kutu birazdan yeniden başlayacak. Ardından bu eklentileri yeniden kurun (Ayarlar › Sistem › Eklentiler), ayarları zaten yerinde: {}",
+ "Eingespielt – die Box startet gleich neu. Danach diese Erweiterungen neu installieren (Einstellungen › Erweiterungen), ihre Einstellungen sind schon da: {}": "Geri yüklendi – kutu birazdan yeniden başlayacak. Ardından bu eklentileri yeniden kurun (Ayarlar › Eklentiler), ayarları zaten yerinde: {}",
  "Auswahl": "Seçim",
  "Alben und Personen": "Albümler ve kişiler",
  "Favoriten": "Favoriler",
@@ -4881,5 +4880,15 @@
  "Nur ausgewählte Erweiterungen mit eigener Seite am Display werden gezählt, zum Beispiel Fußball oder Wetter. Uhr, NFC oder Musiksteuerung bitte nicht auswählen.": "Yalnızca ekranda kendi sayfası olan seçilen eklentiler sayılır, örneğin futbol veya hava durumu. Saati, NFC'yi veya müzik kontrolünü seçmeyin.",
  "Status nicht verfügbar": "Durum kullanılamıyor",
  "Tageslimit in Minuten": "Dakika cinsinden günlük sınır",
- "Verbleibend": "Kalan"
+ "Verbleibend": "Kalan",
+ "Gespeicherten Wert löschen?": "Kayıtlı değer silinsin mi?",
+ "Das Feld ist leer. Der gespeicherte Wert wird gelöscht und die Erweiterung nutzt ihn nicht mehr.": "Alan boş. Kayıtlı değer silinecek ve eklenti artık onu kullanmayacak.",
+ "Spotify-Nutzungsbedingungen": "Spotify kullanım koşulları",
+ "Spotify untersagt den Einsatz seiner Plattform in Angeboten, die sich an Kinder richten. Richte Spotify deshalb nicht auf Boxen für Kinder ein.": "Spotify, platformunun çocuklara yönelik hizmetlerde kullanılmasını yasaklar. Bu yüzden Spotify’ı çocuklara yönelik kutularda kurmayın.",
+ "Ich bestätige, dass diese MuPiBox ausschließlich von Erwachsenen genutzt wird und ich Spotify gemäß den geltenden Spotify-Bedingungen nutze.": "Bu MuPiBox’ın yalnızca yetişkinler tarafından kullanıldığını ve Spotify’ı geçerli Spotify koşullarına uygun kullandığımı onaylıyorum.",
+ "Spotify lässt sich erst einrichten, wenn du das bestätigt hast.": "Spotify ancak bunu onayladıktan sonra kurulabilir.",
+ "Diese Box ist schon bei Spotify angemeldet und spielt weiter. Die Bestätigung gibt es seit Version 5.1.9.": "Bu kutu Spotify’a zaten giriş yapmış ve çalmaya devam ediyor. Onay 5.1.9 sürümünden beri var.",
+ "Bestätigt": "Onaylandı",
+ "Bitte zuerst die Spotify-Nutzungsbedingungen bestätigen.": "Lütfen önce Spotify kullanım koşullarını onaylayın.",
+ "Spotify untersagt den Einsatz in Angeboten für Kinder. Antippen, um zu bestätigen, dass die Box von Erwachsenen genutzt wird.": "Spotify, çocuklara yönelik hizmetlerde kullanımı yasaklar. Kutunun yetişkinler tarafından kullanıldığını onaylamak için dokunun."
 }

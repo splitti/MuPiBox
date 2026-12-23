@@ -1,0 +1,20 @@
+{
+  "Bluetooth-Fernbedienung": "Bluetooth dálkový ovladač",
+  "Eine Bluetooth-Fernbedienung steuert die Box: Play/Pause, nächster und vorheriger Titel, lauter und leiser (in festen Prozent-Schritten). Gekoppelt wird sie direkt auf der Seite der Erweiterung, mit denselben Bluetooth-Karten wie unter Einstellungen > Audio > Bluetooth.": "Bluetooth dálkový ovladač ovládá box: přehrát/pauza, další a předchozí skladba, hlasitěji a tišeji (po pevných procentních krocích). Páruje se přímo na stránce rozšíření, stejnými kartami Bluetooth jako v Nastavení > Zvuk > Bluetooth.",
+  "Hier koppelst du die Fernbedienung und legst fest, welche Taste was tut. Eine Änderung gilt sofort.": "Zde ovladač spárujete a určíte, co dělá které tlačítko. Změna platí okamžitě.",
+  "Fernbedienung": "Dálkový ovladač",
+  "Zeigt, ob eine gekoppelte Fernbedienung verbunden ist und welche Taste zuletzt gedrückt wurde. Koppeln geht in den Bluetooth-Karten darunter: Fernbedienung in den Koppelmodus bringen, suchen und auf „Koppeln“ tippen.": "Ukazuje, zda je spárovaný dálkový ovladač připojen a které tlačítko bylo stisknuto naposledy. Párování se provádí v kartách Bluetooth níže: přepněte ovladač do režimu párování, vyhledejte a klepněte na „Spárovat“.",
+  "Tasten": "Tlačítka",
+  "Taste {}": "Tlačítko {}",
+  "Taste Play/Pause": "Tlačítko Přehrát/pauza",
+  "Taste Nächster Titel": "Tlačítko Další skladba",
+  "Taste Vorheriger Titel": "Tlačítko Předchozí skladba",
+  "Taste Lauter": "Tlačítko Zesílit",
+  "Taste Leiser": "Tlačítko Ztišit",
+  "Lautstärke pro Tastendruck": "Hlasitost na jeden stisk",
+  "Name der Fernbedienung (leer = automatisch)": "Název dálkového ovladače (prázdné = automaticky)",
+  "Normalerweise erkennt die Erweiterung eine Bluetooth-Fernbedienung selbst: ein Bluetooth-Gerät mit Medientasten, aber ohne Buchstabentasten. Eine Bluetooth-Tastatur wird so nicht übernommen. Hat deine Fernbedienung Buchstabentasten oder wird nicht erkannt, trage hier einen Teil ihres Namens ein (zum Beispiel C10).": "Rozšíření obvykle samo pozná Bluetooth dálkový ovladač: zařízení Bluetooth s multimediálními klávesami, ale bez písmenných kláves. Bluetooth klávesnice se takto nepřevezme. Má-li váš ovladač písmenné klávesy nebo se nepozná, zadejte sem část jeho názvu (například C10).",
+  "Zuletzt gedrückt": "Naposledy stisknuto",
+  "Nicht bereit: {}": "Není připraven: {}",
+  "Keine verbunden – auf der Bluetooth-Seite der Box koppeln": "Žádný není připojen – spárujte na stránce Bluetooth boxu"
+}

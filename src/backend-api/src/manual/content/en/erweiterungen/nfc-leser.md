@@ -7,7 +7,7 @@ You set up the readers on the sub page **NFC reader** (**Settings › NFC extens
 The page starts with a card that explains the page. Below it come the card **Ports** (see below) and the card **Reader 1**. **Reader 1** has:
 
 - the **Status** card: whether the reader runs (see below),
-- the **Type**: **No reader** (default), **PN5180**, **RC522**, **PN532**, **USB Reader 1** or **USB Reader 2**,
+- the **Type**: **No reader** (default), **PN5180**, **RC522**, **PN532**, **USB Reader 1**, **USB Reader 2** or **BLE-Leser (ESP32)**,
 - below it only the settings that belong to this type.
 
 ![The NFC reader page with Reader 1](nfc-reader-page.png)
@@ -67,6 +67,7 @@ A tag counts the same on every reader: which medium it starts depends only on it
 | **RC522** | [Connecting the RC522](nfc-rc522.md) |
 | **PN532** | [Connecting the PN532](nfc-pn532.md) |
 | **USB Reader 1**, **USB Reader 2** | [Connecting a USB reader](nfc-usb.md) |
+| **BLE-Leser (ESP32)** | [Connecting the BLE reader](nfc-ble.md) |
 
 ## Status
 

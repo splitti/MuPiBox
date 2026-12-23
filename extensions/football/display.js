@@ -23,7 +23,7 @@ const TEXTS = {
     today: 'heute',
     tomorrow: 'morgen',
     loading: 'Lade …',
-    noClub: 'Noch kein Verein. In der App unter Einstellungen › System › Erweiterungen › Fußball bei „Meine Vereine“ suchen.',
+    noClub: 'Noch kein Verein. In der App unter Einstellungen › Erweiterungen › Fußball bei „Meine Vereine“ suchen.',
     matchdayNo: (n) => `${n}. Spieltag`,
     noClubMatches: 'Für deinen Verein sind gerade keine Spiele eingetragen.',
     penalties: (a, b) => `i.E. ${a}:${b}`,
@@ -54,7 +54,7 @@ const TEXTS = {
     today: 'today',
     tomorrow: 'tomorrow',
     loading: 'Loading …',
-    noClub: 'No club yet. Search under “My clubs” in the app: Settings › System › Extensions › Football.',
+    noClub: 'No club yet. Search under “My clubs” in the app: Settings › Extensions › Football.',
     matchdayNo: (n) => `Matchday ${n}`,
     // (the rounds of a cup, as OpenLigaDB names them)
     rounds: { '1. Runde': 'Round 1', '2. Runde': 'Round 2', '3. Runde': 'Round 3', Achtelfinale: 'Round of 16', Viertelfinale: 'Quarter-finals', Halbfinale: 'Semi-finals', Finale: 'Final' },

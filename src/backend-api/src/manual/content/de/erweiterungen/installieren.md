@@ -23,7 +23,7 @@ Gibt es eine Überschneidung, wird **nichts installiert**, und die App nennt, we
 
 Über die Karte einer Erweiterung öffnest du ihre Details mit den Einstellungen. Schalter und Auswahlen werden sofort gespeichert, Textfelder mit **Speichern**.
 
-Manche Erweiterungen haben eine **eigene Seite**: Sie steht dann unter **Einstellungen › System** direkt nach **Erweiterungen**, und die Karte führt mit **Zu den Einstellungen** dorthin. So ist es bei [Buttons & GPIO Input](buttons.md).
+Manche Erweiterungen haben eine **eigene Seite**: Sie steht dann in der Seitenleiste unter **Erweiterungen** (am Handy ohne Seitenleiste in der Einstellungen-Liste direkt nach **Erweiterungen**), und die Karte führt mit **Zu den Einstellungen** dorthin. So ist es bei [Buttons & GPIO Input](buttons.md).
 
 ## Ein- und ausschalten, entfernen, aktualisieren
 

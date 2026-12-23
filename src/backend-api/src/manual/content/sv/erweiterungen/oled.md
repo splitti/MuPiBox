@@ -101,7 +101,7 @@ Varje NFC-tagg kan få en egen bild som står på displayen så länge **den hä
 
 Bilden väljer du i **Inställningar › NFC-tillägg › Tilldelade taggar** med knappen **OLED-bild** på taggens ruta (knappen står bara där om OLED-tillägget är installerat), se [Tilldelade taggar](nfc-zugeordnete-tags.md). Boxen tar **bara bilder som är exakt 128 × 50 punkter stora och bara består av rent svart och vitt (1 bit)**; vitt lyser. Allt annat avvisas som vid de andra bilderna. Har taggen redan en bild visar samma fönster den först och frågar om du vill ändra den eller **ta bort** den; tas taggen bort försvinner dess bild med. Bilden kommer bara om taggen har startat mediet: Väljer barnet därefter något annat på displayen är den normala bilden tillbaka. Taggarnas bilder ingår inte i exporten av taggslistan.
 
-Uppdaterings- och nedstängningsbilden ritar boxen själv på displayen, även när servern redan står stilla. Startbilden visas så snart visningen har startat; en bild före det, medan Linux fortfarande startar, är inte möjlig.
+Uppdaterings- och nedstängningsbilden ritar boxen själv på displayen, även när servern redan står stilla. I uppdateringsbilden fylls fältet på med uppdateringens framsteg, som på den stora displayen (med en egen bild som en linje längs nederkanten). Startbilden visas så snart visningen har startat; en bild före det, medan Linux fortfarande startar, är inte möjlig.
 
 ## Om displayen förblir mörk
 

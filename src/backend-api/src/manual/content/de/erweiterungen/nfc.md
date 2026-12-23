@@ -23,6 +23,7 @@ Nach der [Installation](installieren.md) stehen die Einstellungen unter **Einste
 | [RC522 anschließen](nfc-rc522.md) | Verdrahtung, SPI, Einstellungen |
 | [PN532 anschließen](nfc-pn532.md) | Verdrahtung für I2C, SPI und seriell |
 | [USB-Leser anschließen](nfc-usb.md) | USB Reader 1 und 2, Barcodeleser |
+| [BLE-Leser anschließen](nfc-ble.md) | ESP32 mit PN5180 und Akku, per Bluetooth |
 
 ## Welcher Leser?
 

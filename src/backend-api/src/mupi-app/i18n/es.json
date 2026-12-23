@@ -3139,7 +3139,6 @@
  "wird angezeigt": "se muestra",
  "Erweiterungen": "Extensiones",
  "Zusatzfunktionen installieren, zum Beispiel das USB-CD-Laufwerk": "Instala funciones adicionales, por ejemplo la unidad de CD USB",
- "System › Erweiterungen": "Sistema › Extensiones",
  "Alle Erweiterungen": "Todas las extensiones",
  "Erweiterungen suchen": "Buscar extensiones",
  "Datei hochladen": "Subir archivo",
@@ -3909,7 +3908,7 @@
  "Gelb: angefangen, grün: zu Ende gehört – in der Folgenliste des Displays und in der Bibliothek. Ändern in der Bibliothek beim Album.": "Amarillo: empezado, verde: escuchado hasta el final – en la lista de episodios de la pantalla y en la biblioteca. Se cambia en la biblioteca, en el álbum.",
  "Haken an": "Marcas activadas",
  "Haken aus": "Marcas desactivadas",
- "Eingespielt – die Box startet gleich neu. Danach diese Erweiterungen neu installieren (Einstellungen › System › Erweiterungen), ihre Einstellungen sind schon da: {}": "Restaurado – la caja se reinicia enseguida. Después vuelve a instalar estas extensiones (Ajustes › Sistema › Extensiones), sus ajustes ya están ahí: {}",
+ "Eingespielt – die Box startet gleich neu. Danach diese Erweiterungen neu installieren (Einstellungen › Erweiterungen), ihre Einstellungen sind schon da: {}": "Restaurado – la caja se reinicia enseguida. Después vuelve a instalar estas extensiones (Ajustes › Extensiones), sus ajustes ya están ahí: {}",
  "Auswahl": "Selección",
  "Alben und Personen": "Álbumes y personas",
  "Favoriten": "Favoritos",
@@ -4881,5 +4880,15 @@
  "Nur ausgewählte Erweiterungen mit eigener Seite am Display werden gezählt, zum Beispiel Fußball oder Wetter. Uhr, NFC oder Musiksteuerung bitte nicht auswählen.": "Solo se cuentan las extensiones elegidas con página propia en la pantalla, por ejemplo fútbol o tiempo. No elijas el reloj, el NFC ni el control de música.",
  "Status nicht verfügbar": "Estado no disponible",
  "Tageslimit in Minuten": "Límite diario en minutos",
- "Verbleibend": "Restante"
+ "Verbleibend": "Restante",
+ "Gespeicherten Wert löschen?": "¿Borrar el valor guardado?",
+ "Das Feld ist leer. Der gespeicherte Wert wird gelöscht und die Erweiterung nutzt ihn nicht mehr.": "El campo está vacío. El valor guardado se borrará y la extensión dejará de usarlo.",
+ "Spotify-Nutzungsbedingungen": "Condiciones de uso de Spotify",
+ "Spotify untersagt den Einsatz seiner Plattform in Angeboten, die sich an Kinder richten. Richte Spotify deshalb nicht auf Boxen für Kinder ein.": "Spotify prohíbe el uso de su plataforma en servicios dirigidos a niños. Por eso, no configures Spotify en cajas para niños.",
+ "Ich bestätige, dass diese MuPiBox ausschließlich von Erwachsenen genutzt wird und ich Spotify gemäß den geltenden Spotify-Bedingungen nutze.": "Confirmo que esta MuPiBox la usan exclusivamente adultos y que uso Spotify conforme a las condiciones vigentes de Spotify.",
+ "Spotify lässt sich erst einrichten, wenn du das bestätigt hast.": "Spotify solo se puede configurar cuando lo hayas confirmado.",
+ "Diese Box ist schon bei Spotify angemeldet und spielt weiter. Die Bestätigung gibt es seit Version 5.1.9.": "Esta caja ya tiene sesión iniciada en Spotify y sigue reproduciendo. La confirmación existe desde la versión 5.1.9.",
+ "Bestätigt": "Confirmado",
+ "Bitte zuerst die Spotify-Nutzungsbedingungen bestätigen.": "Confirma primero las condiciones de uso de Spotify.",
+ "Spotify untersagt den Einsatz in Angeboten für Kinder. Antippen, um zu bestätigen, dass die Box von Erwachsenen genutzt wird.": "Spotify prohíbe su uso en servicios para niños. Toca para confirmar que la caja la usan adultos."
 }

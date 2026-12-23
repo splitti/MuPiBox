@@ -89,6 +89,24 @@ describe('checkFeedsAtStart', () => {
     assert.deepEqual(r.current, ['a'])
     assert.equal(t.calls.a, 2)
   })
+  it('a newest episode that was taken down: the same older answer twice is current, not a failure', async () => {
+    const older = feedOf('Sat, 05 Dec 2026 14:41:55 +0100')
+    const t = deps({ answers: { a: () => older }, cached: async () => NEW })
+    const r = await checkFeedsAtStart(t.d)
+    assert.deepEqual(r.current, ['a'])
+    assert.deepEqual(r.failed, [])
+    assert.equal(t.calls.a, 2)
+    assert.equal(t.errors.length, 0)
+  })
+  it('older answers that differ each time (a mirror catching up) stay not current', async () => {
+    const t = deps({
+      answers: { a: (n) => feedOf(`Sat, ${String(n).padStart(2, '0')} Dec 2026 14:41:55 +0100`) },
+      cached: async () => feedOf('Sun, 20 Dec 2026 14:41:55 +0100'),
+    })
+    const r = await checkFeedsAtStart(t.d)
+    assert.deepEqual(r.current, [])
+    assert.equal(r.failed.length, 1)
+  })
   it('the same feed twice in the library is checked once', async () => {
     const t = deps({ answers: { a: () => NEW }, feeds: async () => ['a', 'a'] })
     await checkFeedsAtStart(t.d)

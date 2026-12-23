@@ -7,10 +7,12 @@ const TECHS = ['both', 'a', 'v']
 const SPI_DEVICES = ['0.0', '0.1']
 // (hid and hid2: "USB Reader 1" and "USB Reader 2", the first and the second USB device that types, in the order of their ports - hid
 // alone is found by what it is, see driverArgs)
-const READERS = ['pn5180', 'rc522', 'pn532', 'hid', 'hid2']
+// (ble: the reader with an ESP32 and a PN5180 that announces its tags by Bluetooth LE; the bridge service of the box hears it and gives
+// the events - tag and gone - to blereader.py. Unlike a USB reader it says when the tag goes away.)
+const READERS = ['pn5180', 'rc522', 'pn532', 'hid', 'hid2', 'ble']
 const isUsb = (reader) => reader === 'hid' || reader === 'hid2'
 // the driver program of each reader (Python: Node has no way to speak SPI or I2C)
-const SCRIPTS = { pn5180: 'pn5180.py', rc522: 'rc522.py', pn532: 'pn532.py', hid: 'usbreader.py', hid2: 'usbreader.py' }
+const SCRIPTS = { pn5180: 'pn5180.py', rc522: 'rc522.py', pn532: 'pn532.py', hid: 'usbreader.py', hid2: 'usbreader.py', ble: 'blereader.py' }
 const LINKS = ['i2c', 'spi', 'uart']
 const UART_DEVICES = ['/dev/serial0', '/dev/ttyAMA0', '/dev/ttyS0', '/dev/ttyUSB0']
 // what the chip of a reader is called in the status
@@ -60,6 +62,9 @@ function resourceOf(config) {
     case 'hid2':
       // (without a name the reader is the first or the second USB device: different ones, unless a name picks the same device twice)
       return `hid:${config.device || config.reader}`
+    case 'ble':
+      // (one bridge, one reader)
+      return 'ble'
     default:
       return ''
   }
@@ -124,6 +129,8 @@ function driverArgs(config, chip) {
       return ['--device', config.device, ...(config.byPort ? ['--index', '1'] : [])]
     case 'hid2':
       return ['--device', config.device, '--index', '2']
+    case 'ble':
+      return []
     default:
       return ['--busy', String(config.busy), '--reset', String(config.reset), '--chip', String(chip), '--spi', config.spi, '--tech', config.tech]
   }
@@ -181,7 +188,7 @@ const PROBLEMS = {
   i2c_access: 'Kein Zugriff auf den I2C-Bus',
   no_serial: 'Die serielle Schnittstelle fehlt: in der Karte Anschlüsse Seriell einschalten, dann neu starten',
   serial_access: 'Kein Zugriff auf die serielle Schnittstelle',
-  no_device: 'Kein USB-Leser gefunden: einstecken oder im Menü Typ einen anderen USB Reader wählen',
+  no_device: 'Kein USB-Leser gefunden: einstecken oder im Menü Typ einen anderen USB Reader wählen. BLE-Leser: läuft der Dienst mupi-ble-nfc-bridge (mit --output socket)?',
   several_devices: 'Mehrere USB-Tastaturen gefunden: im Menü Typ „USB Reader 1“ oder „USB Reader 2“ wählen',
   input_access: 'Kein Zugriff auf den USB-Leser: neu einstecken, oder er ist schon belegt',
   other: 'Fehler im Leser, Näheres im Protokoll der Box',
@@ -202,6 +209,9 @@ function statusRows(view) {
   if (isUsb(config.reader)) {
     // (a USB reader types a number when a card comes near and says nothing when it goes: there is no tag in the field to tell of)
     rows.push({ label: 'Gerät', value: view.product || 'USB-Leser', tone: 'ok' })
+  } else if (config.reader === 'ble') {
+    rows.push({ label: 'Gerät', value: view.product || 'BLE-Leser', tone: 'ok' })
+    rows.push({ label: 'Tag im Feld', value: view.inField ? 'Ja' : 'Nein' })
   } else {
     rows.push({ label: config.reader === 'rc522' ? 'Chip' : 'Firmware', value: `${CHIPS[config.reader]} ${view.firmware}`, tone: 'ok' })
     rows.push({ label: 'Tag im Feld', value: view.inField ? 'Ja' : 'Nein' })
@@ -214,7 +224,7 @@ function statusRows(view) {
 
 /** What a reader is called in the status; with the number of its slot when another reader of the same kind is switched on too. */
 function readerName(config, configs = []) {
-  const name = config.reader === 'hid' ? 'USB Reader 1' : config.reader === 'hid2' ? 'USB Reader 2' : CHIPS[config.reader]
+  const name = config.reader === 'hid' ? 'USB Reader 1' : config.reader === 'hid2' ? 'USB Reader 2' : config.reader === 'ble' ? 'BLE-Leser' : CHIPS[config.reader]
   return configs.filter((c) => c.reader === config.reader).length > 1 ? `${name} ${config.slot}` : name
 }
 
