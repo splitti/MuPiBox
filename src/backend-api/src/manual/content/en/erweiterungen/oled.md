@@ -101,7 +101,7 @@ Every NFC tag can have a picture of its own that the display shows while **the m
 
 You choose the picture in **Settings › NFC extension › Assigned tags** with the **OLED picture** button on the tile of the tag (the button is there only when the OLED extension is installed), see [Assigned tags](nfc-zugeordnete-tags.md). The box takes **only pictures that are exactly 128 × 50 points and consist of pure black and white only (1 bit)**; white is lit. Anything else is refused, as with the other pictures. If the tag already has a picture, the same window shows it first and asks whether you want to change or **remove** it; when the tag is removed, its picture goes with it. The picture appears only when the tag started the medium: if the child then chooses something else on the display, the normal picture is back. The pictures of the tags are not part of the export of the tag list.
 
-The update and shutdown pictures are drawn by the box itself, even when the server has stopped by then. The start picture appears as soon as the display program has started; a picture before that, while Linux is still starting, is not possible.
+The update and shutdown pictures are drawn by the box itself, even when the server has stopped by then. In the update picture the bar fills with the progress of the update, as on the large display (with a picture of your own, as a line along the bottom edge). The start picture appears as soon as the display program has started; a picture before that, while Linux is still starting, is not possible.
 
 ## If the display stays dark
 

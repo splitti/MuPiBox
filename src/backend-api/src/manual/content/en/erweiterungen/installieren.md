@@ -23,7 +23,7 @@ If something clashes, **nothing is installed**, and the app says who holds the p
 
 From the card of an extension you open its details with the settings. Switches and choices are saved at once, text fields with **Save**.
 
-Some extensions have a **page of their own**: it is then listed under **Settings › System** right after **Extensions**, and the card leads there with **Go to the settings**. [Buttons & GPIO Input](buttons.md) is one of them.
+Some extensions have a **page of their own**: it is then listed in the side bar under **Extensions** (on a phone without the side bar, in the list of settings right after **Extensions**), and the card leads there with **Go to the settings**. [Buttons & GPIO Input](buttons.md) is one of them.
 
 ## Switching on and off, removing, updating
 

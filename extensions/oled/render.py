@@ -31,6 +31,9 @@ TAG_FOLDER = 'tags'
 PODCAST_LINES = 3  # lines the title of a podcast episode may take (it is wrapped at the words)
 TAG_ID = re.compile(r'^[0-9A-Za-z_-]{1,40}$')
 VIEW_PICTURES = {'boot': 'boot', 'bye': 'shutdown', 'update': 'update', 'rest': 'rest'}
+# The bar of the built-in update picture: the points inside its frame (left, top, right, bottom - the frame itself is the picture's). The
+# picture brings a part of the bar filled; with a progress the part is the progress.
+UPDATE_BAR = (21, 48, 105, 50)
 # (the picture of the idle display: the reader that waits for a tag, the scanner that waits for a code, or the user's own one)
 IDLE_PICTURES = {'nfc': 'nfc', 'barcode': 'barcode', 'custom': 'idle'}
 
@@ -586,6 +589,29 @@ class Screens:
                     break
 
     # ---- the screens ----------------------------------------------------------------------------------------------
+    def update(self, progress=None):
+        """The picture of an update (None when there is none). With a `progress` (percent) the bar shows it: in the bar of the built-in picture; a
+        picture of the user's own has no bar to fill - there the progress is a line along the foot (two rows, turned round where it goes, so it
+        shows on white as on black). Without a progress the picture is as it is."""
+        picture = self.pictures.get('update')
+        if picture is None or isinstance(progress, bool) or not isinstance(progress, (int, float)):
+            return picture
+        part = min(1.0, max(0.0, progress / 100.0))
+        image = picture.copy()
+        if not self.pictures.is_own('update') and image.size == (128, 64):
+            left, top, right, bottom = UPDATE_BAR
+            draw = ImageDraw.Draw(image)
+            draw.rectangle((left, top, right, bottom), fill=0)
+            filled = int(round((right - left + 1) * part))
+            if filled > 0:
+                draw.rectangle((left, top, left + filled - 1, bottom), fill=1)
+            return image
+        width = int(round(self.width * part))
+        if width > 0:
+            box = (0, self.height - 2, width, self.height)
+            image.paste(ImageChops.invert(image.crop(box)), box)
+        return image
+
     def boot(self):
         # (the picture of the start: the logo, or the user's own one)
         picture = self.pictures.get('boot')
@@ -961,7 +987,7 @@ class Screens:
             return self.blank()
         # (an update runs, or a rest time or the limit stops the box: the picture that says so)
         if view in ('update', 'rest'):
-            picture = self.pictures.get(VIEW_PICTURES[view])
+            picture = self.update(state.get('progress')) if view == 'update' else self.pictures.get(VIEW_PICTURES[view])
             return picture if picture is not None else self.blank()
         if view == 'overlay' or state.get('overlay'):
             return self.overlay(state)

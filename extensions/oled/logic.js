@@ -183,14 +183,16 @@ function blockedFrom(text) {
 }
 
 /**
- * What the box's scripts say with their file ("update 1763500000": a picture they drew on the display themselves, and since when): { slot, at }
- * while it is current, else null. The update refreshes it with every step.
+ * What the box's scripts say with their file ("update 1763500000 42": a picture they drew on the display themselves, since when, and - for an
+ * update - how far it is in percent): { slot, at, pct? } while it is current, else null. The update refreshes it with every step.
  */
 function holdFrom(text, now) {
-  const m = /^\s*([a-z]+)\s+(\d{9,11})\s*$/.exec(String(text ?? ''))
+  const m = /^\s*([a-z]+)\s+(\d{9,11})(?:\s+(\d{1,3}))?\s*$/.exec(String(text ?? ''))
   if (!m || !HOLD_SLOTS.includes(m[1])) return null
   const at = Number(m[2]) * 1000
-  return now - at < HOLD_MS && at - now < HOLD_MS ? { slot: m[1], at } : null
+  if (!(now - at < HOLD_MS && at - now < HOLD_MS)) return null
+  const pct = m[3] === undefined ? undefined : Math.min(100, Number(m[3]))
+  return pct !== undefined && m[1] === 'update' ? { slot: m[1], at, pct } : { slot: m[1], at }
 }
 
 /** The reason oled.py --check gave for a picture it did not take (the last JSON line of its output): a key of PICTURE_MESSAGES. */
@@ -347,7 +349,7 @@ function buildState({ config, play, ui, net, date, now, version, language }) {
   }
   // (the box goes down or an update runs: that picture, whatever else; the start picture until the box is ready to play)
   if (ui.hold?.slot === 'shutdown') return { ...base, view: 'bye' }
-  if (ui.hold?.slot === 'update') return { ...base, view: 'update' }
+  if (ui.hold?.slot === 'update') return { ...base, view: 'update', ...(typeof ui.hold.pct === 'number' ? { progress: ui.hold.pct } : {}) }
   if (ui.ready === false) return { ...base, view: 'boot' }
   if (ui.infoUntil && now < ui.infoUntil) {
     return { ...base, view: 'info', ssid: net.lan ? '' : (net.ssid ?? ''), ip: net.ip ?? '', version: `OLED ${version}`, infoLeft: Math.max(0, (ui.infoUntil - now) / INFO_MS) }

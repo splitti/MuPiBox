@@ -101,7 +101,7 @@ Jeder NFC-Tag kann ein eigenes Bild bekommen, das auf dem Display steht, solange
 
 Das Bild wählst du in **Einstellungen › NFC-Extension › Zugeordnete Tags** mit dem Knopf **OLED-Bild** der Kachel des Tags (der Knopf steht nur da, wenn die OLED-Extension installiert ist), siehe [Zugeordnete Tags](nfc-zugeordnete-tags.md). Die Box nimmt **nur Bilder, die genau 128 × 50 Punkte groß sind und nur aus reinem Schwarz und Weiß bestehen (1 Bit)**; Weiß leuchtet. Alles andere wird wie bei den anderen Bildern abgelehnt. Hat der Tag schon ein Bild, zeigt dasselbe Fenster es zuerst und fragt, ob du es ändern oder **entfernen** möchtest; wird der Tag entfernt, geht sein Bild mit. Das Bild kommt nur, wenn der Tag das Medium gestartet hat: Wählt das Kind danach am Display etwas anderes, ist das normale Bild wieder da. Die Bilder der Tags gehören nicht zum Export der Tag-Liste.
 
-Das Update- und das Herunterfahr-Bild zeichnet die Box selbst auf das Display, auch wenn der Server dabei schon steht. Das Startbild erscheint, sobald die Anzeige gestartet ist; ein Bild davor, während Linux noch startet, ist nicht möglich.
+Das Update- und das Herunterfahr-Bild zeichnet die Box selbst auf das Display, auch wenn der Server dabei schon steht. Im Update-Bild füllt sich der Balken mit dem Fortschritt des Updates, wie auf dem großen Display (bei einem eigenen Bild als Linie am unteren Rand). Das Startbild erscheint, sobald die Anzeige gestartet ist; ein Bild davor, während Linux noch startet, ist nicht möglich.
 
 ## Wenn das Display dunkel bleibt
 

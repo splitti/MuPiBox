@@ -18257,6 +18257,11 @@ function extFormHtml(e, fields, cards = false) {
 // page), saved() is called after the "Speichern" button stored its fields
 function extFormMount(sheet, e, fields, saved, redraw) {
   const type = (it) => e.settingTypes?.[it.key]
+  // (the card of a page may be set up again on the same element after a redraw: what the earlier set-up listened for on it ends here)
+  sheet._extMount?.abort()
+  const mounted = new AbortController()
+  sheet._extMount = mounted
+  const onSheet = (name, listener) => sheet.addEventListener(name, listener, { signal: mounted.signal })
   // (a group that is optional is there when its switch says so - or while one of its pins is chosen: settings from before the
   // switch existed)
   const groups = extGroups(fields)
@@ -18895,7 +18900,7 @@ function extFormMount(sheet, e, fields, saved, redraw) {
     }
     draw()
     timer = setInterval(draw, 2500)
-    sheet.addEventListener('xlist-refresh', () => {
+    onSheet('xlist-refresh', () => {
       shown = null
       draw()
     })
@@ -19021,7 +19026,7 @@ function extFormMount(sheet, e, fields, saved, redraw) {
     // (an inline form lies in the card and loads itself)
     const inline = sheet.querySelector(`[data-xforminline="${index}"]`)
     if (inline) {
-      sheet.addEventListener('xsetting-saved', async () => {
+      onSheet('xsetting-saved', async () => {
         const r = await api(item.form, { timeoutMs: 30000 })
         const note = inline.querySelector('.xf-message')
         if (note && r.ok && typeof r.body?.message === 'string') note.textContent = tr(r.body.message)
@@ -19066,7 +19071,7 @@ function extFormMount(sheet, e, fields, saved, redraw) {
     }
     draw()
     // (after a file was taken in by a button of the page)
-    sheet.addEventListener('xlist-refresh', draw)
+    onSheet('xlist-refresh', draw)
   })
   // (a roster: the extension's list route says who is there and who is the current one; a change goes through the add, remove
   // and select routes. Choosing takes the box a while - it restarts - so the app waits for it and then loads itself again.)
@@ -19296,16 +19301,18 @@ function extFormMount(sheet, e, fields, saved, redraw) {
     const go = async () => {
       const secret = input.dataset.secret === 'true'
       const text = input.value.trim()
-      if (secret && !text) return toast('Bitte etwas eintragen', 'info')
+      const numeric = input.type === 'number'
+      // (an empty number is no 0; an empty secret clears the one that is stored - and asks for something only when none is)
+      if ((numeric || (secret && !e.settings?.[`${key}Set`])) && !text) return toast('Bitte etwas eintragen', 'info')
       button.disabled = true
-      const ok = await save({ [key]: input.type === 'number' ? Number(text) : text }, false)
+      const ok = await save({ [key]: numeric ? Number(text) : text }, false)
       button.disabled = false
       if (!ok) return
       if (secret) {
         input.value = ''
-        input.placeholder = 'gespeichert'
-        e.settings[`${key}Set`] = true
-      } else e.settings[key] = input.type === 'number' ? Number(text) : text
+        input.placeholder = text ? 'gespeichert' : ''
+        e.settings[`${key}Set`] = text !== ''
+      } else e.settings[key] = numeric ? Number(text) : text
       dep()
     }
     button.onclick = go

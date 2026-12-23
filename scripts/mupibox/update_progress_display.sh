@@ -4,7 +4,8 @@
 # lines, English). Called by the app's update for every step (backend-api app-api/updates.ts: the stand-in for whiptail
 # and run.sh) - in the background, it never holds the update up. The step becomes one of a few parts with a sentence in
 # the box's language (prepare, download, packages, install, settings, done, failed); the maintenance picture is drawn
-# with the bar (maintenance_screen.sh update <percent> <part>).
+# with the bar (maintenance_screen.sh update <percent> <part>). The OLED display (extension) gets the percent too, for the
+# bar of its update picture (oled_picture.sh update <percent>) - whatever the other display shows.
 #
 # The newest state wins: every call says what is to be shown (want), then whoever has the lock draws what was said
 # last - a step that comes while a picture is being drawn is not lost (a fast step before a long one stood there for
@@ -23,14 +24,6 @@ LOCK="${DIR}/lock"
 SCREEN=/usr/local/bin/mupibox/maintenance_screen.sh
 
 case "${PCT}" in '' | *[!0-9]* | ????*) exit 0 ;; esac
-# (the display still shows the box - before the update ends it, or an update of the system that leaves it on: fbv
-# would draw over it)
-if pgrep -x chromium >/dev/null || pgrep -x chromium-browse >/dev/null; then
-	exit 0
-fi
-# (a maintenance_screen.sh that knows the progress: an update to a version before it moves its own in - that one would
-# only show the plain picture once more for every step)
-grep -q 'compose_bootscreen.py" fortschritt' "${SCREEN}" 2>/dev/null || exit 0
 
 case "${STEP}" in
 	"Update aborted"*) PART=failed ;;
@@ -48,6 +41,19 @@ if [ "${PART}" = "failed" ]; then
 fi
 # (100 % is the end only with the end's step - an abort says 100 too)
 [ "${PART}" = "done" ] || [ "${PART}" = "failed" ] || [ "${PCT}" -lt 100 ] || PCT=99
+
+# The OLED display (extension): the percent for the bar of its picture. In the background - it never holds the update up; it keeps the
+# highest percent and draws only when the display's driver is not running (see oled_picture.sh). Nothing without the extension.
+[ -x /usr/local/bin/mupibox/oled_picture.sh ] && /usr/local/bin/mupibox/oled_picture.sh update "${PCT}" >/dev/null 2>&1 &
+
+# (the display still shows the box - before the update ends it, or an update of the system that leaves it on: fbv
+# would draw over it)
+if pgrep -x chromium >/dev/null || pgrep -x chromium-browse >/dev/null; then
+	exit 0
+fi
+# (a maintenance_screen.sh that knows the progress: an update to a version before it moves its own in - that one would
+# only show the plain picture once more for every step)
+grep -q 'compose_bootscreen.py" fortschritt' "${SCREEN}" 2>/dev/null || exit 0
 
 mkdir -p -m 700 "${DIR}" 2>/dev/null || exit 0
 # what is to be shown, said one at a time: two steps right after each other are two of these running side by side, and

@@ -735,9 +735,24 @@ test('the start picture until the box is ready; an update or the shutdown wins o
   assert.strictEqual(state({ ui: { hold: { slot: 'update' }, blocked: true } }).view, 'update')
 })
 
+test('an update that says how far it is: the state carries the progress for the bar of the picture', () => {
+  const none = state({ ui: { hold: { slot: 'update' } } })
+  assert.strictEqual(none.view, 'update')
+  assert.ok(!('progress' in none), 'no percent said: none sent')
+  assert.strictEqual(state({ ui: { hold: { slot: 'update', pct: 0 } } }).progress, 0)
+  assert.strictEqual(state({ ui: { hold: { slot: 'update', pct: 63 } } }).progress, 63)
+  assert.ok(!('progress' in state({ ui: { hold: { slot: 'shutdown' } } })))
+})
+
 test('what the box says in its files: an update or the shutdown (current), and a rest time or the limit', () => {
   const now = 1_763_500_000_000
   assert.deepStrictEqual(logic.holdFrom('update 1763500000\n', now), { slot: 'update', at: now })
+  // (an update says how far it is: the percent after the time)
+  assert.deepStrictEqual(logic.holdFrom('update 1763500000 42', now), { slot: 'update', at: now, pct: 42 })
+  assert.deepStrictEqual(logic.holdFrom('update 1763500000 0\n', now), { slot: 'update', at: now, pct: 0 })
+  assert.strictEqual(logic.holdFrom('update 1763500000 250', now).pct, 100)
+  assert.deepStrictEqual(logic.holdFrom('shutdown 1763500000 42', now), { slot: 'shutdown', at: now }, 'a shutdown has no progress')
+  assert.strictEqual(logic.holdFrom('update 1763500000 4x', now), null)
   assert.strictEqual(logic.holdFrom('shutdown 1763500000', now + 60_000).slot, 'shutdown')
   assert.strictEqual(logic.holdFrom('update 1763500000', now + 16 * 60_000), null, 'older than 15 minutes: cut short')
   assert.strictEqual(logic.holdFrom('update 1763509999', now), null, 'in the future')

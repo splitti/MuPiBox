@@ -13,7 +13,7 @@ This page is the guideline for people who write extensions. The reference for th
 1. Make a folder `extensions/<id>/` with a `manifest.json` and the parts you need.
 2. Pack it: `node tools/mpx/pack.mjs <id>`. This writes `extensions/dist/<id>-<version>.mpx` and adds the entry (size, SHA-256,
    what it sets up, what it needs) to `extensions/catalog.json`.
-3. Try it: in the web app go to *Settings › System › Extensions › Upload file* and choose the `.mpx`. The box reads it, tests it
+3. Try it: in the web app go to *Settings › Extensions › Upload file* and choose the `.mpx`. The box reads it, tests it
    against what is already in use on the box and shows you what it would set up. Nothing is installed before you confirm.
 4. Commit the folder, the `.mpx` and the catalog and open a pull request against `dev5.1`.
 

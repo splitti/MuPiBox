@@ -1,7 +1,7 @@
 {
   "id": "football",
   "name": "Fußball",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Die Ergebnisse deiner Vereine, der Spieltag und die Tabelle auf dem Display. Die Box holt sie im Internet bei OpenLigaDB oder mit eigenem Schlüssel bei football-data.org; jeder Benutzer folgt seinen eigenen Vereinen.",
   "hostApi": 15,
   "resources": {},
