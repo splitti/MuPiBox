@@ -4880,5 +4880,15 @@
  "Nur ausgewählte Erweiterungen mit eigener Seite am Display werden gezählt, zum Beispiel Fußball oder Wetter. Uhr, NFC oder Musiksteuerung bitte nicht auswählen.": "Liczone są tylko wybrane rozszerzenia z własną stroną na wyświetlaczu, na przykład piłka nożna lub pogoda. Nie wybieraj zegara, NFC ani sterowania muzyką.",
  "Status nicht verfügbar": "Stan niedostępny",
  "Tageslimit in Minuten": "Dzienny limit w minutach",
- "Verbleibend": "Pozostało"
+ "Verbleibend": "Pozostało",
+ "Gespeicherten Wert löschen?": "Usunąć zapisaną wartość?",
+ "Das Feld ist leer. Der gespeicherte Wert wird gelöscht und die Erweiterung nutzt ihn nicht mehr.": "Pole jest puste. Zapisana wartość zostanie usunięta, a rozszerzenie przestanie jej używać.",
+ "Spotify-Nutzungsbedingungen": "Warunki korzystania ze Spotify",
+ "Spotify untersagt den Einsatz seiner Plattform in Angeboten, die sich an Kinder richten. Richte Spotify deshalb nicht auf Boxen für Kinder ein.": "Spotify zabrania używania swojej platformy w usługach skierowanych do dzieci. Dlatego nie konfiguruj Spotify na pudełkach dla dzieci.",
+ "Ich bestätige, dass diese MuPiBox ausschließlich von Erwachsenen genutzt wird und ich Spotify gemäß den geltenden Spotify-Bedingungen nutze.": "Potwierdzam, że z tego MuPiBox korzystają wyłącznie dorośli i że używam Spotify zgodnie z obowiązującymi warunkami Spotify.",
+ "Spotify lässt sich erst einrichten, wenn du das bestätigt hast.": "Spotify można skonfigurować dopiero po tym potwierdzeniu.",
+ "Diese Box ist schon bei Spotify angemeldet und spielt weiter. Die Bestätigung gibt es seit Version 5.1.9.": "To pudełko jest już zalogowane do Spotify i gra dalej. Potwierdzenie istnieje od wersji 5.1.9.",
+ "Bestätigt": "Potwierdzono",
+ "Bitte zuerst die Spotify-Nutzungsbedingungen bestätigen.": "Najpierw potwierdź warunki korzystania ze Spotify.",
+ "Spotify untersagt den Einsatz in Angeboten für Kinder. Antippen, um zu bestätigen, dass die Box von Erwachsenen genutzt wird.": "Spotify zabrania używania w usługach dla dzieci. Dotknij, aby potwierdzić, że z pudełka korzystają dorośli."
 }

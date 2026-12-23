@@ -5014,5 +5014,15 @@
  "Nur ausgewählte Erweiterungen mit eigener Seite am Display werden gezählt, zum Beispiel Fußball oder Wetter. Uhr, NFC oder Musiksteuerung bitte nicht auswählen.": "Only the chosen extensions with a page of their own on the display are counted, for example football or weather. Please do not choose the clock, NFC or music control.",
  "Status nicht verfügbar": "Status not available",
  "Tageslimit in Minuten": "Daily limit in minutes",
- "Verbleibend": "Left"
+ "Verbleibend": "Left",
+ "Gespeicherten Wert löschen?": "Delete the saved value?",
+ "Das Feld ist leer. Der gespeicherte Wert wird gelöscht und die Erweiterung nutzt ihn nicht mehr.": "The field is empty. The saved value will be deleted and the extension will no longer use it.",
+ "Spotify-Nutzungsbedingungen": "Spotify terms of use",
+ "Spotify untersagt den Einsatz seiner Plattform in Angeboten, die sich an Kinder richten. Richte Spotify deshalb nicht auf Boxen für Kinder ein.": "Spotify prohibits the use of its platform in services directed at children. So do not set up Spotify on boxes for children.",
+ "Ich bestätige, dass diese MuPiBox ausschließlich von Erwachsenen genutzt wird und ich Spotify gemäß den geltenden Spotify-Bedingungen nutze.": "I confirm that this MuPiBox is used by adults only and that I use Spotify in accordance with the applicable Spotify terms.",
+ "Spotify lässt sich erst einrichten, wenn du das bestätigt hast.": "Spotify can only be set up once you have confirmed this.",
+ "Diese Box ist schon bei Spotify angemeldet und spielt weiter. Die Bestätigung gibt es seit Version 5.1.9.": "This box is already signed in to Spotify and keeps playing. The confirmation exists since version 5.1.9.",
+ "Bestätigt": "Confirmed",
+ "Bitte zuerst die Spotify-Nutzungsbedingungen bestätigen.": "Please confirm the Spotify terms of use first.",
+ "Spotify untersagt den Einsatz in Angeboten für Kinder. Antippen, um zu bestätigen, dass die Box von Erwachsenen genutzt wird.": "Spotify prohibits use in services for children. Tap to confirm that the box is used by adults."
 }

@@ -40,7 +40,7 @@ exports.activate = (host) => {
   const pidFile = path.join(dataDir, 'window.pid')
   const env = { ...process.env, DISPLAY: SCREEN_OF_BOX, ...(deps.env ?? {}) }
 
-  const current = { pid: 0, lastAlive: 0, watch: null, raised: 0 }
+  const current = { pid: 0, lastAlive: 0, watch: null, raised: 0, opening: false }
 
   /** A program of the box, its output as text; `ok` false when it did not run or ended with an error. */
   const run = (file, args, timeout = 4000) =>
@@ -254,8 +254,20 @@ exports.activate = (host) => {
       place(current.pid, geometry)
       return res.json({ ok: true, again: true })
     }
-    await pauseMusic()
-    await raiseVolume().catch((error) => log.warn?.(`[ard-abenteuer] volume: ${error?.message ?? error}`))
+    // (a second /open while the music is paused and the volume raised - a double tap, the page loaded again - would start a second
+    // window nobody follows, and raise the volume twice)
+    if (current.opening) return res.json({ ok: true, again: true })
+    current.opening = true
+    try {
+      await pauseMusic()
+      await raiseVolume().catch((error) => log.warn?.(`[ard-abenteuer] volume: ${error?.message ?? error}`))
+      return openWindow(res, binary, geometry)
+    } finally {
+      current.opening = false
+    }
+  })
+
+  const openWindow = (res, binary, geometry) => {
     try {
       fs.mkdirSync(path.join(profile, 'Default'), { recursive: true })
       fs.mkdirSync(cache, { recursive: true })
@@ -267,15 +279,19 @@ exports.activate = (host) => {
         detached: true,
         stdio: 'ignore',
       })
+      // (a window that ends by itself - crashed, closed by its page - puts the volume back as a closed one does)
       child.on?.('error', (error) => {
         log.warn?.(`[ard-abenteuer] chromium: ${error?.message ?? error}`)
-        if (current.pid === child.pid) forget()
+        if (current.pid === child.pid) close()
       })
       child.on?.('exit', () => {
-        if (current.pid === child.pid) forget()
+        if (current.pid === child.pid) close()
       })
       child.unref?.()
-      if (!(child.pid > 1)) return refuse(res, 500, 'start_failed')
+      if (!(child.pid > 1)) {
+        restoreVolume().catch(() => {})
+        return refuse(res, 500, 'start_failed')
+      }
       current.pid = child.pid
       try {
         fs.writeFileSync(pidFile, String(child.pid))
@@ -287,9 +303,10 @@ exports.activate = (host) => {
       return res.json({ ok: true })
     } catch (error) {
       log.warn?.(`[ard-abenteuer] start: ${error?.message ?? error}`)
+      restoreVolume().catch(() => {})
       return refuse(res, 500, 'start_failed')
     }
-  })
+  }
 
   host.route('get', '/alive', (req, res) => {
     if (!logic.fromBox(req)) return refuse(res, 403, 'box_only')

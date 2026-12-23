@@ -4880,5 +4880,15 @@
  "Nur ausgewählte Erweiterungen mit eigener Seite am Display werden gezählt, zum Beispiel Fußball oder Wetter. Uhr, NFC oder Musiksteuerung bitte nicht auswählen.": "Seules les extensions choisies ayant leur propre page à l’écran sont comptées, par exemple football ou météo. Ne choisis pas l’horloge, le NFC ni le contrôle de la musique.",
  "Status nicht verfügbar": "État indisponible",
  "Tageslimit in Minuten": "Limite quotidienne en minutes",
- "Verbleibend": "Restant"
+ "Verbleibend": "Restant",
+ "Gespeicherten Wert löschen?": "Supprimer la valeur enregistrée ?",
+ "Das Feld ist leer. Der gespeicherte Wert wird gelöscht und die Erweiterung nutzt ihn nicht mehr.": "Le champ est vide. La valeur enregistrée sera supprimée et l’extension ne l’utilisera plus.",
+ "Spotify-Nutzungsbedingungen": "Conditions d’utilisation de Spotify",
+ "Spotify untersagt den Einsatz seiner Plattform in Angeboten, die sich an Kinder richten. Richte Spotify deshalb nicht auf Boxen für Kinder ein.": "Spotify interdit l’utilisation de sa plateforme dans des services destinés aux enfants. Ne configure donc pas Spotify sur des boîtes pour enfants.",
+ "Ich bestätige, dass diese MuPiBox ausschließlich von Erwachsenen genutzt wird und ich Spotify gemäß den geltenden Spotify-Bedingungen nutze.": "Je confirme que cette MuPiBox est utilisée exclusivement par des adultes et que j’utilise Spotify conformément aux conditions Spotify en vigueur.",
+ "Spotify lässt sich erst einrichten, wenn du das bestätigt hast.": "Spotify ne peut être configuré qu’après cette confirmation.",
+ "Diese Box ist schon bei Spotify angemeldet und spielt weiter. Die Bestätigung gibt es seit Version 5.1.9.": "Cette boîte est déjà connectée à Spotify et continue de jouer. La confirmation existe depuis la version 5.1.9.",
+ "Bestätigt": "Confirmé",
+ "Bitte zuerst die Spotify-Nutzungsbedingungen bestätigen.": "Confirme d’abord les conditions d’utilisation de Spotify.",
+ "Spotify untersagt den Einsatz in Angeboten für Kinder. Antippen, um zu bestätigen, dass die Box von Erwachsenen genutzt wird.": "Spotify interdit son utilisation dans des services pour enfants. Touche pour confirmer que la boîte est utilisée par des adultes."
 }

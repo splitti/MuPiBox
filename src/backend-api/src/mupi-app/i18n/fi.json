@@ -4880,5 +4880,15 @@
  "Nur ausgewählte Erweiterungen mit eigener Seite am Display werden gezählt, zum Beispiel Fußball oder Wetter. Uhr, NFC oder Musiksteuerung bitte nicht auswählen.": "Vain valitut laajennukset, joilla on oma sivu näytöllä, lasketaan, esimerkiksi jalkapallo tai sää. Älä valitse kelloa, NFC:tä tai musiikin ohjausta.",
  "Status nicht verfügbar": "Tila ei saatavilla",
  "Tageslimit in Minuten": "Päiväraja minuutteina",
- "Verbleibend": "Jäljellä"
+ "Verbleibend": "Jäljellä",
+ "Gespeicherten Wert löschen?": "Poistetaanko tallennettu arvo?",
+ "Das Feld ist leer. Der gespeicherte Wert wird gelöscht und die Erweiterung nutzt ihn nicht mehr.": "Kenttä on tyhjä. Tallennettu arvo poistetaan, eikä laajennus käytä sitä enää.",
+ "Spotify-Nutzungsbedingungen": "Spotifyn käyttöehdot",
+ "Spotify untersagt den Einsatz seiner Plattform in Angeboten, die sich an Kinder richten. Richte Spotify deshalb nicht auf Boxen für Kinder ein.": "Spotify kieltää alustansa käytön lapsille suunnatuissa palveluissa. Älä siksi ota Spotifyta käyttöön lasten laatikoissa.",
+ "Ich bestätige, dass diese MuPiBox ausschließlich von Erwachsenen genutzt wird und ich Spotify gemäß den geltenden Spotify-Bedingungen nutze.": "Vahvistan, että tätä MuPiBoxia käyttävät vain aikuiset ja että käytän Spotifyta voimassa olevien Spotifyn ehtojen mukaisesti.",
+ "Spotify lässt sich erst einrichten, wenn du das bestätigt hast.": "Spotifyn voi ottaa käyttöön vasta, kun olet vahvistanut tämän.",
+ "Diese Box ist schon bei Spotify angemeldet und spielt weiter. Die Bestätigung gibt es seit Version 5.1.9.": "Tämä laatikko on jo kirjautunut Spotifyhin ja soittaa edelleen. Vahvistus on ollut käytössä versiosta 5.1.9 lähtien.",
+ "Bestätigt": "Vahvistettu",
+ "Bitte zuerst die Spotify-Nutzungsbedingungen bestätigen.": "Vahvista ensin Spotifyn käyttöehdot.",
+ "Spotify untersagt den Einsatz in Angeboten für Kinder. Antippen, um zu bestätigen, dass die Box von Erwachsenen genutzt wird.": "Spotify kieltää käytön lapsille tarkoitetuissa palveluissa. Napauta vahvistaaksesi, että laatikkoa käyttävät aikuiset."
 }

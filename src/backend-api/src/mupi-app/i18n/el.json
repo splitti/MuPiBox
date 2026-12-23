@@ -4880,5 +4880,15 @@
  "Nur ausgewählte Erweiterungen mit eigener Seite am Display werden gezählt, zum Beispiel Fußball oder Wetter. Uhr, NFC oder Musiksteuerung bitte nicht auswählen.": "Μετρούν μόνο οι επιλεγμένες επεκτάσεις με δική τους σελίδα στην οθόνη, για παράδειγμα ποδόσφαιρο ή καιρός. Μην επιλέγεις το ρολόι, το NFC ή τον έλεγχο μουσικής.",
  "Status nicht verfügbar": "Η κατάσταση δεν είναι διαθέσιμη",
  "Tageslimit in Minuten": "Ημερήσιο όριο σε λεπτά",
- "Verbleibend": "Απομένει"
+ "Verbleibend": "Απομένει",
+ "Gespeicherten Wert löschen?": "Διαγραφή της αποθηκευμένης τιμής;",
+ "Das Feld ist leer. Der gespeicherte Wert wird gelöscht und die Erweiterung nutzt ihn nicht mehr.": "Το πεδίο είναι κενό. Η αποθηκευμένη τιμή θα διαγραφεί και η επέκταση δεν θα τη χρησιμοποιεί πλέον.",
+ "Spotify-Nutzungsbedingungen": "Όροι χρήσης του Spotify",
+ "Spotify untersagt den Einsatz seiner Plattform in Angeboten, die sich an Kinder richten. Richte Spotify deshalb nicht auf Boxen für Kinder ein.": "Το Spotify απαγορεύει τη χρήση της πλατφόρμας του σε υπηρεσίες που απευθύνονται σε παιδιά. Γι’ αυτό μη ρυθμίζετε το Spotify σε κουτιά για παιδιά.",
+ "Ich bestätige, dass diese MuPiBox ausschließlich von Erwachsenen genutzt wird und ich Spotify gemäß den geltenden Spotify-Bedingungen nutze.": "Επιβεβαιώνω ότι αυτό το MuPiBox χρησιμοποιείται αποκλειστικά από ενήλικες και ότι χρησιμοποιώ το Spotify σύμφωνα με τους ισχύοντες όρους του Spotify.",
+ "Spotify lässt sich erst einrichten, wenn du das bestätigt hast.": "Το Spotify μπορεί να ρυθμιστεί μόνο αφού το επιβεβαιώσετε.",
+ "Diese Box ist schon bei Spotify angemeldet und spielt weiter. Die Bestätigung gibt es seit Version 5.1.9.": "Αυτό το κουτί είναι ήδη συνδεδεμένο στο Spotify και συνεχίζει να παίζει. Η επιβεβαίωση υπάρχει από την έκδοση 5.1.9.",
+ "Bestätigt": "Επιβεβαιώθηκε",
+ "Bitte zuerst die Spotify-Nutzungsbedingungen bestätigen.": "Επιβεβαιώστε πρώτα τους όρους χρήσης του Spotify.",
+ "Spotify untersagt den Einsatz in Angeboten für Kinder. Antippen, um zu bestätigen, dass die Box von Erwachsenen genutzt wird.": "Το Spotify απαγορεύει τη χρήση σε υπηρεσίες για παιδιά. Πατήστε για να επιβεβαιώσετε ότι το κουτί χρησιμοποιείται από ενήλικες."
 }

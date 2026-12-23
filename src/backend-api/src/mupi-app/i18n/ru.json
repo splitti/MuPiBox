@@ -4880,5 +4880,15 @@
  "Nur ausgewählte Erweiterungen mit eigener Seite am Display werden gezählt, zum Beispiel Fußball oder Wetter. Uhr, NFC oder Musiksteuerung bitte nicht auswählen.": "Считаются только выбранные расширения со своей страницей на экране, например футбол или погода. Не выбирайте часы, NFC или управление музыкой.",
  "Status nicht verfügbar": "Состояние недоступно",
  "Tageslimit in Minuten": "Дневной лимит в минутах",
- "Verbleibend": "Осталось"
+ "Verbleibend": "Осталось",
+ "Gespeicherten Wert löschen?": "Удалить сохранённое значение?",
+ "Das Feld ist leer. Der gespeicherte Wert wird gelöscht und die Erweiterung nutzt ihn nicht mehr.": "Поле пустое. Сохранённое значение будет удалено, и расширение больше не будет его использовать.",
+ "Spotify-Nutzungsbedingungen": "Условия использования Spotify",
+ "Spotify untersagt den Einsatz seiner Plattform in Angeboten, die sich an Kinder richten. Richte Spotify deshalb nicht auf Boxen für Kinder ein.": "Spotify запрещает использовать свою платформу в сервисах, ориентированных на детей. Поэтому не настраивайте Spotify на детских боксах.",
+ "Ich bestätige, dass diese MuPiBox ausschließlich von Erwachsenen genutzt wird und ich Spotify gemäß den geltenden Spotify-Bedingungen nutze.": "Я подтверждаю, что этим MuPiBox пользуются только взрослые и что я использую Spotify в соответствии с действующими условиями Spotify.",
+ "Spotify lässt sich erst einrichten, wenn du das bestätigt hast.": "Spotify можно настроить только после этого подтверждения.",
+ "Diese Box ist schon bei Spotify angemeldet und spielt weiter. Die Bestätigung gibt es seit Version 5.1.9.": "Этот бокс уже вошёл в Spotify и продолжает играть. Подтверждение существует начиная с версии 5.1.9.",
+ "Bestätigt": "Подтверждено",
+ "Bitte zuerst die Spotify-Nutzungsbedingungen bestätigen.": "Сначала подтвердите условия использования Spotify.",
+ "Spotify untersagt den Einsatz in Angeboten für Kinder. Antippen, um zu bestätigen, dass die Box von Erwachsenen genutzt wird.": "Spotify запрещает использование в сервисах для детей. Нажмите, чтобы подтвердить, что боксом пользуются взрослые."
 }

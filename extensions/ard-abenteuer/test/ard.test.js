@@ -415,3 +415,24 @@ test('a box that is loud enough, or a setting of "unchanged", is left alone', as
   assert.strictEqual(off.volume(), 10)
   off.cleanup()
 })
+
+test('a window that ends by itself puts the volume back too', async () => {
+  const box = fakeBox({ volume: 10, settings: { volume: 40 } })
+  await box.call('/open', { query: AREA })
+  assert.strictEqual(box.volume(), 40)
+  const { child } = box.calls.spawn[0]
+  box.alive.delete(child.pid)
+  child.emit('exit')
+  await ticks()
+  assert.strictEqual(box.volume(), 10, 'back where it was')
+  box.cleanup()
+})
+
+test('a second open while the first one is still raising the volume starts no second window', async () => {
+  const box = fakeBox({ volume: 10, settings: { volume: 40 } })
+  const [first, second] = await Promise.all([box.call('/open', { query: AREA }), box.call('/open', { query: AREA })])
+  assert.strictEqual(box.calls.spawn.length, 1)
+  assert.deepStrictEqual([first.body.ok, second.body.again], [true, true])
+  assert.strictEqual(box.volume(), 40, 'raised once')
+  box.cleanup()
+})

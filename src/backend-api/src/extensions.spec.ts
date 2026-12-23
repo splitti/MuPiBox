@@ -892,3 +892,21 @@ describe('the CD extension rips (hostApi 17)', () => {
     assert.deepStrictEqual(items.filter((i) => i.type === 'status').map((i) => i.state), ['/api/ext/cd/drivestatus', '/api/ext/cd/ripstatus'])
   })
 })
+
+it('the Bluetooth input devices are found by their bus type (a rule of an extension is applied to them at once)', async () => {
+  const { bluetoothInputDevices } = await import('./app-api/extensions')
+  const os = await import('node:os')
+  const fs = await import('node:fs')
+  const p = await import('node:path')
+  const dir = fs.mkdtempSync(p.join(os.tmpdir(), 'input-'))
+  try {
+    for (const [name, bus] of [['event0', '0018'], ['event3', '0005'], ['mouse0', '0005'], ['event7', '0003']]) {
+      fs.mkdirSync(p.join(dir, name, 'device', 'id'), { recursive: true })
+      fs.writeFileSync(p.join(dir, name, 'device', 'id', 'bustype'), `${bus}\n`)
+    }
+    assert.deepEqual(await bluetoothInputDevices(dir), [p.join(dir, 'event3')])
+    assert.deepEqual(await bluetoothInputDevices(p.join(dir, 'missing')), [])
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+})

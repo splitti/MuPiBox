@@ -4880,5 +4880,15 @@
  "Nur ausgewählte Erweiterungen mit eigener Seite am Display werden gezählt, zum Beispiel Fußball oder Wetter. Uhr, NFC oder Musiksteuerung bitte nicht auswählen.": "Počítají se jen vybraná rozšíření s vlastní stránkou na displeji, například fotbal nebo počasí. Nevybírej hodiny, NFC ani ovládání hudby.",
  "Status nicht verfügbar": "Stav není k dispozici",
  "Tageslimit in Minuten": "Denní limit v minutách",
- "Verbleibend": "Zbývá"
+ "Verbleibend": "Zbývá",
+ "Gespeicherten Wert löschen?": "Smazat uloženou hodnotu?",
+ "Das Feld ist leer. Der gespeicherte Wert wird gelöscht und die Erweiterung nutzt ihn nicht mehr.": "Pole je prázdné. Uložená hodnota bude smazána a rozšíření ji přestane používat.",
+ "Spotify-Nutzungsbedingungen": "Podmínky používání Spotify",
+ "Spotify untersagt den Einsatz seiner Plattform in Angeboten, die sich an Kinder richten. Richte Spotify deshalb nicht auf Boxen für Kinder ein.": "Spotify zakazuje používání své platformy ve službách určených dětem. Proto Spotify nenastavujte na boxech pro děti.",
+ "Ich bestätige, dass diese MuPiBox ausschließlich von Erwachsenen genutzt wird und ich Spotify gemäß den geltenden Spotify-Bedingungen nutze.": "Potvrzuji, že tento MuPiBox používají výhradně dospělí a že Spotify používám v souladu s platnými podmínkami Spotify.",
+ "Spotify lässt sich erst einrichten, wenn du das bestätigt hast.": "Spotify lze nastavit až po tomto potvrzení.",
+ "Diese Box ist schon bei Spotify angemeldet und spielt weiter. Die Bestätigung gibt es seit Version 5.1.9.": "Tento box je již ke Spotify přihlášen a hraje dál. Potvrzení existuje od verze 5.1.9.",
+ "Bestätigt": "Potvrzeno",
+ "Bitte zuerst die Spotify-Nutzungsbedingungen bestätigen.": "Nejprve prosím potvrďte podmínky používání Spotify.",
+ "Spotify untersagt den Einsatz in Angeboten für Kinder. Antippen, um zu bestätigen, dass die Box von Erwachsenen genutzt wird.": "Spotify zakazuje použití ve službách pro děti. Klepněte a potvrďte, že box používají dospělí."
 }

@@ -4880,5 +4880,15 @@
  "Nur ausgewählte Erweiterungen mit eigener Seite am Display werden gezählt, zum Beispiel Fußball oder Wetter. Uhr, NFC oder Musiksteuerung bitte nicht auswählen.": "Bare de valgte utvidelsene med egen side på skjermen telles, for eksempel fotball eller vær. Ikke velg klokken, NFC eller musikkstyringen.",
  "Status nicht verfügbar": "Status ikke tilgjengelig",
  "Tageslimit in Minuten": "Daglig grense i minutter",
- "Verbleibend": "Igjen"
+ "Verbleibend": "Igjen",
+ "Gespeicherten Wert löschen?": "Slette den lagrede verdien?",
+ "Das Feld ist leer. Der gespeicherte Wert wird gelöscht und die Erweiterung nutzt ihn nicht mehr.": "Feltet er tomt. Den lagrede verdien slettes, og utvidelsen bruker den ikke lenger.",
+ "Spotify-Nutzungsbedingungen": "Spotifys bruksvilkår",
+ "Spotify untersagt den Einsatz seiner Plattform in Angeboten, die sich an Kinder richten. Richte Spotify deshalb nicht auf Boxen für Kinder ein.": "Spotify forbyr bruk av plattformen sin i tilbud rettet mot barn. Ikke sett opp Spotify på bokser for barn.",
+ "Ich bestätige, dass diese MuPiBox ausschließlich von Erwachsenen genutzt wird und ich Spotify gemäß den geltenden Spotify-Bedingungen nutze.": "Jeg bekrefter at denne MuPiBoxen kun brukes av voksne, og at jeg bruker Spotify i samsvar med gjeldende Spotify-vilkår.",
+ "Spotify lässt sich erst einrichten, wenn du das bestätigt hast.": "Spotify kan først settes opp når du har bekreftet dette.",
+ "Diese Box ist schon bei Spotify angemeldet und spielt weiter. Die Bestätigung gibt es seit Version 5.1.9.": "Denne boksen er allerede logget inn på Spotify og spiller videre. Bekreftelsen finnes siden versjon 5.1.9.",
+ "Bestätigt": "Bekreftet",
+ "Bitte zuerst die Spotify-Nutzungsbedingungen bestätigen.": "Bekreft Spotifys bruksvilkår først.",
+ "Spotify untersagt den Einsatz in Angeboten für Kinder. Antippen, um zu bestätigen, dass die Box von Erwachsenen genutzt wird.": "Spotify forbyr bruk i tilbud for barn. Trykk for å bekrefte at boksen brukes av voksne."
 }

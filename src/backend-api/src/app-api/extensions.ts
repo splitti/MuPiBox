@@ -182,6 +182,17 @@ function changeState(mutate: (state: State) => boolean | void): Promise<boolean>
 }
 
 // the names an extension may give what it sets up as root (checked at the install; the cleanup takes no other)
+/** The input devices (/sys/class/input/event*) on Bluetooth (bus type 0005), to apply a new udev rule to one connected already. */
+export async function bluetoothInputDevices(dir = '/sys/class/input'): Promise<string[]> {
+  const names = await fsp.readdir(dir).catch(() => [] as string[])
+  const out: string[] = []
+  for (const name of names.filter((n) => /^event\d+$/.test(n))) {
+    const bus = await fsp.readFile(path.join(dir, name, 'device', 'id', 'bustype'), 'utf8').catch(() => '')
+    if (bus.trim() === '0005') out.push(path.join(dir, name))
+  }
+  return out
+}
+
 const ruleNameOf = (id: string) => new RegExp(`^99-mpx-${id}[a-z0-9-]*\\.rules$`)
 const unitNameOf = (id: string) => new RegExp(`^mpx-${id}[a-z0-9-]*\\.(service|timer)$`)
 
@@ -1174,7 +1185,13 @@ async function installExtension(id: string, deps: ExtensionDeps, uploaded?: Pack
       // (input devices only for a rule of them, and only the USB keyboards: Xorg takes a change of an input device as
       // removed and added again - the touch screen let go of a finger on it)
       const inputRule = (sys.udev ?? []).some((rule) => /SUBSYSTEM=="input"/.test((files.get(rule.file) as Buffer | undefined)?.toString('utf8') ?? ''))
-      if (inputRule) await run('sudo', ['udevadm', 'trigger', '--subsystem-match=input', '--property-match=ID_INPUT_KEYBOARD=1', '--action=change'], 20000)
+      if (inputRule) {
+        await run('sudo', ['udevadm', 'trigger', '--subsystem-match=input', '--property-match=ID_INPUT_KEYBOARD=1', '--action=change'], 20000)
+        // (and the Bluetooth input devices connected already - a remote control with media keys only is no keyboard; never the touch
+        // screen, which is no Bluetooth device)
+        const bluetooth = await bluetoothInputDevices()
+        if (bluetooth.length > 0) await run('sudo', ['udevadm', 'trigger', '--action=change', ...bluetooth], 20000)
+      }
     }
     for (const group of sys.groups ?? []) {
       const r = await run('sudo', ['usermod', '-aG', group, 'dietpi'], 20000)

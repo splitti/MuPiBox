@@ -17,6 +17,8 @@ const PLAYS_FRESH_MS = 6 * 60 * 60 * 1000
 const SCENE_FRESH_MS = 24 * 60 * 60 * 1000
 const MAX_FILE = 120 * 1024 * 1024
 const MIN_FREE_FOR_OFFLINE = 1.5 * 1024 * 1024 * 1024
+// (a file is loaded while playing only with this much left on the SD card: the box itself needs room to run)
+const MIN_FREE_FOR_FILE = 500 * 1024 * 1024
 const FETCH_TIMEOUT_MS = 20 * 1000
 const FILE_TIMEOUT_MS = 120 * 1000
 
@@ -43,6 +45,11 @@ exports.activate = (host) => {
     }
   }
   const sleep = deps.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)))
+  // (the parts of loads cut short - power gone, server restarted - carry another process id and are never taken up again)
+  fs.promises
+    .readdir(cacheDir)
+    .then((names) => Promise.all(names.filter((n) => n.endsWith('.part')).map((n) => fs.promises.unlink(path.join(cacheDir, n)).catch(() => {}))))
+    .catch(() => {})
   const warn = (message) => (log.warn ?? log.info ?? console.warn).call(log, `[Extension interaktive-hoerspiele] ${message}`)
 
   // ---- small helpers -------------------------------------------------------------------------------------------------------
@@ -94,12 +101,23 @@ exports.activate = (host) => {
     return Array.isArray(plays) ? plays : []
   }
 
+  const refreshing = new Set()
   async function getScene(id) {
     const file = path.join(sceneDir, `${id}.json`)
-    if ((await ageOf(file)) < SCENE_FRESH_MS) {
-      const kept = await readJson(file)
-      if (kept) return kept
+    const kept = await readJson(file)
+    if (kept) {
+      // (an old copy is used as it is and fetched anew in the background: a box in a WLAN without internet does not wait
+      // 20 s for every scene of a play loaded for offline)
+      if ((await ageOf(file)) >= SCENE_FRESH_MS && !refreshing.has(id)) {
+        refreshing.add(id)
+        fetchScene(id, file).finally(() => refreshing.delete(id))
+      }
+      return kept
     }
+    return (await fetchScene(id, file)) ?? readJson(file)
+  }
+
+  async function fetchScene(id, file) {
     try {
       const body = await getJson(logic.sceneUrl(id))
       const scene = logic.normalizeScene(Array.isArray(body?.data) ? body.data[0] : null)
@@ -110,7 +128,7 @@ exports.activate = (host) => {
     } catch (error) {
       warn(`scene ${id}: ${error}`)
     }
-    return readJson(file)
+    return null
   }
 
   // ---- media: kept on the disk -----------------------------------------------------------------------------------------------
@@ -128,6 +146,7 @@ exports.activate = (host) => {
     const job = (async () => {
       const tmp = `${file}.${process.pid}.part`
       try {
+        if ((await freeBytes()) < MIN_FREE_FOR_FILE) throw new Error('disk is full')
         const response = await request(logic.mediaUrl(name), { signal: AbortSignal.timeout(FILE_TIMEOUT_MS) })
         if (!response.ok) throw new Error(`HTTP ${response.status}`)
         if (Number(response.headers?.get?.('content-length') ?? 0) > MAX_FILE) throw new Error('file too large')
@@ -470,8 +489,14 @@ exports.activate = (host) => {
     const play = await playOf(String(req.query?.play))
     if (!play) return refuse(res, 404, 'unknown_play')
     if (offline.get(play.slug)?.state === 'loading') return res.json({ ok: true, state: 'loading' })
-    if ((await freeBytes()) < MIN_FREE_FOR_OFFLINE) return refuse(res, 507, 'disk_space')
+    // (marked first: a second tap while the free space is asked does not start a second load)
+    const before = offline.get(play.slug)
     offline.set(play.slug, { state: 'loading', done: 0, total: 0, failed: 0 })
+    if ((await freeBytes()) < MIN_FREE_FOR_OFFLINE) {
+      if (before) offline.set(play.slug, before)
+      else offline.delete(play.slug)
+      return refuse(res, 507, 'disk_space')
+    }
     loadWholePlay(play)
     res.json({ ok: true, state: 'loading' })
   })

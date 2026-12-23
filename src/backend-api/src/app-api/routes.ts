@@ -94,6 +94,7 @@ import { playbackSnapshot } from '../playback-snapshot'
 import { type HeardStore, heardKeyOf, heardSettings, registerHeardAppRoutes } from '../heard'
 import { heardParam, tileKeyOfRow, tileParam } from './tile-key'
 import { applyTileTimeAction, setTileLimit, tileLimitsOf } from './tile-limits'
+import { SPOTIFY_TERMS_ERROR, spotifyTerms } from './spotify-terms'
 import { CACHE_DIR, LOGS_DIR, SERVER_CONFIG_DIR, WWW_DIR } from '../paths'
 import {
   REQUESTED_SCOPES,
@@ -899,6 +900,11 @@ export function createElternApiRouter(deps: ElternRouterDeps): Router {
    * optionally provided as ?return=/app (the default; the query ?spotify_connected=1 is appended to it).
    */
   router.get('/spotify-oauth/init', requireSession, (req, res) => {
+    // (a first set-up waits for the confirmation of Spotify's terms - see spotify-terms.ts)
+    if (spotifyTerms(deps.getMupiboxConfig()?.spotify as Record<string, unknown> | undefined).required) {
+      res.status(403).json({ ...SPOTIFY_TERMS_ERROR, redirect_to: '/app#/wizard' })
+      return
+    }
     const host = spotifyHost(req)
     if (typeof host !== 'string') {
       res.status(400).json({ error: 'no host header' })
@@ -2732,6 +2738,10 @@ export function createElternApiRouter(deps: ElternRouterDeps): Router {
     const clientSecret = typeof body.clientSecret === 'string' ? body.clientSecret.trim() : ''
     // (no clientSecret in the body: the stored one stays - the new app sends it only when one was typed)
     const keepSecret = body.clientSecret === undefined
+    if (spotifyTerms(deps.getMupiboxConfig()?.spotify as Record<string, unknown> | undefined).required) {
+      res.status(403).json(SPOTIFY_TERMS_ERROR)
+      return
+    }
     if (clientId.length < 16 || clientId.length > 64 || !/^[A-Za-z0-9]+$/.test(clientId)) {
       res.status(400).json({ error: 'clientId must be 16-64 alphanumeric characters' })
       return
@@ -2783,7 +2793,35 @@ export function createElternApiRouter(deps: ElternRouterDeps): Router {
       processPlaylists: sp.disableScraperForPlaylists !== true,
       // since when the login holds and until when (6 months), or that Spotify refused it (see spotify-auth-age.ts)
       login: await spotifyLoginAge(cfg),
+      // Spotify's terms: confirmed, needed before the set-up, the note of a box signed in before (see spotify-terms.ts)
+      terms: spotifyTerms(sp),
     })
+  })
+
+  /**
+   * POST /api/app/spotify-access/terms {accepted?: boolean, noticeSeen?: true}
+   * The confirmation that the box is used by grown-ups only (Spotify's terms), or the note of a box signed in before closed.
+   */
+  router.post('/spotify-access/terms', requireSession, requireCsrf, async (req, res) => {
+    const body = (req.body ?? {}) as { accepted?: unknown; noticeSeen?: unknown }
+    const accepted = body.accepted
+    if ((accepted !== undefined && typeof accepted !== 'boolean') || (body.noticeSeen !== undefined && body.noticeSeen !== true) || (accepted === undefined && body.noticeSeen === undefined)) {
+      res.status(400).json({ error: 'accepted must be true or false, noticeSeen true' })
+      return
+    }
+    await deps.updateMupiboxConfig((cfg) => {
+      const spotify = ((cfg.spotify as Record<string, unknown> | undefined) ?? {}) as Record<string, unknown>
+      if (accepted === true) {
+        spotify.termsAccepted = true
+        spotify.termsAcceptedAt = new Date().toISOString()
+      } else if (accepted === false) {
+        spotify.termsAccepted = false
+        spotify.termsAcceptedAt = ''
+      }
+      if (body.noticeSeen === true || accepted === true) spotify.termsNoticeSeen = true
+      cfg.spotify = spotify
+    })
+    res.json({ ok: true, terms: spotifyTerms(deps.getMupiboxConfig()?.spotify as Record<string, unknown> | undefined) })
   })
 
   /** GET /api/app/spotify-access/account - the Spotify account signed in (Premium: the display's player needs it) and
@@ -2947,20 +2985,16 @@ export function createElternApiRouter(deps: ElternRouterDeps): Router {
     res.json({ ok: r.ok })
   })
 
-  /** POST /api/app/bluetooth/scan  — runs scan_bt.sh, returns discovered
-   *  devices parsed from /tmp/bt_scan (tab-sep; col[1]=MAC, col[2]=name). */
+  /** POST /api/app/bluetooth/scan  — runs scan_bt.sh, returns the devices it prints (as "hcitool scan" did: a first line
+   *  "Scanning ...", then tab-separated; col[1]=MAC, col[2]=name). Read from its output: the script of 5.1.9 (bluetoothctl,
+   *  which finds Low Energy devices too) writes no /tmp/bt_scan any more - an old one there was the last hcitool search. */
   router.post('/bluetooth/scan', requireSession, requireCsrf, noController, async (_req, res) => {
-    await execCapture('sudo', ['-u', 'dietpi', '/usr/local/bin/mupibox/scan_bt.sh'], 30000)
+    const { stdout } = await execCapture('sudo', ['-u', 'dietpi', '/usr/local/bin/mupibox/scan_bt.sh'], 30000)
     const found: Array<{ mac: string; name: string }> = []
-    try {
-      const raw = readFileSync('/tmp/bt_scan', 'utf8')
-      for (const line of raw.split('\n')) {
-        const cols = line.split('\t')
-        const mac = (cols[1] ?? '').trim()
-        if (BT_MAC_RE.test(mac)) found.push({ mac, name: (cols[2] ?? '').trim() || mac })
-      }
-    } catch {
-      /* no scan file — return empty */
+    for (const line of stdout.split('\n')) {
+      const cols = line.split('\t')
+      const mac = (cols[1] ?? '').trim()
+      if (BT_MAC_RE.test(mac)) found.push({ mac, name: (cols[2] ?? '').trim() || mac })
     }
     res.json({ ok: true, found })
   })

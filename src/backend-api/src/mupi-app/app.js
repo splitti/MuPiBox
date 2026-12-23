@@ -1807,6 +1807,11 @@ async function loadNotices(root) {
   } else if (sync.body?.enabled && tok?.configured && tok.scopes_ok === false) {
     notes.push(['sync', 'Spotify-Anmeldung abgelaufen', 'Bitte neu verbinden, damit der Sync weiterläuft.', 'spotify'])
   }
+  // Spotify's terms (5.1.9): a box signed in before is asked once to confirm them; closed, the note stays away
+  if (access.body?.terms?.notice) {
+    const seen = () => api(`${API}/spotify-access/terms`, { method: 'POST', body: { noticeSeen: true } })
+    notes.push(['info', 'Spotify-Nutzungsbedingungen', 'Spotify untersagt den Einsatz in Angeboten für Kinder. Antippen, um zu bestätigen, dass die Box von Erwachsenen genutzt wird.', 'spotify', seen])
+  }
   // Spotify blocks the box's requests (too many - see spotify-block.ts): until when, without reading logs
   const block = sync.body?.spotify_block
   clearTimeout(root.blockOver)
@@ -7264,6 +7269,10 @@ async function connectSpotify() {
     toast('Erst die Client ID eintragen (Assistent, Schritt 3)', 'info')
     return go('wizard')
   }
+  if (r.body?.error === 'spotify_terms') {
+    toast('Bitte zuerst die Spotify-Nutzungsbedingungen bestätigen.', 'info')
+    return go('wizard')
+  }
   toast('Die Anmeldung ließ sich nicht starten', 'info')
 }
 
@@ -7299,7 +7308,50 @@ function spotifySteps() {
   ]
 }
 
-const spKv = (rows) => `<dl class="kv">${rows.filter(Boolean).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`
+// Spotify's terms (5.1.9, as in the MuPiBox NG): a first set-up waits for the confirmation that the box is used by
+// grown-ups only; a box signed in before goes on playing and shows the same card once (see app-api/spotify-terms.ts)
+function spotifyTermsCard(a = spot.access ?? {}) {
+  const t = a.terms ?? {}
+  if (!t.required && !t.notice) return ''
+  const link = (href, text) => `<a href="${href}" target="_blank" rel="noopener noreferrer">${esc(text)}</a>`
+  return `<section class="card wide sp-terms"><h2>Spotify-Nutzungsbedingungen</h2>
+    <p class="help"><span>Spotify untersagt den Einsatz seiner Plattform in Angeboten, die sich an Kinder richten. Richte Spotify deshalb nicht auf Boxen für Kinder ein.</span> ${link('https://developer.spotify.com/policy', 'Spotify Developer Policy')} · ${link('https://www.spotify.com/legal/end-user-agreement/', 'Spotify-Nutzungsbedingungen')}</p>
+    <label class="sp-terms-check"><input type="checkbox" id="sp-terms" ${t.accepted ? 'checked' : ''}><span>Ich bestätige, dass diese MuPiBox ausschließlich von Erwachsenen genutzt wird und ich Spotify gemäß den geltenden Spotify-Bedingungen nutze.</span></label>
+    <p class="help" style="margin:0">${esc(t.required ? 'Spotify lässt sich erst einrichten, wenn du das bestätigt hast.' : 'Diese Box ist schon bei Spotify angemeldet und spielt weiter. Die Bestätigung gibt es seit Version 5.1.9.')}</p>
+    ${t.notice ? `<div class="btns"><button class="btn" data-terms="seen">Ausblenden</button></div>` : ''}</section>`
+}
+
+// The card's checkbox and its "Ausblenden": stored at once, then the page anew
+function mountSpotifyTerms(root, page) {
+  const again = async () => {
+    await loadSpotify().catch(() => undefined)
+    if (currentPage()?.id === page.id) renderPage(page, false)
+  }
+  const box = $('#sp-terms', root)
+  if (box) {
+    box.onchange = async () => {
+      box.disabled = true
+      const r = await api(`${API}/spotify-access/terms`, { method: 'POST', body: { accepted: box.checked } })
+      if (!r.ok) {
+        box.checked = !box.checked
+        box.disabled = false
+        return toast('Nicht gespeichert', 'info')
+      }
+      if (box.checked) toast('Bestätigt')
+      await again()
+    }
+  }
+  const seen = root.querySelector('[data-terms="seen"]')
+  if (seen) {
+    seen.onclick = async () => {
+      const r = await api(`${API}/spotify-access/terms`, { method: 'POST', body: { noticeSeen: true } })
+      if (!r.ok) return toast('Nicht gespeichert', 'info')
+      await again()
+    }
+  }
+}
+
+const spKv = (rows) =>`<dl class="kv">${rows.filter(Boolean).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`
 
 function spotifyTop() {
   const s = spot.status ?? {}
@@ -7314,6 +7366,9 @@ function spotifyTop() {
   const conflicts = st.conflicts ?? []
   const prefix = s.playlist_prefix || state.boxName || 'MuPiBox'
   const parts = []
+  // (Spotify's terms: before the set-up, or once on a box signed in before)
+  const terms = spotifyTermsCard(a)
+  if (terms) parts.push(terms)
 
   if (!ready) {
     // not (fully) set up, or the login is gone: what is missing, and the way there
@@ -7464,6 +7519,7 @@ function mountSpotify(root, page) {
       }),
   }
   for (const b of root.querySelectorAll('[data-sp]')) b.onclick = () => acts[b.dataset.sp]()
+  mountSpotifyTerms(root, page)
   const pl = $('#sp-pl', root)
   if (pl) {
     pl.onchange = async (e) => {
@@ -7572,7 +7628,7 @@ function mountSpotifyAccess(root, page) {
       if (!/^[A-Za-z0-9]{16,64}$/.test(clientId)) return toast('Die Client ID hat 16–64 Buchstaben und Ziffern', 'info')
       if (secret && !/^[A-Za-z0-9]{16,64}$/.test(secret)) return toast('Der Client Secret hat 16–64 Buchstaben und Ziffern', 'info')
       const r = await api(`${API}/spotify-credentials`, { method: 'POST', body: secret ? { clientId, clientSecret: secret } : { clientId } })
-      if (!r.ok) return toast(r.body?.error ?? 'Nicht gespeichert', 'info')
+      if (!r.ok) return toast(r.body?.message ?? r.body?.error ?? 'Nicht gespeichert', 'info')
       toast('Gespeichert')
       await loadSpotify().catch(() => undefined)
       if (currentPage()?.id === page.id) renderPage(page, false)
@@ -7628,11 +7684,15 @@ function wizardTop() {
   const at = wz.step
   const a = spot.access ?? {}
   const login = spotifyLogin(a)
+  // (Spotify's terms not confirmed yet: the card above the step, and no step on before it is)
+  const terms = spotifyTermsCard(a)
+  const held = a.terms?.required ? ' disabled' : ''
   const bar = `<ol class="wz-steps">${steps
     .map((x, i) => `<li class="${x.done ? 'done' : ''}${i === at ? ' current' : ''}"><button type="button" data-step="${i}"${i === at ? ' aria-current="step"' : ''}><span class="bar"></span><span class="lbl">${x.done ? icon('check', 14) : `<i>${i + 1}</i>`}${esc(x.short)}</span></button></li>`)
     .join('')}</ol>`
   if (at < 0) {
     return [
+      ...(terms ? [terms] : []),
       `<section class="card wide wz">${bar}<h2>Alles eingerichtet</h2><p class="help">${spot.status?.enabled ? 'Die Box spielt Spotify, und der Smart-Sync holt deine Playlists.' : 'Die Box spielt Spotify.'} Einen Schritt antippen, um ihn noch einmal anzusehen.</p>
         <ul class="sp-checks">${steps.map((x) => `<li class="${x.done ? 'done' : ''}">${icon(x.done ? 'check' : 'chevron', 16)}<span>${esc(x.title)}${x.optional && !x.done ? ' <small>(optional, aus)</small>' : ''}</span></li>`).join('')}</ul>
         ${login.days != null ? `<p class="help" style="margin:0">${esc(`Die Anmeldung gilt bis ${login.until}; die Box erinnert rechtzeitig.`)}</p>` : ''}
@@ -7643,7 +7703,7 @@ function wizardTop() {
   const body = {
     app: `<h2>Spotify-App anlegen</h2>
       <p class="help">Die Box braucht eine eigene, kostenlose Spotify-App. Auf developer.spotify.com mit deinem Spotify-Konto anmelden und „Create app“ wählen – die Felder dafür kommen im nächsten Schritt.</p>
-      <div class="btns"><button class="btn" data-wz="devsite">${icon('ext', 18)}developer.spotify.com öffnen</button></div>`,
+      <div class="btns"><button class="btn" data-wz="devsite"${held}>${icon('ext', 18)}developer.spotify.com öffnen</button></div>`,
     fields: `<h2>Felder ausfüllen</h2><p class="help">Diese Werte in die neue Spotify-App eintragen (nachträglich: „Settings“ › „Edit“).</p>
       ${spKv([
         ['App name', state.boxName || 'MuPiBox'],
@@ -7657,7 +7717,7 @@ function wizardTop() {
       <div class="field"><label for="wz-secret">Client Secret</label><div class="input-wrap"><input class="input has-eye mono" id="wz-secret" type="password" ${NO_PW_MANAGER} placeholder="${a.hasSecret ? 'gespeichert – leer lassen = behalten' : 'aus der Spotify-App'}"><button type="button" class="eye" data-eye aria-label="Anzeigen">${icon('eye', 18)}</button></div></div>`,
     login: `<h2>Bei Spotify anmelden</h2><p class="help">Öffnet Spotify: anmelden und zustimmen, danach kommst du hierher zurück. Die Anmeldung gilt 6 Monate – die Box erinnert 14 und 3 Tage vorher.</p>
       ${a.connected ? spKv([['Status', login.state === 'refused' ? 'Von Spotify abgelehnt – bitte neu anmelden' : 'Angemeldet'], login.until && ['Gültig bis', login.until]]) : ''}
-      <div class="btns"><button class="btn${step.done ? '' : ' primary'}" data-wz="connect">${icon('sync', 18)}${a.connected ? 'Neu anmelden' : 'Mit Spotify verbinden'}</button></div>`,
+      <div class="btns"><button class="btn${step.done ? '' : ' primary'}" data-wz="connect"${held}>${icon('sync', 18)}${a.connected ? 'Neu anmelden' : 'Mit Spotify verbinden'}</button></div>`,
     sync: `<h2>Smart-Sync <small class="wz-opt">optional</small></h2><p class="help">Playlists in deinem Spotify, deren Name mit dem Präfix beginnt, landen von selbst auf der Box – z. B. „${esc(String(state.values.get('prefix') ?? state.boxName ?? 'MuPiBox'))} Hörspiele“. Ohne Smart-Sync fügst du Spotify-Inhalte von Hand hinzu.</p>
       <div class="field"><label for="wz-prefix">Playlist-Präfix</label><input class="input" id="wz-prefix" value="${esc(String(state.values.get('prefix') ?? state.boxName ?? ''))}" maxlength="30" autocomplete="off"></div>`,
   }[step.id]
@@ -7666,9 +7726,10 @@ function wizardTop() {
   const nextBtn = last
     ? `<button class="btn" data-wz="skip">Ohne Smart-Sync</button><button class="btn primary" data-wz="finish">${spot.status?.enabled ? 'Speichern' : 'Smart-Sync einschalten'}</button>`
     : step.id === 'keys'
-      ? `<button class="btn primary" data-wz="savekeys">Speichern und weiter</button>`
-      : `<button class="btn primary" data-wz="next"${step.id === 'login' && !step.done ? ' disabled' : ''}>Weiter</button>`
+      ? `<button class="btn primary" data-wz="savekeys"${held}>Speichern und weiter</button>`
+      : `<button class="btn primary" data-wz="next"${(step.id === 'login' && !step.done) || held ? ' disabled' : ''}>Weiter</button>`
   return [
+    ...(terms ? [terms] : []),
     `<section class="card wide wz">${bar}<div class="wz-count">${esc(`Schritt ${at + 1} von ${steps.length}`)}</div>${body}
       <div class="wz-foot"><button class="btn" data-wz="back"${at === 0 ? ' disabled' : ''}>${icon('back', 18)}Zurück</button><span class="wz-next">${nextBtn}</span></div></section>`,
   ]
@@ -7697,7 +7758,7 @@ function mountWizard(root, page) {
       const unchanged = clientId === spot.access?.clientId && !clientSecret
       if (!unchanged) {
         const r = await api(`${API}/spotify-credentials`, { method: 'POST', body: clientSecret ? { clientId, clientSecret } : { clientId } })
-        if (!r.ok) return toast(r.body?.error ?? 'Nicht gespeichert', 'info')
+        if (!r.ok) return toast(r.body?.message ?? r.body?.error ?? 'Nicht gespeichert', 'info')
         toast(clientSecret ? 'Client ID und Secret gespeichert' : 'Client ID gespeichert')
         await loadSpotify().catch(() => undefined)
       }
@@ -7720,6 +7781,7 @@ function mountWizard(root, page) {
   }
   for (const b of root.querySelectorAll('[data-wz]')) b.onclick = () => acts[b.dataset.wz]()
   for (const b of root.querySelectorAll('[data-step]')) b.onclick = () => show(Number(b.dataset.step))
+  mountSpotifyTerms(root, page)
 }
 
 /* Cover: own pictures (e.g. for radio streams) and the online covers of NAS and local albums */
@@ -10443,8 +10505,8 @@ async function loadBluetooth() {
 
 // (a found device that told no name: its address only - those go under "Weitere Geräte")
 const btNameless = (d) => !d.name || d.name === d.mac || /^([0-9A-F]{2}[:-]){5}[0-9A-F]{2}$/i.test(d.name)
-// how long a search takes about (the backend scans ~20 s, see /bluetooth/scan)
-const BT_SCAN_S = 25
+// how long a search takes about (the backend scans ~10 s, see /bluetooth/scan)
+const BT_SCAN_S = 15
 
 function btTop() {
   const b = hw.bt ?? {}
@@ -17793,7 +17855,10 @@ async function loadExtensions() {
   if (!r.ok) throw new Error(`extensions ${r.status}`)
   Object.assign(exts, { installed: [], catalog: [], catalogError: null }, r.body)
   // (an extension installed, removed or updated: its texts come or go with it)
-  void refreshExtensionTexts().catch(() => undefined)
+  void refreshExtensionTexts(() => {
+    const page = currentPage()
+    if (page) renderPage(page, false)
+  }).catch(() => undefined)
   // (an extension switched on or off, installed or removed: its page comes or goes with it)
   setExtPages(exts.installed.filter((e) => e.enabled && e.ui?.place === 'system').map((e) => ({ id: e.id, title: e.ui.title, icon: e.icon, adopt: e.ui.adopt ?? [], pages: e.ui.items.filter((i) => i.type === 'heading' && i.page).map((i) => ({ title: i.label, help: i.help ?? '' })) })))
   // (the side bar lists the settings pages of the extensions under "Erweiterungen": it follows when one comes or goes)
@@ -19374,6 +19439,8 @@ function extFormMount(sheet, e, fields, saved, redraw) {
       const numeric = input.type === 'number'
       // (an empty number is no 0; an empty secret clears the one that is stored - and asks for something only when none is)
       if ((numeric || (secret && !e.settings?.[`${key}Set`])) && !text) return toast('Bitte etwas eintragen', 'info')
+      // (the field of a stored secret looks empty: a tap on its button without a new one deletes it only when asked)
+      if (secret && !text && !(await ask('Gespeicherten Wert löschen?', 'Das Feld ist leer. Der gespeicherte Wert wird gelöscht und die Erweiterung nutzt ihn nicht mehr.', 'Löschen'))) return
       button.disabled = true
       const ok = await save({ [key]: numeric ? Number(text) : text }, false)
       button.disabled = false

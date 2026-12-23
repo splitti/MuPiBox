@@ -173,6 +173,24 @@
     }
   },
   {
+    "id": "remote",
+    "name": "Bluetooth-Fernbedienung",
+    "version": "1.1.1",
+    "description": "Eine Bluetooth-Fernbedienung steuert die Box: Play/Pause, nächster und vorheriger Titel, lauter und leiser (in festen Prozent-Schritten). Gekoppelt wird sie direkt auf der Seite der Erweiterung, mit denselben Bluetooth-Karten wie unter Einstellungen > Audio > Bluetooth.",
+    "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjEyMCAwIDI4MCA1MTIiPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iY3VycmVudENvbG9yIiBzdHJva2Utd2lkdGg9IjIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik0xMzggMTY4VjQ0UTEzOCAxMiAxNzAgMTJIMjkwUTMyMiAxMiAzMjIgNDRWMzI0Ii8+PHBhdGggZD0iTTEzOCAyMzhWMzY2SDIwNU0xMzkgMTkyaC4xIi8+PHBhdGggZD0iTTE5MiAxMDBoMThNMjUyIDEwMGgxOE0yMjIgMTQ4aDE4Ii8+PGNpcmNsZSBjeD0iMjMwIiBjeT0iMjQyIiByPSI0NyIvPjxwYXRoIGQ9Ik0yMjkgMjQyaC4xIi8+PHBhdGggZD0iTTE0MCAzNzhRMTQ2IDQ0MCAyMjYgNDQ4Ii8+PHBhdGggZD0iTTIwNSAzMzBWMzEyUTIwNSAyOTMgMjMzIDI5M1EyNjUgMjkzIDI2NSAzMTJWMzYyTDMyMiAzMjQiLz48cGF0aCBkPSJNMjA1IDMzMFY0MDZMMjQwIDQ3MlY0OTZIMzUyVjQ1MEwzNzQgMzQ2UTM4NCAzMTggMzcyIDI5NkwzMjYgMjIwIi8+PC9nPjwvc3ZnPgo=",
+    "hostApi": 24,
+    "url": "https://raw.githubusercontent.com/wowa1990/MuPiBox/upstream-v5.1-pr/extensions/dist/remote-1.1.1.mpx",
+    "sha256": "4368822ca518dc8cdd4145274acaa7fdeb819bd0ce6eef24d9cc0a3dde63253c",
+    "size": 32623,
+    "resources": {},
+    "system": {
+      "udev": 1,
+      "units": [],
+      "groups": [],
+      "packages": []
+    }
+  },
+  {
     "id": "weather",
     "name": "Wetter",
     "version": "1.20.2",

@@ -103,8 +103,9 @@ const SEPARATORS = /( · | – | — | › | \| |: )/
 const JOINERS = / · | › | \| /
 
 // Texts the extensions bring along (i18n/<language>.json in their package: the German text -> its translation). The app sets how they are
-// fetched (the box answers { en, own } for a language - see setExtensionTextLoader); they win over the app's own file of the same language
-// and over the English of both, so an extension that has its texts does not show a fallback.
+// fetched (the box answers { en, own } for a language - see setExtensionTextLoader); they win over the English of both, so an extension
+// that has its texts does not show a fallback - but not over the app's own file: a key of an extension ("Speichern") does not change the
+// texts of the core.
 let extLoader = null
 let extSeen = '' // what the last answer was (the page is translated again only when it changed)
 export function setExtensionTextLoader(fn) {
@@ -121,13 +122,15 @@ async function loadExtensionTexts() {
     return { en: {}, own: {} }
   }
 }
-/** Loads the texts of the extensions again (installed, removed, a new version) and translates what is on the page */
-export async function refreshExtensionTexts() {
+/** Loads the texts of the extensions again (installed, removed, a new version). When they changed, `redraw` draws the page anew (it
+ *  is translated as it is drawn); without one - at the start, before a page is there - what is on the page is translated. */
+export async function refreshExtensionTexts(redraw) {
   if (!extLoader) return
   const before = extSeen
   await loadLanguage()
   if (extSeen === before) return
-  done = new WeakMap()
+  if (redraw) return redraw()
+  // (a page already translated is not translated a second time: a translation that is by chance a German key would change again)
   tree(document.body)
 }
 
@@ -143,11 +146,15 @@ async function loadFile(code) {
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 /** Loads the language (and English for what it lacks). German needs nothing. */
+let loadingGen = 0
 export async function loadLanguage() {
+  // (two loads at once - the language changed while the texts of the extensions are asked again: the later one counts)
+  const gen = ++loadingGen
   document.documentElement.lang = lang
   const [own, en] = lang === 'de' ? [{}, {}] : await Promise.all([loadFile(lang), lang === DEFAULT ? {} : loadFile(DEFAULT)])
   const ext = await loadExtensionTexts()
-  const all = { ...en, ...ext.en, ...own, ...ext.own }
+  if (gen !== loadingGen) return
+  const all = { ...en, ...ext.en, ...ext.own, ...own }
   exact = new Map()
   patterns = []
   for (const [src, dst] of Object.entries(all)) {

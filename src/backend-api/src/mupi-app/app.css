@@ -915,6 +915,10 @@ input[type="range"]:disabled { opacity: .4; cursor: default; }
 .sp-head h2 { margin: 0; }
 .sp-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 28px; }
 @media (max-width: 640px) { .sp-cols { grid-template-columns: minmax(0, 1fr); } .sp-cols > div + div .kv div:first-child { border-top: 1px solid var(--mp-border); } }
+.sp-terms { border: 1px solid var(--mp-warn, #c9a227); }
+.sp-terms a { color: var(--mp-accent); }
+.sp-terms-check { display: flex; align-items: flex-start; gap: 12px; cursor: pointer; }
+.sp-terms-check input { flex: none; width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--mp-accent); }
 .sp-checks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .sp-checks li { display: flex; align-items: center; gap: 10px; color: var(--mp-muted); }
 .sp-checks li .ic { flex: none; width: 24px; height: 24px; padding: 4px; border-radius: 50%; background: var(--mp-chip); }

@@ -4880,5 +4880,15 @@
  "Nur ausgewählte Erweiterungen mit eigener Seite am Display werden gezählt, zum Beispiel Fußball oder Wetter. Uhr, NFC oder Musiksteuerung bitte nicht auswählen.": "Alleen de gekozen extensies met een eigen pagina op het scherm worden geteld, bijvoorbeeld voetbal of weer. Kies niet de klok, NFC of de muziekbediening.",
  "Status nicht verfügbar": "Status niet beschikbaar",
  "Tageslimit in Minuten": "Daglimiet in minuten",
- "Verbleibend": "Over"
+ "Verbleibend": "Over",
+ "Gespeicherten Wert löschen?": "Opgeslagen waarde verwijderen?",
+ "Das Feld ist leer. Der gespeicherte Wert wird gelöscht und die Erweiterung nutzt ihn nicht mehr.": "Het veld is leeg. De opgeslagen waarde wordt verwijderd en de extensie gebruikt hem niet meer.",
+ "Spotify-Nutzungsbedingungen": "Gebruiksvoorwaarden van Spotify",
+ "Spotify untersagt den Einsatz seiner Plattform in Angeboten, die sich an Kinder richten. Richte Spotify deshalb nicht auf Boxen für Kinder ein.": "Spotify verbiedt het gebruik van zijn platform in diensten die op kinderen zijn gericht. Stel Spotify daarom niet in op boxen voor kinderen.",
+ "Ich bestätige, dass diese MuPiBox ausschließlich von Erwachsenen genutzt wird und ich Spotify gemäß den geltenden Spotify-Bedingungen nutze.": "Ik bevestig dat deze MuPiBox uitsluitend door volwassenen wordt gebruikt en dat ik Spotify gebruik volgens de geldende Spotify-voorwaarden.",
+ "Spotify lässt sich erst einrichten, wenn du das bestätigt hast.": "Spotify kan pas worden ingesteld als je dit hebt bevestigd.",
+ "Diese Box ist schon bei Spotify angemeldet und spielt weiter. Die Bestätigung gibt es seit Version 5.1.9.": "Deze box is al bij Spotify aangemeld en speelt gewoon door. De bevestiging bestaat sinds versie 5.1.9.",
+ "Bestätigt": "Bevestigd",
+ "Bitte zuerst die Spotify-Nutzungsbedingungen bestätigen.": "Bevestig eerst de gebruiksvoorwaarden van Spotify.",
+ "Spotify untersagt den Einsatz in Angeboten für Kinder. Antippen, um zu bestätigen, dass die Box von Erwachsenen genutzt wird.": "Spotify verbiedt gebruik in diensten voor kinderen. Tik om te bevestigen dat de box door volwassenen wordt gebruikt."
 }
