@@ -4,9 +4,9 @@
 
 This extension connects the box to your own [Audiobookshelf](https://www.audiobookshelf.org) server. The box only talks to the server whose address you enter. With OIDC, your browser also talks to the server's sign-in service.
 
-> Version 1.1.0. Requires MuPiBox Classic 5.1 or later (the box at home must be updated to it) and an Audiobookshelf server (tested with version 3.0.1).
+> Version 1.2.0. Requires MuPiBox Classic 5.1 or later (the box at home must be updated to it) and an Audiobookshelf server (tested with version 3.0.1).
 
-This guide has two parts: [In the parents' app](#in-the-parents-app) (setup, downloading, deleting, status) and [On the box's display](#on-the-boxs-display) (library, listening, downloading).
+This guide has two parts: [In the parents' app](#in-the-parents-app) (setup, downloading, deleting, status) and [On the box's display](#on-the-boxs-display) (library, listening, downloading). There is also [Home Assistant and other controls](#home-assistant-and-other-controls).
 
 ## Before you start
 
@@ -158,7 +158,8 @@ The copy plays like any audiobook of the box, also without a connection. Also:
 
 - **Its progress goes to the server** as when streaming: every 30 seconds, on pause, on stop and at the end. Without a connection the box keeps it and sends it later. This holds for downloaded books and for copies you put on the box yourself.
 - A copy you put there yourself must have **as many audio files** as the book on the server. Otherwise a place in the copy cannot be matched to a place in the book, and the box does not send its progress (the log says so).
-- **A tap in the Audiobookshelf tab** starts the copy where the account left off, also when someone last listened on the phone. Started from the box's audiobook area, the box's "Resume" applies.
+- **A tap in the Audiobookshelf tab** starts the copy where the account left off, also when someone last listened on the phone.
+- **Started another way** (Home Assistant, buttons, the box's audiobook area): if the copy begins at its start, the box jumps to the place heard last. If the server can't be reached, it takes the place it knew last. A book finished on the server starts from the beginning. If the box resumes by itself ("Resume"), its own place stays. Until the jump the box reports nothing to the server, so the start of the book never overwrites the progress there.
 - The box counts a copy's progress for the account it is signed in with. After a change of account or server it no longer sends it.
 
 ### Downloading on the display
@@ -174,6 +175,20 @@ Every book that is not on the box has an arrow at the top right of its cover. Ta
 | "Server not reachable" | The server does not answer when a book is tapped. |
 | "Loads next" | Another book is loading; this one waits. |
 | A note about a download | See the error table below (D-01 to D-15). A download started in the app reports only in the app. |
+
+## Home Assistant and other controls
+
+An Audiobookshelf book plays through the box's player. So everything that controls or reads the player works as with a title of the box: the Home Assistant integration, MQTT, and the extensions "Buttons", "Media Control" and "OLED display". There is nothing to set up. The extension doesn't ask any of these controls by itself.
+
+- **Shown while streaming:** the book, the chapter as the title, the chapter's number and the number of chapters, the position and length of the chapter.
+- **Commands:** play, pause, stop, next, previous, seeking within the chapter and volume work as on the display. MQTT only has play, pause and volume. On pause and stop the progress goes to the server.
+- **Downloaded books** show in Home Assistant as local titles of the box, with their author. Started from Home Assistant, they go on at the place heard last, see [Audiobooks that are on the box](#audiobooks-that-are-on-the-box).
+
+Limits, without a change to MuPiBox itself:
+
+- Streamed books show **no cover** and no author in Home Assistant.
+- Streamed books **can't be started from Home Assistant**, only on the display. Downloaded ones can.
+- "Play" in Home Assistant, with nothing loaded, resumes the last entry of the box's "Continue listening" (in the app: "Resume"). Streamed books aren't in it, so another title starts.
 
 ## Downloading: how the box handles it
 

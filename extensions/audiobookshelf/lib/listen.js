@@ -3,7 +3,9 @@
 // of the server; what the server did not take is kept and sent later (W-03), the place heard last wins (FA-024), and the clock
 // of the box is checked first (W-05). A copy on the box (downloaded or put there by hand, FA-026) tells the server where it is
 // too: as a session of the box's own (/api/session/local), like progress heard offline; tapped on a tab, it starts where the
-// account got to.
+// account got to. Started another way - from Home Assistant, a button, the player's own list - it goes on at the place heard last
+// as well (FA-039): the player part jumps there when the player began it at its start (not when the box went on itself), and
+// reports nothing before. Not reachable, the place the box knows last counts (copies.json).
 //
 // The player part (player.js) plays the "folder" FOLDER: it asks /now for the tracks, mpv plays the audio files from a stream
 // server of this part on 127.0.0.1 (the token of the account stays here), and the player part tells /sync where it is. /now,
@@ -213,6 +215,7 @@ function createListening({
       durations: files.map((f) => f.duration),
       size: files.reduce((n, f) => n + f.size, 0),
       downloaded: known?.downloaded === true,
+      ...(known?.place && known.itemId === book.id ? { place: known.place } : {}),
     }
     copies.put(found.rel, entry)
     return entry
@@ -231,9 +234,40 @@ function createListening({
     } catch {
       // (the place of the server below, as it is)
     }
-    const p = await account.authorized(client, (t) => client.mediaProgress(t, book.id))
-    const time = !p || p.finished ? 0 : p.currentTime
+    const time = await serverPlace(entry)
     wish = { rel: found.rel, ...placeIn(entry.durations, time), until: now() + WISH_MS }
+  }
+
+  /** Remembers where a copy is, as the place known last on the box (FA-039: it counts when the server cannot be asked). */
+  function keepPlace(rel, entry, time, finished) {
+    entry.place = { time: Math.max(0, Number(time) || 0), finished: finished === true, at: now() }
+    copies.put(rel, entry)
+  }
+
+  /** The place of the account in the copy's book at the server (the box's unsent places go first), in seconds; a finished book: 0. */
+  async function serverPlace(entry) {
+    const client = clientFor()
+    try {
+      await flush((await client.status()).date)
+    } catch {
+      // (the place of the server below, as it is)
+    }
+    const p = await account.authorized(client, (t) => client.mediaProgress(t, entry.itemId))
+    return !p || p.finished ? 0 : Number(p.currentTime) || 0
+  }
+
+  /** Where a copy started another way goes on (FA-039): the server's place, else the one known last on the box; null: none. */
+  async function lastPlace(rel, entry) {
+    if (connected()) {
+      try {
+        return placeIn(entry.durations, await serverPlace(entry))
+      } catch {
+        // (the server did not answer: what the box knows)
+      }
+    }
+    const kept = copies.get(rel)?.place ?? entry.place
+    if (!kept) return null
+    return placeIn(entry.durations, kept.finished ? 0 : kept.time)
   }
 
   /** A folder the player plays, if it is one of the box's audiobooks: { rel, dir, files }. */
@@ -269,7 +303,15 @@ function createListening({
     const w = wish && wish.rel === rel && now() < wish.until ? { index: wish.index, at: wish.at } : null
     wish = null
     log.info(`[audiobookshelf] the copy "${rel}" plays: its progress goes to the server`)
-    return { ok: true, sid, files: entry.durations.length, start: w }
+    if (w) return { ok: true, sid, files: entry.durations.length, start: w, tapped: true }
+    // (started another way - Home Assistant, say: the player part jumps here if the player began at the start, FA-039)
+    let last = null
+    try {
+      last = await lastPlace(rel, entry)
+    } catch {
+      // (nothing known: it plays as the player began it)
+    }
+    return { ok: true, sid, files: entry.durations.length, start: last, tapped: false }
   }
 
   /** Where a copy is: { sid, index, seconds, listened, close, finished }. Kept and sent as a session of the box (FA-016, FA-026). */
@@ -277,6 +319,11 @@ function createListening({
     const sid = String(body?.sid ?? '')
     const play = copyPlays.get(sid)
     if (!play) return { ok: false }
+    // (stopped before the player part jumped to the place heard last: nothing of it counts, FA-039)
+    if (body.discard === true) {
+      copyPlays.delete(sid)
+      return { ok: true }
+    }
     const { entry } = play
     const finished = body.finished === true
     const time = finished
@@ -286,6 +333,7 @@ function createListening({
     play.listening += listened
     const close = body.close === true || finished
     if (close) copyPlays.delete(sid)
+    keepPlace(play.rel, entry, time, finished)
     const client = clientFor()
     // (a copy of another server or account: its book is not there)
     if (entry.server !== client.base || entry.userId !== (account.current(client.base)?.user.id ?? ''))

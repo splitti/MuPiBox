@@ -200,6 +200,44 @@ test('progress: every 30 s while it plays, at a pause and at the stop to the ser
   assert.equal(lib.entries.find((e) => e.id === 'en-r').progress, 57)
 })
 
+test('FA-038, NFA-007: Home Assistant (integration and MQTT) asks and steers the player of the box - what it reads and does with a stream fits one chapter', async (t) => {
+  // (the player of the box asks these functions of the extension for every one who asks it: the display, Home Assistant, MQTT,
+  //  the buttons - none is asked for by name)
+  const { abs, box } = await signedIn(t)
+  await box.ask('/play?id=en-r')
+  const p = playerFor(box)
+  // album and totalTracks of /local
+  assert.deepEqual(await p.logic.play(), { album: 'The Tale of Little Pig Robinson', totalTracks: 3 })
+  // currentTrackname and the track list of currentTracknr
+  assert.equal(p.logic.trackName(2), 'Chapter II')
+  assert.deepEqual(
+    p.logic.tracklist().map((x) => [x.position, x.name]),
+    [
+      [1, 'Chapter I'],
+      [2, 'Chapter II'],
+      [3, 'Chapter III'],
+    ],
+  )
+  // positionSeconds and durationSeconds: of the chapter, not of the file
+  assert.deepEqual(p.logic.progress(126, 1), { position: 26, duration: 100, progress: 26 })
+  // seekpos:<percent> - a place of the same chapter, as a time of its file; "previous" at the start of the chapter: 0 %
+  assert.equal(p.logic.seek(50, 1), 150)
+  assert.equal(p.logic.seek(0, 1), 100)
+  assert.equal(p.logic.seek(100, 1), 200)
+  // next: mpv plays the next chapter - the numbers follow
+  p.mpv.index = 2
+  assert.deepEqual(p.logic.progress(230, 2), { position: 30, duration: 100, progress: 30 })
+  assert.equal(p.logic.seek(50, 2), 250)
+  // pause and stop of Home Assistant are those of the player: the place goes to the server (FA-016)
+  await p.play(5, 230)
+  await p.pause()
+  assert.equal(abs.state.syncs.at(-1).currentTime, 235)
+  p.logic.onStop()
+  await settle()
+  assert.equal(abs.state.syncs.at(-1).kind, 'close')
+  assert.equal(abs.state.progress['en-r'].currentTime, 235)
+})
+
 test('the end of the book: the session closes at its end, the book is finished', async (t) => {
   const { abs, box } = await signedIn(t)
   await box.ask('/play?id=en-r')

@@ -7,7 +7,10 @@
 // The playing time and quiet hours of the box apply as to every album: the player starts it like one (FA-023).
 // A copy of a book on the box (a folder of the box's audiobooks, FA-026) plays as any folder of the box; this part only watches
 // it and tells the API part where it is, which sends it to the server (FA-016). Tapped on a tab, it starts where the account
-// got to: the API part says so once.
+// got to: the API part says so once. Started another way (Home Assistant, a button, the player's own list: the player of the box
+// tells which, not who asked - NFA-007), it goes on at the place heard last if the player began it at its start; if the box went
+// on itself (its "Fortsetzen"), it stays there. Until then nothing is reported: the start of the book never overwrites the place
+// at the server (FA-039).
 
 const FOLDER = '_audiobookshelf_'
 const API = 'http://127.0.0.1:8200/api/ext/audiobookshelf'
@@ -18,6 +21,8 @@ const TICK_MS = 1000
 const STILL_MS = 2500
 // a track left this far before its end, with a broken stream: a break, not a jump of the child
 const EARLY_S = 5
+// a copy in its first file no further than the time since it began plus this: begun at the start (else the box went on itself)
+const FRESH_S = 3
 
 async function ask(path, options = {}) {
   try {
@@ -162,11 +167,12 @@ function createPlayback(io) {
 }
 
 /**
- * A copy on the box that plays (the player's own folder playback): `io` = { ask, meta, now, jump(index, at) }. Every second:
- * a new folder of the audiobooks is asked for (is it a copy?), its place kept, sent every 30 s, at a pause, a stop and the end.
+ * A copy on the box that plays (the player's own folder playback): `io` = { ask, meta, now, jump(rel, index, at), where(rel) }.
+ * Every second: a new folder of the audiobooks is asked for (is it a copy?), its place kept, sent every 30 s, at a pause, a stop
+ * and the end. `where(rel)`: { index, time } where the player began it, once it plays (null if it does not).
  */
 function createCopyWatch(io) {
-  let cur = null // { rel, sid, index, seconds, listened, syncedAt, playing }
+  let cur = null // { rel, sid, index, seconds, listened, syncedAt, playing, held }
   let asked = null // the folder asked for last (not asked again while it plays)
   let asking = false
 
@@ -184,17 +190,30 @@ function createCopyWatch(io) {
     return io.ask('/copysync', { method: 'POST', body: JSON.stringify(body) })
   }
   const end = (extra = {}) => {
-    void report({ close: true, ...extra })
+    // (before the jump to the place heard last: the place of the start is no place heard, FA-039)
+    if (cur?.held) void io.ask('/copysync', { method: 'POST', body: JSON.stringify({ sid: cur.sid, discard: true }) })
+    else void report({ close: true, ...extra })
     cur = null
   }
 
+  /** Where a copy that plays goes on: tapped on a tab, there; else only if the player began at the start (FA-039). */
+  async function goOn(rel, start, tapped, seenAt) {
+    if (!tapped) {
+      const began = await io.where(rel)
+      if (!began || began.index !== 0 || began.time > (io.now() - seenAt) / 1000 + FRESH_S) return
+      if (start.index === 0 && start.at <= 1) return
+    }
+    await io.jump(rel, start.index, start.at)
+  }
+
   async function begin(rel) {
+    const seenAt = io.now()
     asking = true
     try {
       const answer = await io.ask(`/copy?path=${encodeURIComponent(rel)}`)
       if (!answer?.ok || io.meta()?.path !== rel) return
       const m = io.meta()
-      cur = {
+      const mine = {
         rel,
         sid: answer.sid,
         index: Math.max(0, (Number(m.currentTracknr) || 1) - 1),
@@ -202,8 +221,23 @@ function createCopyWatch(io) {
         listened: 0,
         syncedAt: io.now(),
         playing: m.playing === true && m.pause !== true,
+        held: Boolean(answer.start),
       }
-      if (answer.start) await io.jump(rel, answer.start.index, answer.start.at)
+      cur = mine
+      if (!answer.start) return
+      try {
+        await goOn(rel, answer.start, answer.tapped !== false, seenAt)
+      } finally {
+        // (from here on it counts - from where it is now)
+        if (cur === mine) {
+          const now = io.meta() ?? {}
+          mine.held = false
+          mine.listened = 0
+          mine.syncedAt = io.now()
+          mine.index = Math.max(0, (Number(now.currentTracknr) || 1) - 1)
+          mine.seconds = Number(now.positionSeconds) || 0
+        }
+      }
     } finally {
       asking = false
     }
@@ -225,6 +259,7 @@ function createCopyWatch(io) {
       end({ finished: true })
       return
     }
+    if (cur.held) return
     const playing = m.playing === true && m.pause !== true
     if (playing && cur.playing) cur.listened += TICK_MS / 1000
     cur.index = Math.max(0, (Number(m.currentTracknr) || 1) - 1)
@@ -301,6 +336,17 @@ exports.activate = (host) => {
       } finally {
         void host.engine.command(['set_property', 'mute', false])
       }
+    },
+    /** Where the player began the copy `rel`: { index, time } once mpv plays it (null if it does not within 15 s). */
+    async where(rel) {
+      for (let i = 0; i < 60 && host.meta()?.path === rel; i++) {
+        const where = await host.engine.command(['get_property', 'playlist-pos'])
+        const time = await host.engine.command(['get_property', 'time-pos'])
+        if (typeof where?.data === 'number' && where.data >= 0 && typeof time?.data === 'number')
+          return { index: where.data, time: time.data }
+        await sleep(250)
+      }
+      return null
     },
   })
   const watch = setInterval(() => copies.tick(), TICK_MS)

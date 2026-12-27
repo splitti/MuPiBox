@@ -1,4 +1,5 @@
-// Milestone 5: download and delete (FA-010, FA-011, FA-012, FA-026, FA-029; D-01 to D-15) and the progress of a copy on the box.
+// Milestone 5: download and delete (FA-010, FA-011, FA-012, FA-026, FA-029; D-01 to D-15) and the progress of a copy on the box
+// (FA-039: started from Home Assistant).
 // node --test extensions/audiobookshelf/test/*.test.js
 const test = require('node:test')
 const assert = require('node:assert/strict')
@@ -392,7 +393,8 @@ test('FA-026: a copy that plays tells the server where it is (a session of the b
   const start = await b.box.ask(`/copy?path=${encodeURIComponent(COLLECTION)}`)
   assert.equal(start.ok, true)
   assert.equal(start.files, 2)
-  assert.equal(start.start, null)
+  // (not tapped on a tab: the place of the account, here none - FA-039)
+  assert.deepEqual([start.start, start.tapped], [{ index: 0, at: 0 }, false])
   // (second 30 of the second file: second 150 of the book)
   assert.deepEqual(
     await b.box.ask('/copysync', {
@@ -454,8 +456,9 @@ test('FA-024: a copy tapped on a tab starts where the account got to - once; a f
   const tap = await b.box.ask('/play?id=en-c')
   assert.equal(tap.local, true)
   const start = await b.box.ask(`/copy?path=${encodeURIComponent(COLLECTION)}`)
-  assert.deepEqual(start.start, { index: 1, at: 10 })
-  assert.equal((await b.box.ask(`/copy?path=${encodeURIComponent(COLLECTION)}`)).start, null)
+  assert.deepEqual([start.start, start.tapped], [{ index: 1, at: 10 }, true])
+  // (once: the next start is no tap on the tab)
+  assert.equal((await b.box.ask(`/copy?path=${encodeURIComponent(COLLECTION)}`)).tapped, false)
   b.abs.state.progress['en-c'] = { progress: 1, currentTime: 200, isFinished: true }
   await b.box.ask('/play?id=en-c')
   assert.deepEqual((await b.box.ask(`/copy?path=${encodeURIComponent(COLLECTION)}`)).start, { index: 0, at: 0 })
@@ -502,6 +505,141 @@ test('player part: a copy that plays is reported every 30 s, at a pause and at i
   w.tick()
   await settle()
   assert.equal(sent.length, 3)
+})
+
+// ---- FA-039: a copy started another way (Home Assistant, a button, the player's own list) ----
+
+const copy = (b) => b.box.ask(`/copy?path=${encodeURIComponent(COLLECTION)}`)
+const copySync = (b, body) => b.box.ask('/copysync', { method: 'POST', body: JSON.stringify(body) })
+
+test('FA-039: a copy started not from a tab - the place of the server; finished there: from the start; the server away: the place known last on the box', async (t) => {
+  const b = await box(t)
+  await b.box.ask('/download?id=en-c')
+  await done(b)
+  b.abs.state.progress['en-c'] = { progress: 0.65, currentTime: 130, isFinished: false, lastUpdate: 0 }
+  // (heard long ago: the box's place later wins, FA-024)
+  const started = await copy(b)
+  assert.deepEqual([started.start, started.tapped], [{ index: 1, at: 10 }, false])
+  // (heard on at the box to second 140, then the server is away: that place is the one known last)
+  await copySync(b, { sid: started.sid, index: 1, seconds: 20, listened: 10, close: true })
+  await settle()
+  assert.equal(b.abs.state.progress['en-c'].currentTime, 140)
+  b.abs.state.down = true
+  await b.ext.check()
+  assert.deepEqual((await copy(b)).start, { index: 1, at: 20 })
+  // (kept on the card: also after a restart of the API part)
+  assert.equal(b.ext.copies.get(COLLECTION).place.time, 140)
+  b.abs.state.down = false
+  await b.ext.check()
+  b.abs.state.progress['en-c'] = { progress: 1, currentTime: 200, isFinished: true, lastUpdate: Date.now() }
+  assert.deepEqual((await copy(b)).start, { index: 0, at: 0 })
+})
+
+test('FA-039: stopped before the jump to the place heard last - nothing is kept, nothing goes to the server', async (t) => {
+  const b = await box(t)
+  await b.box.ask('/download?id=en-c')
+  await done(b)
+  b.abs.state.progress['en-c'] = { progress: 0.65, currentTime: 130, isFinished: false, lastUpdate: Date.now() }
+  const sessions = b.abs.state.localSessions.length
+  const started = await copy(b)
+  assert.deepEqual(await copySync(b, { sid: started.sid, discard: true }), { ok: true })
+  await settle()
+  assert.equal(b.ext.listening.pending, 0)
+  assert.equal(b.abs.state.localSessions.length, sessions)
+  assert.equal(b.abs.state.progress['en-c'].currentTime, 130)
+  // (the session is over: nothing more of it)
+  assert.deepEqual(await copySync(b, { sid: started.sid, index: 0, seconds: 3, listened: 3 }), { ok: false })
+})
+
+/** The player part with a copy that plays: what it sends, where it jumps; `answer` of /copy, `began` where the player began it. */
+function watch({ answer, began, jumpTicks = 0 }) {
+  const out = { sent: [], jumps: [], t: 0 }
+  out.meta = { path: 'audiobook/A/B', playing: true, pause: false, currentTracknr: 1, positionSeconds: 0 }
+  let release = null
+  out.w = player.createCopyWatch({
+    ask: async (sub, options) => {
+      if (sub.startsWith('/copy?')) return { ok: true, sid: 's1', ...answer }
+      out.sent.push(JSON.parse(options.body))
+      return { ok: true }
+    },
+    meta: () => out.meta,
+    now: () => out.t,
+    where: async () => began,
+    jump: (rel, index, at) => {
+      out.jumps.push([rel, index, at])
+      if (!jumpTicks) return Promise.resolve()
+      return new Promise((r) => {
+        release = r
+      })
+    },
+  })
+  out.release = () => release?.()
+  return out
+}
+
+test('FA-039, NFA-007: player part - begun at the start (Home Assistant, say): a jump to the place heard last, nothing reported before', async () => {
+  const p = watch({
+    answer: { start: { index: 1, at: 10 }, tapped: false },
+    began: { index: 0, time: 0.4 },
+    jumpTicks: 1,
+  })
+  p.w.tick()
+  await settle()
+  assert.deepEqual(p.jumps, [['audiobook/A/B', 1, 10]])
+  // (while it jumps: a pause, 40 s - nothing goes)
+  for (let i = 0; i < 40; i++) {
+    p.t += 1000
+    p.meta = { ...p.meta, positionSeconds: i, pause: i % 2 === 0 }
+    p.w.tick()
+  }
+  assert.deepEqual(p.sent, [])
+  p.release()
+  await settle()
+  // (from the place it jumped to)
+  p.meta = { ...p.meta, pause: false, currentTracknr: 2, positionSeconds: 10 }
+  p.w.tick()
+  p.meta = { ...p.meta, pause: true, positionSeconds: 11 }
+  p.w.tick()
+  assert.deepEqual(
+    p.sent.map((x) => [x.index, x.seconds]),
+    [[1, 11]],
+  )
+})
+
+test('FA-039: player part - stopped before the jump: the API part is told to forget it, no place is sent', async () => {
+  const p = watch({
+    answer: { start: { index: 1, at: 10 }, tapped: false },
+    began: { index: 0, time: 0.4 },
+    jumpTicks: 1,
+  })
+  p.w.tick()
+  await settle()
+  p.meta = { path: '', playing: false }
+  p.w.tick()
+  await settle()
+  assert.deepEqual(p.sent, [{ sid: 's1', discard: true }])
+})
+
+test('FA-039: player part - the box went on itself ("Fortsetzen"), or the player tells nothing: no jump; it is reported from there', async () => {
+  for (const began of [{ index: 2, time: 30 }, { index: 0, time: 300 }, null]) {
+    const p = watch({ answer: { start: { index: 1, at: 10 }, tapped: false }, began })
+    p.w.tick()
+    await settle()
+    assert.deepEqual(p.jumps, [], JSON.stringify(began))
+    p.meta = { ...p.meta, currentTracknr: 3, positionSeconds: 31 }
+    p.w.tick()
+    p.meta = { ...p.meta, pause: true }
+    p.w.tick()
+    assert.deepEqual(
+      p.sent.map((x) => [x.index, x.seconds]),
+      [[2, 31]],
+    )
+  }
+  // (begun at the start, the place heard last is the start too: no jump either)
+  const p = watch({ answer: { start: { index: 0, at: 0 }, tapped: false }, began: { index: 0, time: 0.2 } })
+  p.w.tick()
+  await settle()
+  assert.deepEqual(p.jumps, [])
 })
 
 test('the display: which books lie on the box and which load - only for a library on a tab', async (t) => {

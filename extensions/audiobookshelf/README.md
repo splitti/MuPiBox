@@ -4,9 +4,9 @@
 
 Die Erweiterung verbindet die Box mit deinem eigenen [Audiobookshelf](https://www.audiobookshelf.org)-Server. Die Box spricht nur mit dem Server, dessen Adresse du einträgst. Bei OIDC spricht außerdem dein Browser mit dem Anmeldedienst des Servers.
 
-> Version 1.1.0. Voraussetzung: MuPiBox Classic ab Version 5.1 (die Box zu Hause muss dafür aktualisiert sein) und ein Audiobookshelf-Server (geprüft mit Version 3.0.1).
+> Version 1.2.0. Voraussetzung: MuPiBox Classic ab Version 5.1 (die Box zu Hause muss dafür aktualisiert sein) und ein Audiobookshelf-Server (geprüft mit Version 3.0.1).
 
-Die Anleitung hat zwei Teile: [In der App der Eltern](#in-der-app-der-eltern) (Einrichten, Herunterladen, Löschen, Status) und [Am Display der Box](#am-display-der-box) (Bibliothek, Hören, Herunterladen).
+Die Anleitung hat zwei Teile: [In der App der Eltern](#in-der-app-der-eltern) (Einrichten, Herunterladen, Löschen, Status) und [Am Display der Box](#am-display-der-box) (Bibliothek, Hören, Herunterladen). Dazu kommt [Home Assistant und andere Steuerungen](#home-assistant-und-andere-steuerungen).
 
 ## Bevor du anfängst
 
@@ -158,7 +158,8 @@ Die Kopie spielt wie ein Hörbuch der Box, auch ohne Verbindung. Dazu gilt:
 
 - **Ihr Hörstand geht an den Server** wie beim Streamen: alle 30 Sekunden, beim Pausieren, Stoppen und am Ende. Ohne Verbindung merkt ihn die Box und reicht ihn nach. Das gilt für heruntergeladene Bücher und für Kopien, die du selbst auf die Box gelegt hast.
 - Bei einer selbst abgelegten Kopie muss sie **gleich viele Audiodateien** haben wie das Buch am Server. Sonst lässt sich eine Stelle in der Kopie keiner Stelle im Buch zuordnen, und die Box meldet ihren Stand nicht (ein Hinweis steht im Log).
-- **Ein Tipp im Audiobookshelf-Reiter** startet die Kopie dort, wo das Konto aufgehört hat, auch wenn zuletzt am Handy gehört wurde. Startest du sie über den Hörbuch-Bereich der Box, gilt das „Fortsetzen“ der Box.
+- **Ein Tipp im Audiobookshelf-Reiter** startet die Kopie dort, wo das Konto aufgehört hat, auch wenn zuletzt am Handy gehört wurde.
+- **Anders gestartet** (Home Assistant, Knöpfe, Hörbuch-Bereich der Box): Beginnt die Kopie am Anfang, springt die Box an die zuletzt gehörte Stelle. Ist der Server nicht erreichbar, nimmt sie die Stelle, die sie zuletzt kannte. Ein am Server fertig gehörtes Buch beginnt von vorn. Setzt die Box selbst fort („Fortsetzen“), bleibt es bei ihrer Stelle. Bis zum Sprung meldet die Box nichts an den Server, der Anfang des Buchs überschreibt dort also keinen Stand.
 - Den Stand einer Kopie zählt die Box zum Konto, mit dem sie angemeldet ist. Nach einem Wechsel des Kontos oder Servers meldet sie ihn nicht mehr.
 
 ### Herunterladen am Display
@@ -174,6 +175,20 @@ Jedes Buch, das nicht auf der Box liegt, hat oben rechts am Cover einen Pfeil. E
 | „Server nicht erreichbar“ | Beim Tipp auf ein Buch antwortet der Server nicht. |
 | „Wird als Nächstes geladen“ | Es lädt schon ein anderes Buch, dieses wartet. |
 | Ein Hinweis zu einem Download | Siehe die Fehlertabelle unten (D-01 bis D-15). Ein Download, der in der App gestartet wurde, meldet sich nur in der App. |
+
+## Home Assistant und andere Steuerungen
+
+Ein Audiobookshelf-Buch spielt über den Player der Box. Alles, was den Player steuert oder ausliest, wirkt deshalb wie bei einem Titel der Box: die Home-Assistant-Integration, MQTT, die Erweiterungen „Buttons“, „Media Control“ und „OLED-Display“. Einstellen musst du dafür nichts. Die Erweiterung fragt keine dieser Steuerungen eigens ab.
+
+- **Anzeige beim Streamen:** Buch, Kapitel als Titel, Nummer des Kapitels und Zahl der Kapitel, Position und Länge des Kapitels.
+- **Befehle:** Wiedergabe, Pause, Stopp, Weiter, Zurück, Springen im Kapitel und Lautstärke wirken wie am Display. Über MQTT gibt es nur Wiedergabe, Pause und Lautstärke. Bei Pause und Stopp geht der Hörstand an den Server.
+- **Heruntergeladene Bücher** erscheinen in Home Assistant als lokale Titel der Box, mit Autor. Aus Home Assistant gestartet, spielen sie an der zuletzt gehörten Stelle weiter, siehe [Hörbücher, die auf der Box liegen](#hörbücher-die-auf-der-box-liegen).
+
+Grenzen, ohne Änderung an der MuPiBox selbst:
+
+- Gestreamte Bücher zeigen in Home Assistant **kein Cover** und keinen Autor.
+- Gestreamte Bücher lassen sich **nicht aus Home Assistant starten**, nur am Display. Heruntergeladene schon.
+- „Wiedergabe“ in Home Assistant setzt, wenn nichts geladen ist, den letzten Eintrag aus „Weiterhören“ der Box fort (in der App „Fortsetzen“). Gestreamte Bücher stehen dort nicht, es startet also ein anderer Titel.
 
 ## Herunterladen: was die Box beachtet
 

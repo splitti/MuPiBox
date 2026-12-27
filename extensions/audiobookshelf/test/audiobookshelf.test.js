@@ -147,6 +147,28 @@ test('manifest: the patterns accept what they should', () => {
   assert.ok(!new RegExp(manifest.settings.homeWifi.pattern).test('x'.repeat(33)))
 })
 
+test('NFA-007: no special way for one plugin - the code asks no Home Assistant, MQTT or other extension; the player part only uses the host of the player', () => {
+  const root = path.join(__dirname, '..')
+  const files = ['api.js', 'player.js', 'display.js', ...fs.readdirSync(path.join(root, 'lib')).map((f) => `lib/${f}`)]
+  for (const file of files) {
+    // (the code without its comments)
+    const code = fs
+      .readFileSync(path.join(root, file), 'utf8')
+      .split('\n')
+      .filter((line) => !/^\s*(\/\/|\/\*|\*)/.test(line))
+      .map((line) => line.replace(/\s\/\/ .*$/, ''))
+      .join('\n')
+    assert.doesNotMatch(
+      code,
+      /home.?assistant|mqtt|:8123|\/ext\/(?!audiobookshelf|\$\{(ID|api\.id)\})|extensions\/(?!audiobookshelf)/i,
+      file,
+    )
+  }
+  const player = fs.readFileSync(path.join(root, 'player.js'), 'utf8')
+  const used = new Set([...player.matchAll(/host\.([a-zA-Z]+)/g)].map((m) => m[1]))
+  assert.deepEqual([...used].sort(), ['albums', 'engine', 'meta', 'playback'])
+})
+
 test('i18n: every German text of the manifest and of the API part has an English one', () => {
   const texts = [manifest.name, manifest.description, manifest.ui.title, manifest.ui.help]
   for (const item of manifest.ui.items) {
