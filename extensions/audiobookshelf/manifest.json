@@ -1,7 +1,7 @@
 {
   "id": "audiobookshelf",
   "name": "Audiobookshelf",
-  "version": "0.4.0",
+  "version": "1.1.0",
   "description": "Verbindet die Box mit deinem Audiobookshelf-Server, um seine Hörbücher auf der Box zu hören. Die Box spricht nur mit dem Server, dessen Adresse du einträgst (und bei OIDC dein Browser mit dessen Anmeldedienst).",
   "hostApi": 23,
   "api": "api.js",
@@ -57,14 +57,15 @@
         "card": true
       },
       {
-        "type": "status",
-        "label": "Status",
-        "state": "/api/ext/audiobookshelf/state"
-      },
-      {
         "key": "server",
         "label": "Adresse des Servers",
-        "help": "Zum Beispiel http://192.168.1.10:13378 oder https://hoerbuecher.example.org"
+        "saveBeside": true,
+        "help": "Beispiel: https://hoerbuch.example.org oder http://192.168.178.20:13378. Nach „Speichern“ (oder Enter) prüft die Box die Adresse sofort, das Ergebnis steht darunter."
+      },
+      {
+        "type": "status",
+        "label": "Ergebnis der Prüfung",
+        "state": "/api/ext/audiobookshelf/check"
       },
       {
         "key": "allowSelfSigned",
@@ -75,7 +76,8 @@
       {
         "key": "homeWifi",
         "label": "Heimnetz (WLAN-Name)",
-        "help": "Leer lassen, wenn der Server aus dem Internet erreichbar ist. Mit einem WLAN-Namen verbindet sich die Box nur in diesem WLAN mit dem Server."
+        "saveBeside": true,
+        "help": "Beispiel: MeinWLAN. Leer lassen, wenn der Server aus dem Internet erreichbar ist. Mit einem WLAN-Namen verbindet sich die Box nur in diesem WLAN mit dem Server."
       },
       {
         "type": "heading",
@@ -88,7 +90,7 @@
         "choices": [
           {
             "value": "local",
-            "label": "Benutzername und Passwort"
+            "label": "Benutzername"
           },
           {
             "value": "apikey",
@@ -96,15 +98,38 @@
           },
           {
             "value": "oidc",
-            "label": "OpenID Connect (OIDC)"
+            "label": "OIDC"
           }
         ],
         "help": "Mit Benutzername und Passwort oder OIDC ist nach 30 Tagen ohne Verbindung eine neue Anmeldung nötig. Ein API-Key gilt, bis er am Server abläuft oder gelöscht wird; anlegen kann ihn nur ein Admin des Servers."
       },
       {
+        "type": "form",
+        "label": "Mit Benutzername und Passwort anmelden",
+        "form": "/api/ext/audiobookshelf/loginlocal",
+        "post": "/api/ext/audiobookshelf/loginlocal",
+        "inline": true,
+        "showIf": {
+          "key": "authMethod",
+          "is": ["local"]
+        }
+      },
+      {
+        "type": "form",
+        "label": "Mit API-Key anmelden",
+        "form": "/api/ext/audiobookshelf/loginkey",
+        "post": "/api/ext/audiobookshelf/loginkey",
+        "inline": true,
+        "showIf": {
+          "key": "authMethod",
+          "is": ["apikey"]
+        }
+      },
+      {
         "key": "oidcRedirect",
         "label": "Rücksprungadresse für OIDC (leer = Adresse der Box)",
-        "help": "Die Adresse muss am Audiobookshelf-Server unter den erlaubten Mobile-Redirect-URIs stehen, ohne Port. Leer nimmt die Box ihre eigene Adresse, wie du die App gerade geöffnet hast.",
+        "saveBeside": true,
+        "help": "Beispiel: audiobookshelf://oauth. Die Adresse muss am Audiobookshelf-Server unter den erlaubten Mobile-Redirect-URIs stehen, ohne Port. Leer nimmt die Box ihre eigene Adresse, wie du die App gerade geöffnet hast. Nach einer Änderung unten „Zurücksetzen“ tippen.",
         "showIf": {
           "key": "authMethod",
           "is": ["oidc"]
@@ -112,9 +137,19 @@
       },
       {
         "type": "form",
-        "label": "Anmelden",
-        "form": "/api/ext/audiobookshelf/loginform",
-        "post": "/api/ext/audiobookshelf/login"
+        "label": "Mit OIDC anmelden",
+        "form": "/api/ext/audiobookshelf/loginoidc",
+        "post": "/api/ext/audiobookshelf/loginoidc",
+        "inline": true,
+        "showIf": {
+          "key": "authMethod",
+          "is": ["oidc"]
+        }
+      },
+      {
+        "type": "status",
+        "label": "Status",
+        "state": "/api/ext/audiobookshelf/state"
       },
       {
         "type": "heading",
@@ -124,8 +159,9 @@
       },
       {
         "key": "tagFilter",
-        "label": "Nur Titel mit diesem Tag (leer = alle)",
-        "help": "Den Tag vergibst du in Audiobookshelf an den Titeln. Groß- und Kleinschreibung ist egal. Heruntergeladene Hörbücher zeigt die Box immer."
+        "label": "Schlagwort-Filter",
+        "saveBeside": true,
+        "help": "Nur Hörbücher mit diesem Schlagwort zeigen, z. B. Kinder. In Audiobookshelf: Hörbuch bearbeiten, Feld ‚Schlagwörter‘ (nicht ‚Kategorien‘). Leer: alle Hörbücher. Groß- und Kleinschreibung ist egal, heruntergeladene Hörbücher zeigt die Box immer."
       },
       {
         "type": "heading",

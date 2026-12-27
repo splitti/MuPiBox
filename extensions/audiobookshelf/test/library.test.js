@@ -99,7 +99,7 @@ async function signedIn(t, settings = {}, options = {}) {
     ext.stop()
     await abs.stop()
   })
-  const login = await box.call('post', '/login', {
+  const login = await box.call('post', '/loginlocal', {
     body: { values: { username: 'mupibox', password: 'right-password' } },
   })
   assert.equal(login.body.ok, true)
@@ -109,7 +109,12 @@ async function signedIn(t, settings = {}, options = {}) {
 
 const tabs = async (box) => (await box.call('get', '/tabs')).body.tabs
 const rows = async (box) =>
-  Object.fromEntries((await box.call('get', '/state')).body.rows.map((r) => [r.label, r.value]))
+  Object.fromEntries(
+    [...(await box.call('get', '/check')).body.rows, ...(await box.call('get', '/state')).body.rows].map((r) => [
+      r.label,
+      r.value,
+    ]),
+  )
 
 // ---- building a library (no network) ----
 
@@ -184,6 +189,18 @@ test('build: the tag filter ignores case, an empty one shows all, series lose wh
   )
   assert.equal(library.build({ items, series, tag: 'Krimi' }).count, 0)
   assert.equal(library.build({ items, series, tag: 'Krimi' }).entries.length, 0)
+})
+
+test('build: the tag filter reads only the tags ("Schlagwörter"), never the genres ("Kategorien") (FA-015, NFA-006, F-041)', () => {
+  const items = [
+    item('1', 'Struwwelpeter', { tags: ['Kinder'] }),
+    item('2', 'Robinson', { genres: ['Kinder'] }),
+    item('3', 'Beides', { tags: ['kinder'], genres: ['Kinder'] }),
+  ]
+  const kids = library.build({ items, series: [], tag: 'Kinder' })
+  assert.deepEqual(kids.entries.map((e) => e.id).sort(), ['1', '3'])
+  // (a genre alone finds nothing, whatever its case)
+  assert.equal(library.build({ items: [items[1]], series: [], tag: 'kinder' }).count, 0)
 })
 
 test('build: no podcasts, nothing missing or broken, a book in two series only once, a series without visible books not at all', () => {
@@ -353,7 +370,10 @@ test('the tag filter: case does not matter, a library without a match has no tab
   await box.change({ tagFilter: 'Krimi' })
   await ext.check()
   assert.deepEqual(await tabs(box), [])
-  assert.equal((await rows(box)).Hörbücher, 'Keine Hörbücher gefunden · Kontorechte am Server und Tag-Filter prüfen')
+  assert.equal(
+    (await rows(box)).Hörbücher,
+    'Keine Hörbücher gefunden · Kontorechte am Server und Schlagwort-Filter prüfen',
+  )
   await ext.check()
   assert.equal(box.lines.filter(([level, l]) => level === 'warn' && /no audiobooks found/.test(l)).length, 1)
   await box.change({ tagFilter: '' })

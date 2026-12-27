@@ -137,7 +137,7 @@ async function signedIn(t, options = {}) {
     abs.state.down = false
     await abs.stop()
   })
-  const loginRoute = box.routes.find((r) => r.method === 'post' && r.sub === '/login')
+  const loginRoute = box.routes.find((r) => r.method === 'post' && r.sub === '/loginlocal')
   await new Promise((resolve) =>
     loginRoute.handler(
       { body: { values: { username: 'mupibox', password: 'right-password' } }, query: {}, headers: {} },

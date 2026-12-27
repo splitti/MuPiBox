@@ -4,7 +4,9 @@
 
 Die Erweiterung verbindet die Box mit deinem eigenen [Audiobookshelf](https://www.audiobookshelf.org)-Server. Die Box spricht nur mit dem Server, dessen Adresse du einträgst. Bei OIDC spricht außerdem dein Browser mit dem Anmeldedienst des Servers.
 
-> Stand: Version 0.4.0 (Verbindung, Anmeldung, Anzeige am Display, Hören und Fortschritt, Herunterladen und Löschen). Die Anleitung wächst mit.
+> Version 1.1.0. Voraussetzung: MuPiBox Classic ab Version 5.1 (die Box zu Hause muss dafür aktualisiert sein) und ein Audiobookshelf-Server (geprüft mit Version 3.0.1).
+
+Die Anleitung hat zwei Teile: [In der App der Eltern](#in-der-app-der-eltern) (Einrichten, Herunterladen, Löschen, Status) und [Am Display der Box](#am-display-der-box) (Bibliothek, Hören, Herunterladen).
 
 ## Bevor du anfängst
 
@@ -13,58 +15,116 @@ Die Erweiterung verbindet die Box mit deinem eigenen [Audiobookshelf](https://ww
 - **Neue Anmeldung nach 30 Tagen:** Mit Benutzername und Passwort oder mit OIDC ist eine neue Anmeldung nötig, wenn die Box 30 Tage lang keine Verbindung zum Server hatte. Das ist die Voreinstellung von Audiobookshelf.
 - **API-Key nur vom Admin:** Einen API-Key kann nur ein Admin des Audiobookshelf-Servers anlegen. Er gilt, bis er am Server abläuft oder gelöscht wird.
 - **OIDC-Rücksprungadresse ohne Port:** Für OIDC muss am Server eine Rücksprungadresse eingetragen werden. Audiobookshelf erlaubt darin keinen Port, siehe [OIDC](#oidc).
+- **Formate:** Herunterladen geht nur für Formate, die die Box selbst abspielt (mp3, flac, wav, wma, ogg, opus, m4a). m4b-Bücher lassen sich streamen, aber nicht herunterladen.
+- **Backup:** Die Anmeldung kommt nicht in das Backup der Box. Nach dem Einspielen eines Backups ist eine neue Anmeldung nötig.
 
-## Einrichten (App der Box › Erweiterungen › Audiobookshelf)
+## Installieren
 
-Alle Einstellungen gibt es nur in der App der Eltern, nicht am Display der Box.
+1. In der App der Box **Einstellungen › Erweiterungen** öffnen.
+2. Bei **Audiobookshelf** auf **Installieren** tippen. Der Katalog braucht dafür das Internet.
+3. Die Box startet ihre Dienste neu. Danach steht unter Erweiterungen die Seite **Audiobookshelf**.
 
-1. **Adresse des Servers** eintragen, zum Beispiel `http://192.168.1.10:13378` oder `https://hoerbuecher.example.org`. `http://` ist erlaubt.
+Abschalten und Entfernen gehen auf derselben Seite. Die übrige Box läuft dabei unverändert weiter.
+
+## In der App der Eltern
+
+Alle Einstellungen, das Anmelden, das Löschen und der Status gibt es nur in der App der Eltern (Einstellungen › Erweiterungen › Audiobookshelf), nicht am Display der Box.
+
+### Einrichten
+
+Alles steht auf einer Seite, ohne Pop-up. Jedes Feld zeigt ein Beispiel.
+
+1. **Adresse des Servers** eintragen, zum Beispiel `https://hoerbuch.example.org` oder `http://192.168.178.20:13378`, und daneben auf **Speichern** tippen (Enter genügt auch). `http://` ist erlaubt. Die Box prüft die Adresse sofort. Darunter steht nach wenigen Sekunden das **Ergebnis der Prüfung**: „Verbunden“ mit der Version des Servers (zum Beispiel „Audiobookshelf 3.0.1“), „Server nicht erreichbar“ oder „Zertifikat ungültig“.
 2. **Selbst signierte Zertifikate erlauben:** nur einschalten, wenn dein Server über `https` mit einem eigenen Zertifikat läuft. Die Box prüft das Zertifikat dann nicht.
-3. **Heimnetz (WLAN-Name):**
+3. **Heimnetz (WLAN-Name)** eintragen und daneben speichern, zum Beispiel `MeinWLAN`:
    - Leer lassen, wenn der Server aus dem Internet erreichbar ist. Die Box verbindet sich dann, sobald sie online ist.
    - Mit einem WLAN-Namen verbindet sich die Box nur in diesem WLAN mit dem Server, auch ohne Internet (der Server steht ja zu Hause).
    - Hängt die Box am LAN-Kabel, hat sie keinen WLAN-Namen. Mit eingetragenem Heimnetz gilt sie dann als „Nicht im Heimnetz“.
-4. **Anmeldeweg** wählen und **speichern**.
-5. Auf **Anmelden** tippen und den Dialog ausfüllen.
+4. **Anmeldeweg** wählen: **Benutzername**, **API-Key** oder **OIDC**. Darunter stehen sofort nur die Felder dieses Wegs.
+5. Die Felder ausfüllen und auf **Anmelden** tippen (bei OIDC: **Anmeldung abschließen**). Unter **Status** steht danach „Angemeldet als …“. **Zurücksetzen** leert die Felder.
 
 Pro Box gibt es ein Konto. Eine neue Anmeldung ersetzt die bisherige und beendet deren Sitzung am Server.
 
-### Benutzername und Passwort
+#### Benutzername und Passwort
 
-Benutzername und Passwort des Box-Kontos eintragen. Das Passwort wird nur für die Anmeldung verwendet und nicht gespeichert. Hinweis: Das Passwort ist bei der Eingabe lesbar.
+Benutzername (zum Beispiel `mupibox`) und Passwort des Box-Kontos eintragen. Das Passwort wird nur für die Anmeldung verwendet und nicht gespeichert. Hinweis: Das Passwort ist beim Tippen sichtbar.
 
-### API-Key
+#### API-Key
 
-Ein Admin legt den Key am Server unter Einstellungen › API-Keys für das Box-Konto an. Den Key in den Dialog einfügen.
+Ein Admin legt den Key am Server unter Einstellungen › API-Keys für das Box-Konto an. Den Key in das Feld **API-Key** einfügen; er beginnt mit `eyJ`.
 
 Das ist der einfachste Weg, wenn du für OIDC keine Rücksprungadresse am Server eintragen willst.
 
-### OIDC
+#### OIDC
 
-1. Im Dialog steht unter **Anmeldeseite** eine Adresse. Der Dialog kann keine anklickbaren Links zeigen, deshalb musst du sie **kopieren** und im Browser öffnen.
+1. Auf der Seite steht unter **Anmeldeseite** eine Adresse. Sie lässt sich nicht antippen, deshalb musst du sie **kopieren** und im Browser öffnen.
 2. Im Browser beim Anmeldedienst anmelden.
 3. Danach gibt es zwei Wege:
    - **Weg 1:** Der Browser kehrt von selbst zur Box zurück und zeigt „Angemeldet als …“.
-   - **Weg 2:** Der Browser endet auf einer anderen Adresse, zum Beispiel `audiobookshelf://oauth?…`, oder zeigt einen Fehler. Dann die ganze Adresse aus der Adresszeile kopieren und im Dialog unter **Adresse nach der Anmeldung** einfügen.
-4. Im Dialog auf **Anmeldung abschließen** tippen. Das muss innerhalb von 10 Minuten nach dem Öffnen des Dialogs passieren.
+   - **Weg 2:** Der Browser endet auf einer anderen Adresse, zum Beispiel `audiobookshelf://oauth?code=…&state=…`, oder zeigt einen Fehler. Dann die ganze Adresse aus der Adresszeile kopieren und unter **Adresse nach der Anmeldung** einfügen.
+4. Auf **Anmeldung abschließen** tippen.
+
+Die Adresse unter „Anmeldeseite“ gilt 10 Minuten. Danach auf **Zurücksetzen** tippen, dann steht dort eine neue. Das gilt auch nach einer Änderung der Rücksprungadresse.
 
 **Rücksprungadresse am Server.** Audiobookshelf leitet nach der Anmeldung nur zu Adressen weiter, die ein Admin unter Einstellungen › Authentifizierung › Erlaubte Mobile-Redirect-URIs eingetragen hat:
 
 - **Für Weg 1 muss die Adresse der Box eingetragen sein**, und zwar genau so, wie du die App öffnest. Öffnest du die App unter `http://mupibox`, lautet die Adresse `http://mupibox/api/ext/audiobookshelf/oidc`. Der Hostname der MuPiBox muss dann also am Audiobookshelf-Server hinterlegt sein. Öffnest du die App mal über die IP-Adresse und mal über den Namen, sind das zwei verschiedene Adressen.
-- Ist die Adresse nicht eingetragen, zeigt der Dialog die Adresse an, die der Admin eintragen muss.
+- Ist die Adresse nicht eingetragen, zeigt die Seite statt der Anmeldeseite die Adresse an, die der Admin eintragen muss.
 - Audiobookshelf erlaubt **keinen Port** in der Adresse. Weg 1 geht deshalb nur, wenn die App ohne Port erreichbar ist (wie auf der Box, Port 80).
-- Mit **Rücksprungadresse für OIDC** in den Einstellungen gibst du eine feste Adresse vor. Leer nimmt die Box die Adresse, unter der du die App gerade geöffnet hast.
+- Mit **Rücksprungadresse für OIDC** (das Feld erscheint, wenn OIDC gewählt ist) gibst du eine feste Adresse vor, zum Beispiel `audiobookshelf://oauth`. Leer nimmt die Box die Adresse, unter der du die App gerade geöffnet hast.
 - **Wenn du die Adresse der Box nicht am Server eintragen willst:**
   - am einfachsten den Anmeldeweg **API-Key** nehmen, oder
   - als Rücksprungadresse `audiobookshelf://oauth` eintragen (am Server meist schon erlaubt, sie gehört zur Audiobookshelf-App) und Weg 2 nutzen.
 
-### Anzeige und Tag-Filter
+#### Anzeige und Schlagwort-Filter
 
-- **Nur Titel mit diesem Tag (leer = alle):** Leer zeigt die Box alle Hörbücher, die das Konto sehen darf, ohne Auswahl vorher. Mit einem Tag (zum Beispiel `Kinder`) zeigt sie nur Titel, die am Server diesen Tag haben. Groß- und Kleinschreibung ist egal, `Kinder` und `kinder` sind derselbe Tag.
+- **Schlagwort-Filter:** Nur Hörbücher mit diesem Schlagwort zeigen, zum Beispiel `Kinder`. Das Schlagwort vergibst du in Audiobookshelf: Hörbuch bearbeiten, Feld **„Schlagwörter“** (englisch „Tags“), **nicht „Kategorien“**. Die Kategorien (Genres) wertet die Box nicht aus. Leer zeigt die Box alle Hörbücher, die das Konto sehen darf, ohne Auswahl vorher. Groß- und Kleinschreibung ist egal, `Kinder` und `kinder` sind dasselbe Schlagwort. Heruntergeladene Hörbücher zeigt die Box immer im Hörbuch-Bereich.
 - Welche Bibliotheken und Titel die Box sieht, bestimmen außerdem die Rechte des Kontos am Server (Bibliotheken, Tags, „Explicit“).
 - Die Reihenfolge der Reiter ist die Reihenfolge der Bibliotheken am Server. Ändern lässt sie sich dort.
 
+### Herunterladen und Löschen in der App
+
+Die Karte „Herunterladen“ hat vier Teile:
+
+- **Downloads** zeigt den freien Speicher, was gerade lädt (mit Prozent und „Abbrechen“), was wartet und wie der letzte Download ausging, bei einem Fehler mit der Ursache.
+- **Suche:** Titel oder Autor eingeben und „Suchen“ tippen. Die Liste darunter zeigt höchstens 300 Bücher. Bei mehr Büchern steht über der Liste zum Beispiel „300 / 1200“, dann hilft die Suche.
+- **Hörbücher am Server:** Ein Haken lädt das Buch herunter. Bücher auf der Box haben schon einen Haken. Den Haken wegnehmen löscht nichts.
+- **Auf der Box:** die heruntergeladenen Bücher. Der Papierkorb löscht die Kopie auf der Box, nach einer Rückfrage. Am Server bleibt das Buch. Die Liste lädt beim Öffnen der Seite; ein eben fertig gewordener Download erscheint nach dem Neuladen der Seite. Selbst abgelegte Kopien stehen nicht in der Liste, die löschst du wie gewohnt in der Bibliothek der Box.
+
+Was die Box beim Herunterladen beachtet, steht unter [Herunterladen: was die Box beachtet](#herunterladen-was-die-box-beachtet).
+
+### Status auf der Seite
+
+Die Seite hat zwei Blöcke: **Ergebnis der Prüfung** unter der Adresse (Server, Verbindung, Version, Heimnetz) und **Status** unter der Anmeldung (Anmeldung, Hörbücher, Fortschritt).
+
+| Zeile | Bedeutung |
+|---|---|
+| Verbindung: Wird geprüft | Die Adresse oder das Heimnetz wurde eben gespeichert, die Prüfung läuft. |
+| Verbindung: Verbunden | Der Server antwortet. Darunter steht seine Version, zum Beispiel „Audiobookshelf 3.0.1“. |
+| Verbindung: Nicht im Heimnetz | Heimnetz eingetragen, die Box ist in einem anderen WLAN oder am LAN-Kabel. Die Box fragt den Server nicht. |
+| Verbindung: Box ist offline | Kein Heimnetz eingetragen und die Box ist nicht online. |
+| Verbindung: Server nicht erreichbar | Die Box dürfte sich verbinden, aber der Server antwortet nicht. |
+| Verbindung: Zertifikat ungültig | Das `https`-Zertifikat des Servers ist nicht gültig (siehe Schalter für selbst signierte Zertifikate). |
+| Anmeldung: Neu anmelden | Der Server nimmt die Anmeldung nicht mehr an. Neu anmelden. |
+| Hörbücher: Zahl, Bibliotheken: Namen | So viele Hörbücher in diesen Bibliotheken zeigt das Display. |
+| Hörbücher: Keine Hörbücher gefunden | Das Konto sieht keine Hörbuch-Bibliothek, oder kein Titel hat das Schlagwort des Filters. |
+| Downloads: Speicher frei, Lädt, Wartet, Zuletzt | Siehe [Herunterladen und Löschen in der App](#herunterladen-und-löschen-in-der-app). |
+| Fortschritt: Wartet auf den Server: n | So viele Hörstände hat die Box noch nicht an den Server geschickt. Die Zeile erscheint nur, wenn etwas wartet, auch wenn gerade niemand angemeldet ist. |
+
+Die Box prüft jede Minute, ob der Server erreichbar ist, und alle 10 Minuten, ob das Konto noch gilt. „Neu anmelden“ kann deshalb bis zu 10 Minuten später erscheinen. Beim Speichern der Einstellungen prüft die Box sofort.
+
+### Abmelden und Entfernen
+
+- **Abmelden** (Knopf in der Zeile „Anmeldung“) beendet die Sitzung am Server und löscht die Anmeldung auf der Box. Hörstände, die noch auf den Server warten, bleiben auf der Box: Meldest du dich danach mit **demselben Konto am selben Server** wieder an, schickt die Box sie hin, egal über welchen Anmeldeweg. Meldest du dich mit einem anderen Konto oder an einem anderen Server an, verwirft sie sie (ein Hinweis steht im Log). Laufende Downloads brechen ab, heruntergeladene Hörbücher bleiben auf der Box.
+- **Heruntergeladene Hörbücher bleiben auch nach dem Entfernen der Erweiterung** auf der Box. Sie sind dann gewöhnliche Hörbücher der Box; ihr Hörstand geht nicht mehr an den Server.
+- **Vor dem Entfernen der Erweiterung bitte abmelden.** Die Box behält beim Entfernen Einstellungen und Daten der Erweiterung für eine spätere Neuinstallation, also auch die verschlüsselte Anmeldung. Wer die Box weitergibt, meldet vorher ab.
+- Die Anmeldung kommt nicht in das Backup der Box. Nach dem Einspielen eines Backups ist eine neue Anmeldung nötig.
+
 ## Am Display der Box
+
+Am Display gibt es keine Einstellungen. Kinder sehen die Bücher, hören sie und können sie herunterladen, aber nichts löschen.
+
+### Bibliothek
 
 - Jede Hörbuch-Bibliothek des Servers hat einen eigenen Reiter hinter den Reitern der Box. Er zeigt Kopfhörer mit dem Anfangsbuchstaben der Bibliothek, zum Beispiel „H“ für „Hörbücher (Deutsch)“. Podcast-Bibliotheken bekommen keinen Reiter.
 - Ein Tipp auf den Reiter öffnet die Bibliothek: die Cover vom Server, darunter der Titel.
@@ -73,7 +133,7 @@ Das ist der einfachste Weg, wenn du für OIDC keine Rücksprungadresse am Server
 - Ist der Server nicht erreichbar, die Box nicht im Heimnetz oder die Anmeldung abgelaufen, sind die Reiter ausgeblendet. Sie kommen von selbst wieder, meist innerhalb von ein bis zwei Minuten. Hörbücher, die auf der Box liegen, bleiben wie immer im Hörbuch-Bereich der Box.
 - Die Cover legt die Box auf der SD-Karte ab (höchstens 1000), damit sie nicht jedes Mal neu geladen werden. Beim Abmelden löscht sie sie.
 
-## Hören
+### Hören
 
 - **Ein Tipp auf ein Buch spielt es ab.** Die Box öffnet die Player-Seite wie bei jedem Album: Titel, Cover, Kapitel, Zurück und Weiter.
 - **Kapitel sind die Titel.** Jedes Kapitel des Buchs am Server ist ein Titel in der Titelliste. „Zurück“, „Weiter“ und ein Tipp in der Liste beginnen am Anfang eines Kapitels. Hat ein Buch keine Kapitel, sind die Audiodateien die Titel.
@@ -82,15 +142,15 @@ Das ist der einfachste Weg, wenn du für OIDC keine Rücksprungadresse am Server
 - Bücher vom Server stehen nicht unter „Fortsetzen“ der Box. Der Hörstand liegt nur am Server.
 - Die Box holt die Audiodateien über einen eigenen kleinen Dienst, der nur auf der Box selbst erreichbar ist. Die Anmeldung bleibt auf der Box, der Player sieht sie nicht.
 
-### Fortschritt
+#### Fortschritt
 
 - Die Box meldet dem Server alle 30 Sekunden, beim Pausieren, beim Stoppen und am Ende, wo das Buch steht. Am Server erscheint das Hören als Sitzung des Geräts „MuPiBox“.
 - **Ohne Verbindung** merkt sich die Box den Stand und schickt ihn nach, sobald der Server wieder erreichbar ist. Die Statuszeile „Fortschritt: Wartet auf den Server: n“ zeigt, wie viele Stände noch warten.
 - **Wer zuletzt gehört hat, gewinnt.** Hat jemand mit demselben Konto später am Handy weitergehört, überschreibt der nachgereichte Stand der Box das nicht.
 - Geht die Uhr der Box um mehr als 2 Minuten falsch (zum Beispiel nach einem Neustart ohne Internet), wartet die Box mit dem Nachreichen, bis die Uhr stimmt.
-- **Beim Abmelden oder beim Wechsel auf einen anderen Server verwirft die Box Stände, die noch warten.**
+- **Neue Anmeldung:** Stände, die noch warten, bleiben auch beim Abmelden und bei abgelaufener Anmeldung erhalten. Meldet sich dasselbe Konto am selben Server wieder an (auch über einen anderen Anmeldeweg, zum Beispiel API-Key statt Passwort), gehen sie an den Server. Bei einem anderen Konto oder Server verwirft die Box sie, nichts davon wird übertragen.
 
-### Hörbücher, die auf der Box liegen
+#### Hörbücher, die auf der Box liegen
 
 Liegt ein Buch auch auf der Box, spielt die Box die eigene Kopie und nicht den Stream vom Server. Als Kopie gilt ein Ordner unter `media/audiobook` (auch in Unterordnern), der genau wie der Titel heißt. Groß- und Kleinschreibung ist egal. Dateitypen wie bei der Box: mp3, flac, wav, wma, ogg, opus, m4a. Am besten mp3 oder flac, das ist der Standard der Box. **m4b spielt die Box nicht ab**, ein Ordner mit nur m4b-Dateien gilt nicht als Kopie, dann kommt das Buch vom Server.
 
@@ -101,28 +161,9 @@ Die Kopie spielt wie ein Hörbuch der Box, auch ohne Verbindung. Dazu gilt:
 - **Ein Tipp im Audiobookshelf-Reiter** startet die Kopie dort, wo das Konto aufgehört hat, auch wenn zuletzt am Handy gehört wurde. Startest du sie über den Hörbuch-Bereich der Box, gilt das „Fortsetzen“ der Box.
 - Den Stand einer Kopie zählt die Box zum Konto, mit dem sie angemeldet ist. Nach einem Wechsel des Kontos oder Servers meldet sie ihn nicht mehr.
 
-## Herunterladen und Löschen
+### Herunterladen am Display
 
-Ein heruntergeladenes Hörbuch liegt danach wie jedes andere Hörbuch der Box unter `media/audiobook/<Autor>/<Titel>`, mit seinem Cover als `cover.jpg`. Es spielt ohne Verbindung und bleibt auch ohne die Erweiterung in der Bibliothek der Box. Zeichen, die ein Ordnername nicht haben darf (zum Beispiel `/` oder `:`), werden durch Leerzeichen ersetzt.
-
-**Am Display:** Jedes Buch, das nicht auf der Box liegt, hat oben rechts am Cover einen Pfeil. Ein Tipp darauf lädt es herunter. Während es lädt, zeigt ein Ring den Fortschritt in Prozent, drei Punkte heißen „wartet“. Ist es fertig, verschwindet der Pfeil. Löschen geht am Display nicht.
-
-**In der App** (Karte „Herunterladen“):
-
-- **Downloads** zeigt den freien Speicher, was gerade lädt (mit Prozent und „Abbrechen“), was wartet und wie der letzte Download ausging, bei einem Fehler mit der Ursache.
-- **Suche:** Titel oder Autor eingeben und „Suchen“ tippen. Die Liste darunter zeigt höchstens 300 Bücher. Bei mehr Büchern steht über der Liste zum Beispiel „300 / 1200“, dann hilft die Suche.
-- **Hörbücher am Server:** Ein Haken lädt das Buch herunter. Bücher auf der Box haben schon einen Haken. Den Haken wegnehmen löscht nichts.
-- **Auf der Box:** die heruntergeladenen Bücher. Der Papierkorb löscht die Kopie auf der Box, nach einer Rückfrage. Am Server bleibt das Buch. Die Liste lädt beim Öffnen der Seite; ein eben fertig gewordener Download erscheint nach dem Neuladen der Seite. Selbst abgelegte Kopien stehen nicht in der Liste, die löschst du wie gewohnt in der Bibliothek der Box.
-
-Gut zu wissen:
-
-- **Es lädt immer nur ein Buch.** Weitere warten in einer Reihe („Wird als Nächstes geladen“), dasselbe Buch nur einmal.
-- **Nur Formate, die die Box abspielt:** mp3, flac, wav, wma, ogg, opus, m4a. Ein Buch als m4b lädt die Box nicht herunter („Format wird nicht unterstützt“), streamen geht weiter.
-- **Liegt ein Buch schon auf der Box** (gleicher Titel, Groß- und Kleinschreibung egal, auch selbst abgelegt), lädt die Box es nicht noch einmal („Hörbuch ist schon auf der Box“). Es bleibt im Reiter sichtbar.
-- **Freier Speicher:** Die Box prüft vor dem Start, ob das Buch passt, und lässt dabei 256 MB frei.
-- **Nichts Halbes:** Die Box lädt in einen versteckten Ordner und schiebt das Buch erst an seinen Platz, wenn alle Dateien vollständig sind. Bei einem Abbruch, auch durch Stromausfall, löscht sie die halben Dateien. Ein unterbrochener Download startet nicht von selbst neu.
-- **Abbrüche:** Bricht die Verbindung ab oder antwortet der Server 30 Sekunden lang nicht, versucht die Box es dreimal neu, an der Stelle, an der sie war. Danach gibt sie auf.
-- Abmelden oder ein anderer Server bricht laufende und wartende Downloads ab. Die heruntergeladenen Bücher bleiben auf der Box.
+Jedes Buch, das nicht auf der Box liegt, hat oben rechts am Cover einen Pfeil. Ein Tipp darauf lädt es herunter. Während es lädt, zeigt ein Ring den Fortschritt in Prozent, drei Punkte heißen „wartet“. Ist es fertig, verschwindet der Pfeil. Löschen geht am Display nicht. Was die Box beim Herunterladen beachtet, steht unter [Herunterladen: was die Box beachtet](#herunterladen-was-die-box-beachtet).
 
 ### Hinweise am Display
 
@@ -134,29 +175,17 @@ Gut zu wissen:
 | „Wird als Nächstes geladen“ | Es lädt schon ein anderes Buch, dieses wartet. |
 | Ein Hinweis zu einem Download | Siehe die Fehlertabelle unten (D-01 bis D-15). Ein Download, der in der App gestartet wurde, meldet sich nur in der App. |
 
-## Status auf der Seite
+## Herunterladen: was die Box beachtet
 
-| Zeile | Bedeutung |
-|---|---|
-| Verbindung: Verbunden | Der Server antwortet. |
-| Verbindung: Nicht im Heimnetz | Heimnetz eingetragen, die Box ist in einem anderen WLAN oder am LAN-Kabel. Die Box fragt den Server nicht. |
-| Verbindung: Box ist offline | Kein Heimnetz eingetragen und die Box ist nicht online. |
-| Verbindung: Server nicht erreichbar | Die Box dürfte sich verbinden, aber der Server antwortet nicht. |
-| Verbindung: Zertifikat ungültig | Das `https`-Zertifikat des Servers ist nicht gültig (siehe Schalter für selbst signierte Zertifikate). |
-| Anmeldung: Neu anmelden | Der Server nimmt die Anmeldung nicht mehr an. Neu anmelden. |
-| Hörbücher: Zahl, Bibliotheken: Namen | So viele Hörbücher in diesen Bibliotheken zeigt das Display. |
-| Hörbücher: Keine Hörbücher gefunden | Das Konto sieht keine Hörbuch-Bibliothek, oder kein Titel hat den Tag des Filters. |
-| Downloads: Speicher frei, Lädt, Wartet, Zuletzt | Siehe [Herunterladen und Löschen](#herunterladen-und-löschen). |
-| Fortschritt: Wartet auf den Server: n | So viele Hörstände hat die Box noch nicht an den Server geschickt. Die Zeile erscheint nur, wenn etwas wartet. |
+Ein heruntergeladenes Hörbuch liegt danach wie jedes andere Hörbuch der Box unter `media/audiobook/<Autor>/<Titel>`, mit seinem Cover als `cover.jpg`. Es spielt ohne Verbindung und bleibt auch ohne die Erweiterung in der Bibliothek der Box. Zeichen, die ein Ordnername nicht haben darf (zum Beispiel `/` oder `:`), werden durch Leerzeichen ersetzt.
 
-Die Box prüft jede Minute, ob der Server erreichbar ist, und alle 10 Minuten, ob das Konto noch gilt. „Neu anmelden“ kann deshalb bis zu 10 Minuten später erscheinen. Beim Speichern der Einstellungen prüft die Box sofort.
-
-## Abmelden und Entfernen
-
-- **Abmelden** (Knopf in der Zeile „Anmeldung“) beendet die Sitzung am Server und löscht die Anmeldung auf der Box. Hörstände, die noch auf den Server warten, gehen dabei verloren. Laufende Downloads brechen ab, heruntergeladene Hörbücher bleiben auf der Box.
-- **Heruntergeladene Hörbücher bleiben auch nach dem Entfernen der Erweiterung** auf der Box. Sie sind dann gewöhnliche Hörbücher der Box; ihr Hörstand geht nicht mehr an den Server.
-- **Vor dem Entfernen der Erweiterung bitte abmelden.** Die Box behält beim Entfernen Einstellungen und Daten der Erweiterung für eine spätere Neuinstallation, also auch die verschlüsselte Anmeldung. Wer die Box weitergibt, meldet vorher ab.
-- Die Anmeldung kommt nicht in das Backup der Box. Nach dem Einspielen eines Backups ist eine neue Anmeldung nötig.
+- **Es lädt immer nur ein Buch.** Weitere warten in einer Reihe („Wird als Nächstes geladen“), dasselbe Buch nur einmal.
+- **Nur Formate, die die Box abspielt:** mp3, flac, wav, wma, ogg, opus, m4a. Ein Buch als m4b lädt die Box nicht herunter („Format wird nicht unterstützt“), streamen geht weiter.
+- **Liegt ein Buch schon auf der Box** (gleicher Titel, Groß- und Kleinschreibung egal, auch selbst abgelegt), lädt die Box es nicht noch einmal („Hörbuch ist schon auf der Box“). Es bleibt im Reiter sichtbar.
+- **Freier Speicher:** Die Box prüft vor dem Start, ob das Buch passt, und lässt dabei 256 MB frei.
+- **Nichts Halbes:** Die Box lädt in einen versteckten Ordner und schiebt das Buch erst an seinen Platz, wenn alle Dateien vollständig sind. Bei einem Abbruch, auch durch Stromausfall, löscht sie die halben Dateien. Ein unterbrochener Download startet nicht von selbst neu.
+- **Abbrüche:** Bricht die Verbindung ab oder antwortet der Server 30 Sekunden lang nicht, versucht die Box es dreimal neu, an der Stelle, an der sie war. Danach gibt sie auf.
+- Abmelden oder ein anderer Server bricht laufende und wartende Downloads ab. Die heruntergeladenen Bücher bleiben auf der Box.
 
 ## Fehler und was du tun kannst
 
@@ -168,15 +197,16 @@ Die Box prüft jede Minute, ob der Server erreichbar ist, und alle 10 Minuten, o
 | Falsches Passwort (V-04) | „Anmeldung fehlgeschlagen“ | Benutzername und Passwort prüfen. Es wird nichts gespeichert. |
 | Ungültiger API-Key (V-05) | „API-Key ungültig“ | Key prüfen oder neu anlegen lassen. |
 | OIDC-Rücksprungadresse nicht erlaubt (V-06) | Hinweis mit der Adresse, die eingetragen werden muss | Adresse am Server eintragen lassen, oder API-Key bzw. Weg 2 nutzen. |
-| OIDC abgebrochen oder zu spät (V-07) | „Bitte erneut anmelden“ | Dialog neu öffnen und innerhalb von 10 Minuten abschließen. |
+| OIDC abgebrochen oder zu spät (V-07) | „Bitte erneut anmelden“ | „Zurücksetzen“ tippen und die neue Adresse innerhalb von 10 Minuten nutzen. |
 | Zertifikat ungültig (V-08) | „Zertifikat ungültig“ | Gültiges Zertifikat einrichten oder den Schalter für selbst signierte Zertifikate einschalten. |
-| Keine Hörbücher (V-09) | Kein Reiter, in der App „Keine Hörbücher gefunden · Kontorechte am Server und Tag-Filter prüfen“ | Am Server die Bibliotheken und Tags des Kontos prüfen, den Tag-Filter prüfen oder leeren. |
+| Keine Hörbücher (V-09) | Kein Reiter, in der App „Keine Hörbücher gefunden · Kontorechte am Server und Schlagwort-Filter prüfen“ | Am Server die Bibliotheken und Tags des Kontos prüfen. Das Schlagwort muss im Feld „Schlagwörter“ stehen, nicht unter „Kategorien“. Oder den Filter leeren. |
 | Verbindung beim Hören weg (W-01) | „Verbindung verloren“, die Box hält an | Verbindung prüfen und das Buch neu antippen. Der Stand ist gemerkt. |
 | Spielzeit aufgebraucht oder Ruhezeit (W-02) | Wie bei jedem Album der Box | Wie bei der Box (Spielzeit in der App). |
 | Stand lässt sich nicht an den Server schicken (W-03) | „Fortschritt: Wartet auf den Server: n“ | Nichts. Die Box schickt nach, sobald der Server erreichbar ist. |
 | Stand von Box und Server weichen ab (W-04) | Nichts | Nichts. Der zuletzt gehörte Stand gilt. |
 | Uhr der Box falsch (W-05) | Stände warten länger | Internet oder Zeitserver der Box prüfen. Die Box schickt nach, sobald die Uhr stimmt. |
 | Kopie auf der Box kaputt (W-06) | „Datei kann nicht abgespielt werden“ | Die Kopie auf der Box ersetzen oder löschen. Die Box weicht nicht auf den Server aus, die eigene Kopie hat Vorrang. |
+| Stände warten, die Anmeldung ist weg oder abgelaufen (W-07) | „Fortschritt: Wartet auf den Server: n“ | Mit demselben Konto neu anmelden, dann gehen sie an den Server. Ein anderes Konto oder ein anderer Server verwirft sie. |
 | Zu wenig Speicher (D-01) | „Nicht genug Speicherplatz“, in der App mit „Benötigt“ und „Frei“ | Platz auf der SD-Karte schaffen, zum Beispiel ein Hörbuch löschen. |
 | Speicher wird beim Laden voll (D-02) | „Speicher voll, Download abgebrochen“ | Platz schaffen und neu laden. Halbe Dateien sind gelöscht. |
 | Verbindung bricht ab, auch beim Verlassen des Heimnetzes (D-03) | „Verbindung verloren, bitte später erneut laden“ | Später neu laden. |

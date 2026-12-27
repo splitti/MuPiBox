@@ -9,7 +9,7 @@ const jwt = (payload) => `${b64url('{"alg":"HS256","typ":"JWT"}')}.${b64url(JSON
 const item = (
   id,
   title,
-  { tags = [], cover = true, series = '', author = 'Autor', updatedAt = 1000, size = 2000 } = {},
+  { tags = [], genres = [], cover = true, series = '', author = 'Autor', updatedAt = 1000, size = 2000 } = {},
 ) => ({
   id,
   mediaType: 'book',
@@ -19,7 +19,8 @@ const item = (
     duration: 600,
     size,
     tags,
-    metadata: { title, authorName: author, seriesName: series },
+    // (the genres - "Kategorien" in the German web app - are another field than the tags, "Schlagwörter")
+    metadata: { title, authorName: author, seriesName: series, genres },
   },
 })
 

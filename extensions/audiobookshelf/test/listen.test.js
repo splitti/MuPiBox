@@ -1,4 +1,4 @@
-// Milestone 4: listening and progress (FA-006, FA-009, FA-016, FA-017, FA-023, FA-024; W-01, W-03 to W-06).
+// Milestone 4: listening and progress (FA-006, FA-009, FA-016, FA-017, FA-023, FA-024, FA-035; W-01 to W-07).
 // node --test extensions/audiobookshelf/test/*.test.js
 const test = require('node:test')
 const assert = require('node:assert/strict')
@@ -8,8 +8,9 @@ const path = require('node:path')
 
 const playback = require('../lib/playback.js')
 const { findLocal, sameName } = require('../lib/local.js')
-const { fromBox } = require('../lib/listen.js')
+const { fromBox, owned } = require('../lib/listen.js')
 const { signedIn, playerFor, settle } = require('./box.js')
+const { createFakeAbs } = require('./fake-abs.js')
 
 // ---- the tracks of a book ----
 
@@ -77,7 +78,7 @@ test('the clock: right within two minutes of the server; a place heard offline i
 
 // ---- a tap on a book, the stream ----
 
-test('a tap on a book: the player page opens the folder of the extension; the player gets the chapters from where the account got to (FA-006, FA-009)', async (t) => {
+test('a tap on a book: the player page opens the folder of the extension; the player gets the chapters from where the account got to (FA-006, FA-009); no session before the player starts (FA-023, W-02)', async (t) => {
   const { abs, box } = await signedIn(t)
   const tap = await box.ask('/play?id=en-r')
   assert.equal(tap.ok, true)
@@ -243,7 +244,7 @@ test('W-03: the server not reachable at the stop - the place is kept and sent wh
   assert.equal(abs.state.progress['en-r'].currentTime, 136)
 })
 
-test('FA-024: a place heard later on the phone wins over the one the box kept offline', async (t) => {
+test('FA-024, W-04: a place heard later on the phone wins over the one the box kept offline', async (t) => {
   const { abs, box, ext } = await signedIn(t)
   await box.ask('/play?id=en-r')
   const p = playerFor(box)
@@ -400,7 +401,7 @@ test('local copies: the name of the folder is the title (case, spaces and Unicod
   assert.equal(sameName('Für Elise'.normalize('NFD')), sameName('FÜR ELISE'))
 })
 
-test('not reachable: a tap says so; signing out forgets what was kept', async (t) => {
+test('not reachable: a tap says so; signing out keeps what was kept for a new sign-in (FA-035)', async (t) => {
   const { abs, box, ext } = await signedIn(t)
   await box.ask('/play?id=en-r')
   const p = playerFor(box)
@@ -412,10 +413,102 @@ test('not reachable: a tap says so; signing out forgets what was kept', async (t
   await ext.check()
   assert.deepEqual(await box.ask('/play?id=en-r'), { ok: false })
   assert.equal(ext.listening.pending, 1)
-  const out = box.routes.find((r) => r.sub === '/logout')
-  await new Promise((resolve) => out.handler({ body: {}, query: {}, headers: {} }, { json: resolve }))
+  await box.ask('/logout', { method: 'POST', body: '{}' })
+  assert.equal(ext.listening.pending, 1)
+  assert.ok(fs.existsSync(path.join(box.host.dataDir, 'progress.json')))
+  assert.ok(box.lines.some(([level, l]) => level === 'info' && /kept until the same account signs in again/.test(l)))
+})
+
+/** A place heard while the server was away: kept on the box (W-03). */
+async function keptOffline(t) {
+  const b = await signedIn(t)
+  await b.box.ask('/play?id=en-r')
+  const p = playerFor(b.box)
+  await p.logic.play()
+  await p.play(10, 126)
+  b.abs.state.down = true
+  p.logic.onStop()
+  await settle()
+  assert.equal(b.ext.listening.pending, 1)
+  return b
+}
+const signIn = (box, sub, values) => box.ask(sub, { method: 'POST', body: JSON.stringify({ values }) })
+
+test('FA-035: signed out, then the same account again - by an API key now - the place kept goes to the server', async (t) => {
+  const { abs, box, ext } = await keptOffline(t)
+  await box.ask('/logout', { method: 'POST', body: '{}' })
+  abs.state.down = false
+  // (the same account, another way of the sign-in: the server and the account count, not the way)
+  assert.equal((await signIn(box, '/loginkey', { apiKey: 'valid-api-key' })).ok, true)
+  await ext.check()
   assert.equal(ext.listening.pending, 0)
-  assert.equal(fs.existsSync(path.join(box.host.dataDir, 'progress.json')), false)
+  assert.equal(abs.state.localSessions.at(-1).currentTime, 136)
+  assert.equal(abs.state.progress['en-r'].currentTime, 136)
+})
+
+test('FA-035: a sign-in that is not accepted any more - the place waits, a new sign-in of the account sends it', async (t) => {
+  const { abs, box, ext } = await keptOffline(t)
+  abs.state.down = false
+  // (the server forgot the sign-in of the box: "Neu anmelden")
+  abs.state.refresh.clear()
+  abs.state.access.clear()
+  await ext.check()
+  assert.equal(ext.state().auth, 'relogin')
+  assert.equal(ext.listening.pending, 1)
+  assert.equal(abs.state.localSessions.length, 0)
+  assert.equal((await signIn(box, '/loginlocal', { username: 'mupibox', password: 'right-password' })).ok, true)
+  await ext.check()
+  assert.equal(ext.listening.pending, 0)
+  assert.equal(abs.state.localSessions.at(-1).currentTime, 136)
+})
+
+test('FA-035: another account signs in - the place kept is dropped (one info line) and nothing of it is sent', async (t) => {
+  const { abs, box, ext } = await keptOffline(t)
+  abs.users.oma = { id: 'u2', username: 'oma', password: 'other-password', permissions: { download: true } }
+  abs.state.down = false
+  assert.equal((await signIn(box, '/loginlocal', { username: 'oma', password: 'other-password' })).ok, true)
+  await ext.check()
+  assert.equal(ext.listening.pending, 0)
+  assert.equal(abs.state.localSessions.length, 0)
+  assert.equal(
+    box.lines.filter(([level, l]) => level === 'info' && /of another account or server is dropped/.test(l)).length,
+    1,
+  )
+})
+
+test('FA-035: another server - the place kept is dropped at the sign-in there; back at the first server before that it is sent', async (t) => {
+  const { abs, box, ext } = await keptOffline(t)
+  const other = createFakeAbs()
+  const otherUrl = await other.start()
+  t.after(() => other.stop())
+  // (only the address changes: nothing is dropped - and nothing is sent to the other server)
+  await box.change({ server: otherUrl })
+  assert.equal(ext.listening.pending, 1)
+  await box.change({ server: abs.url })
+  abs.state.down = false
+  await ext.check()
+  assert.equal(ext.listening.pending, 0)
+  assert.equal(abs.state.localSessions.length, 1)
+})
+
+test('FA-035: another server signed in at - what was kept for the first is dropped', async (t) => {
+  const { box, ext } = await keptOffline(t)
+  const other = createFakeAbs()
+  const otherUrl = await other.start()
+  t.after(() => other.stop())
+  await box.change({ server: otherUrl })
+  assert.equal((await signIn(box, '/loginlocal', { username: 'mupibox', password: 'right-password' })).ok, true)
+  await ext.check()
+  assert.equal(ext.listening.pending, 0)
+  assert.equal(other.state.localSessions.length, 0)
+})
+
+test('FA-035: whose a place is - the server and the account; one kept by version 1.0.0 has no server, its account counts', () => {
+  assert.equal(owned({ server: 'http://a', userId: 'u1' }, 'http://a', 'u1'), true)
+  assert.equal(owned({ server: 'http://a', userId: 'u1' }, 'http://b', 'u1'), false)
+  assert.equal(owned({ server: 'http://a', userId: 'u1' }, 'http://a', 'u2'), false)
+  assert.equal(owned({ userId: 'u1' }, 'http://b', 'u1'), true)
+  assert.equal(owned({ userId: 'u1' }, 'http://b', 'u2'), false)
 })
 
 test('no secret leaves the API part: not in the answers to the player and the display, not in the log, not on the card', async (t) => {

@@ -4,7 +4,9 @@
 
 This extension connects the box to your own [Audiobookshelf](https://www.audiobookshelf.org) server. The box only talks to the server whose address you enter. With OIDC, your browser also talks to the server's sign-in service.
 
-> Status: version 0.4.0 (connection, sign-in, the view on the display, listening and progress, downloading and deleting). This guide grows with it.
+> Version 1.1.0. Requires MuPiBox Classic 5.1 or later (the box at home must be updated to it) and an Audiobookshelf server (tested with version 3.0.1).
+
+This guide has two parts: [In the parents' app](#in-the-parents-app) (setup, downloading, deleting, status) and [On the box's display](#on-the-boxs-display) (library, listening, downloading).
 
 ## Before you start
 
@@ -13,58 +15,116 @@ This extension connects the box to your own [Audiobookshelf](https://www.audiobo
 - **New sign-in after 30 days:** With user name and password or with OIDC, you have to sign in again if the box had no connection to the server for 30 days. This is the Audiobookshelf default.
 - **API key only from the admin:** Only an admin of the Audiobookshelf server can create an API key. It stays valid until it expires or is deleted on the server.
 - **OIDC redirect address without a port:** OIDC needs a redirect address registered on the server. Audiobookshelf doesn't allow a port in it, see [OIDC](#oidc).
+- **Formats:** downloading only works for formats the box plays itself (mp3, flac, wav, wma, ogg, opus, m4a). m4b books can be streamed but not downloaded.
+- **Backup:** the sign-in is not part of the box's backup. After restoring a backup you have to sign in again.
 
-## Setup (box app › Extensions › Audiobookshelf)
+## Installing
 
-All settings are only in the parents' app, not on the box's display.
+1. In the box app, open **Settings › Extensions**.
+2. Tap **Install** at **Audiobookshelf**. The catalog needs the internet for this.
+3. The box restarts its services. Then the page **Audiobookshelf** is under Extensions.
 
-1. Enter the **address of the server**, for example `http://192.168.1.10:13378` or `https://audiobooks.example.org`. `http://` is allowed.
+Turning it off and removing it work on the same page. The rest of the box keeps running as before.
+
+## In the parents' app
+
+All settings, signing in, deleting and the status are only in the parents' app (Settings › Extensions › Audiobookshelf), not on the box's display.
+
+### Setup
+
+Everything is on one page, without a pop-up. Every field shows an example.
+
+1. Enter the **address of the server**, for example `https://audiobooks.example.org` or `http://192.168.178.20:13378`, and tap **Save** right beside it (Enter works too). `http://` is allowed. The box checks the address at once. A few seconds later the **result of the check** shows below: "Connected" with the server's version (for example "Audiobookshelf 3.0.1"), "Server not reachable" or "Certificate invalid".
 2. **Allow self-signed certificates:** only switch this on if your server runs over `https` with its own certificate. The box then doesn't check the certificate.
-3. **Home network (WiFi name):**
+3. Enter the **home network (WiFi name)** and save it beside the field, for example `MyWiFi`:
    - Leave it empty if the server can be reached from the internet. The box then connects as soon as it's online.
    - With a WiFi name, the box only connects to the server in that WiFi, even without internet (the server is at home after all).
    - On a LAN cable, the box has no WiFi name. With a home network set, it then counts as "Not in the home network".
-4. Choose the **sign-in method** and **save**.
-5. Tap **Sign in** and fill in the dialog.
+4. Choose the **sign-in method**: **User name**, **API key** or **OIDC**. Only the fields of that method show below, at once.
+5. Fill them in and tap **Sign in** (for OIDC: **Finish sign-in**). Then **Status** says "Signed in as …". **Reset** empties the fields.
 
 There is one account per box. A new sign-in replaces the previous one and ends its session on the server.
 
-### User name and password
+#### User name and password
 
-Enter the user name and password of the box's account. The password is only used for signing in and is not saved. Note: the password is visible while you type it.
+Enter the user name (for example `mupibox`) and the password of the box's account. The password is only used for signing in and is not saved. Note: the password is visible while you type it.
 
-### API key
+#### API key
 
-An admin creates the key for the box's account on the server under Settings › API Keys. Paste the key into the dialog.
+An admin creates the key for the box's account on the server under Settings › API Keys. Paste the key into the field **API key**; it starts with `eyJ`.
 
 This is the easiest way if you don't want to register a redirect address for OIDC on the server.
 
-### OIDC
+#### OIDC
 
-1. The dialog shows an address under **Sign-in page**. The dialog can't show clickable links, so you have to **copy** it and open it in the browser.
+1. The page shows an address under **Sign-in page**. It cannot be tapped, so you have to **copy** it and open it in the browser.
 2. Sign in at the sign-in service in the browser.
 3. After that there are two ways:
    - **Way 1:** The browser comes back to the box by itself and shows "Signed in as …".
-   - **Way 2:** The browser ends on another address, for example `audiobookshelf://oauth?…`, or shows an error. Copy the whole address from the address bar and paste it into the dialog under **Address after the sign-in**.
-4. Tap **Finish sign-in** in the dialog. You have to do this within 10 minutes of opening the dialog.
+   - **Way 2:** The browser ends on another address, for example `audiobookshelf://oauth?code=…&state=…`, or shows an error. Copy the whole address from the address bar and paste it under **Address after the sign-in**.
+4. Tap **Finish sign-in**.
+
+The address under "Sign-in page" is good for 10 minutes. After that, tap **Reset** and a new one appears. The same after changing the redirect address.
 
 **Redirect address on the server.** After the sign-in, Audiobookshelf only redirects to addresses that an admin has entered under Settings › Authentication › Allowed Mobile Redirect URIs:
 
 - **For way 1, the box's address must be registered**, exactly the way you open the app. If you open the app at `http://mupibox`, the address is `http://mupibox/api/ext/audiobookshelf/oidc`. So the MuPiBox's host name must be registered on the Audiobookshelf server. If you sometimes open the app by IP address and sometimes by name, those are two different addresses.
-- If the address isn't registered, the dialog shows the address the admin has to enter.
+- If the address isn't registered, the page shows the address the admin has to enter instead of the sign-in page.
 - Audiobookshelf doesn't allow a **port** in the address. Way 1 therefore only works if the app can be reached without a port (as on the box, port 80).
-- **Redirect address for OIDC** in the settings sets a fixed address. If it's empty, the box uses the address you opened the app with.
+- **Redirect address for OIDC** (the field shows when OIDC is chosen) sets a fixed address, for example `audiobookshelf://oauth`. If it's empty, the box uses the address you opened the app with.
 - **If you don't want to register the box's address on the server:**
   - the easiest way is the **API key** sign-in method, or
   - enter `audiobookshelf://oauth` as the redirect address (usually already allowed on the server, it belongs to the Audiobookshelf app) and use way 2.
 
-### Display and tag filter
+#### Display and tag filter
 
-- **Only titles with this tag (empty = all):** If it's empty, the box shows every audiobook the account may see, with no selection needed first. With a tag (for example `Kinder`) it only shows titles that have this tag on the server. Upper and lower case don't matter: `Kinder` and `kinder` are the same tag.
+- **Tag filter:** only show audiobooks with this tag, for example `Kids`. You set the tag in Audiobookshelf: edit the book, field **"Tags"** (German "Schlagwörter"), **not "Genres"** (German "Kategorien"). The box does not look at the genres. If it's empty, the box shows every audiobook the account may see, with no selection needed first. Upper and lower case don't matter: `Kids` and `kids` are the same tag. The box always shows downloaded audiobooks in its audiobook area.
 - The account's permissions on the server (libraries, tags, "Explicit") also decide which libraries and titles the box sees.
 - The order of the tabs is the order of the libraries on the server. You change it there.
 
+### Downloading and deleting in the app
+
+The card "Download" has four parts:
+
+- **Downloads** shows the free storage, what is loading (with percent and "Cancel"), what is waiting and how the last download ended, with the cause of an error.
+- **Search:** enter a title or author and tap "Search". The list below shows at most 300 books. With more books, the list says for example "300 / 1200"; then the search helps.
+- **Audiobooks on the server:** a tick downloads the book. Books on the box are ticked already. Taking the tick off deletes nothing.
+- **On the box:** the downloaded books. The bin deletes the copy on the box, after a question. The book stays on the server. The list loads when the page opens; a download that just finished shows after reloading the page. Copies you put there yourself are not in the list; delete them in the box's library as usual.
+
+How the box handles downloads is described under [Downloading: how the box handles it](#downloading-how-the-box-handles-it).
+
+### Status on the page
+
+The page has two blocks: **Result of the check** under the address (server, connection, version, home network) and **Status** under the sign-in (sign-in, audiobooks, progress).
+
+| Line | Meaning |
+|---|---|
+| Connection: Checking | The address or the home network was just saved; the check is running. |
+| Connection: Connected | The server answers. Below it stands its version, for example "Audiobookshelf 3.0.1". |
+| Connection: Not in the home network | A home network is set, and the box is in another WiFi or on a LAN cable. The box doesn't contact the server. |
+| Connection: Box is offline | No home network is set, and the box isn't online. |
+| Connection: Server not reachable | The box may connect, but the server doesn't answer. |
+| Connection: Certificate invalid | The server's `https` certificate isn't valid (see the switch for self-signed certificates). |
+| Sign-in: Sign in again | The server no longer accepts the sign-in. Sign in again. |
+| Audiobooks: a number, Libraries: names | The display shows this many audiobooks in these libraries. |
+| Audiobooks: No audiobooks found | The account sees no audiobook library, or no title has the tag of the filter. |
+| Downloads: Free storage, Loading, Waiting, Last | See [Downloading and deleting in the app](#downloading-and-deleting-in-the-app). |
+| Progress: Waiting for the server: n | The box has not yet sent this many progress entries to the server. The line only shows when something is waiting, also while nobody is signed in. |
+
+Every minute the box checks whether the server can be reached, and every 10 minutes whether the account is still valid. "Sign in again" can therefore show up to 10 minutes late. When you save the settings, the box checks right away.
+
+### Signing out and removing
+
+- **Sign out** (button in the "Sign-in" line) ends the session on the server and deletes the sign-in on the box. Progress still waiting for the server stays on the box: if you then sign in again with **the same account on the same server**, the box sends it, whatever the sign-in method. If you sign in with another account or on another server, it drops it (the log says so). Running downloads are cancelled; downloaded audiobooks stay on the box.
+- **Downloaded audiobooks stay on the box after the extension is removed.** They are then ordinary audiobooks of the box; their progress no longer goes to the server.
+- **Please sign out before you remove the extension.** When you remove it, the box keeps the extension's settings and data for a later reinstall, including the encrypted sign-in. Sign out before you pass the box on.
+- The sign-in is not part of the box's backup. After restoring a backup you have to sign in again.
+
 ## On the box's display
+
+There are no settings on the display. Children see the books, listen to them and can download them, but delete nothing.
+
+### Library
 
 - Every audiobook library of the server has its own tab after the box's tabs. It shows headphones with the first letter of the library, for example "H" for "Hörbücher (Deutsch)". Podcast libraries get no tab.
 - Tapping the tab opens the library: the covers from the server, with the title below.
@@ -73,7 +133,7 @@ This is the easiest way if you don't want to register a redirect address for OID
 - If the server can't be reached, the box isn't in the home network or the sign-in has expired, the tabs are hidden. They come back by themselves, usually within one or two minutes. Audiobooks stored on the box stay in the box's audiobook area as always.
 - The box keeps the covers on the SD card (at most 1000), so it doesn't have to fetch them every time. It deletes them when you sign out.
 
-## Listening
+### Listening
 
 - **Tapping a book plays it.** The box opens the player page as for any album: title, cover, chapters, back and next.
 - **Chapters are the tracks.** Every chapter of the book on the server is a track in the track list. "Back", "next" and a tap in the list start at the beginning of a chapter. If a book has no chapters, its audio files are the tracks.
@@ -82,15 +142,15 @@ This is the easiest way if you don't want to register a redirect address for OID
 - Books from the server are not listed under the box's "Resume". The progress lives only on the server.
 - The box fetches the audio files through a small service of its own that can only be reached on the box itself. The sign-in stays on the box; the player never sees it.
 
-### Progress
+#### Progress
 
 - Every 30 seconds, on pause, on stop and at the end, the box tells the server where the book is. On the server, the listening shows up as a session of the device "MuPiBox".
 - **Without a connection** the box keeps the progress and sends it as soon as the server can be reached again. The status line "Progress: Waiting for the server: n" shows how many are still waiting.
 - **Whoever listened last wins.** If someone with the same account listened on the phone later, the progress the box sends afterwards does not overwrite it.
 - If the box's clock is off by more than 2 minutes (for example after a restart without internet), the box waits with sending until the clock is right.
-- **When you sign out or switch to another server, the box drops progress that is still waiting.**
+- **A new sign-in:** progress still waiting stays when you sign out and when the sign-in expires. When the same account signs in again on the same server (also by another method, for example an API key instead of the password), it goes to the server. With another account or server the box drops it; nothing of it is sent.
 
-### Audiobooks that are on the box
+#### Audiobooks that are on the box
 
 If a book is also on the box, the box plays its own copy, not the stream from the server. A copy is a folder below `media/audiobook` (subfolders too) named exactly like the title. Upper and lower case don't matter. File types as on the box: mp3, flac, wav, wma, ogg, opus, m4a. mp3 or flac work best; they are the box's standard. **The box does not play m4b**: a folder with only m4b files does not count as a copy, and the book then comes from the server.
 
@@ -101,28 +161,9 @@ The copy plays like any audiobook of the box, also without a connection. Also:
 - **A tap in the Audiobookshelf tab** starts the copy where the account left off, also when someone last listened on the phone. Started from the box's audiobook area, the box's "Resume" applies.
 - The box counts a copy's progress for the account it is signed in with. After a change of account or server it no longer sends it.
 
-## Downloading and deleting
+### Downloading on the display
 
-A downloaded audiobook then lies like any other audiobook of the box under `media/audiobook/<author>/<title>`, with its cover as `cover.jpg`. It plays without a connection and stays in the box's library even without the extension. Characters a folder name cannot have (such as `/` or `:`) become spaces.
-
-**On the display:** every book that is not on the box has an arrow at the top right of its cover. Tapping it downloads the book. While it loads, a ring shows the progress in percent; three dots mean "waiting". When it is done, the arrow goes away. Nothing can be deleted on the display.
-
-**In the app** (card "Download"):
-
-- **Downloads** shows the free storage, what is loading (with percent and "Cancel"), what is waiting and how the last download ended, with the cause of an error.
-- **Search:** enter a title or author and tap "Search". The list below shows at most 300 books. With more books, the list says for example "300 / 1200"; then the search helps.
-- **Audiobooks on the server:** a tick downloads the book. Books on the box are ticked already. Taking the tick off deletes nothing.
-- **On the box:** the downloaded books. The bin deletes the copy on the box, after a question. The book stays on the server. The list loads when the page opens; a download that just finished shows after reloading the page. Copies you put there yourself are not in the list; delete them in the box's library as usual.
-
-Good to know:
-
-- **Only one book loads at a time.** Others wait in a row ("Loads next"), the same book only once.
-- **Only formats the box plays:** mp3, flac, wav, wma, ogg, opus, m4a. The box does not download a book as m4b ("Format not supported"); streaming still works.
-- **If a book is on the box already** (same title, upper and lower case don't matter, also when put there yourself), the box does not load it again ("The audiobook is on the box already"). It stays visible in the tab.
-- **Free storage:** before the start, the box checks whether the book fits, keeping 256 MB free.
-- **Nothing half:** the box loads into a hidden folder and moves the book to its place only when all files are complete. On a break, also by a power loss, it deletes the half files. An interrupted download does not start again by itself.
-- **Breaks:** if the connection breaks off or the server does not answer for 30 seconds, the box tries three more times from where it got to. Then it gives up.
-- Signing out or another server cancels running and waiting downloads. The downloaded books stay on the box.
+Every book that is not on the box has an arrow at the top right of its cover. Tapping it downloads the book. While it loads, a ring shows the progress in percent; three dots mean "waiting". When it is done, the arrow goes away. Nothing can be deleted on the display. How the box handles downloads is described under [Downloading: how the box handles it](#downloading-how-the-box-handles-it).
 
 ### Notes on the display
 
@@ -134,29 +175,17 @@ Good to know:
 | "Loads next" | Another book is loading; this one waits. |
 | A note about a download | See the error table below (D-01 to D-15). A download started in the app reports only in the app. |
 
-## Status on the page
+## Downloading: how the box handles it
 
-| Line | Meaning |
-|---|---|
-| Connection: Connected | The server answers. |
-| Connection: Not in the home network | A home network is set, and the box is in another WiFi or on a LAN cable. The box doesn't contact the server. |
-| Connection: Box is offline | No home network is set, and the box isn't online. |
-| Connection: Server not reachable | The box may connect, but the server doesn't answer. |
-| Connection: Certificate invalid | The server's `https` certificate isn't valid (see the switch for self-signed certificates). |
-| Sign-in: Sign in again | The server no longer accepts the sign-in. Sign in again. |
-| Audiobooks: a number, Libraries: names | The display shows this many audiobooks in these libraries. |
-| Audiobooks: No audiobooks found | The account sees no audiobook library, or no title has the filter's tag. |
-| Downloads: Free storage, Loading, Waiting, Last | See [Downloading and deleting](#downloading-and-deleting). |
-| Progress: Waiting for the server: n | The box has not yet sent this many progress entries to the server. The line only shows when something is waiting. |
+A downloaded audiobook then lies like any other audiobook of the box under `media/audiobook/<author>/<title>`, with its cover as `cover.jpg`. It plays without a connection and stays in the box's library even without the extension. Characters a folder name cannot have (such as `/` or `:`) become spaces.
 
-Every minute the box checks whether the server can be reached, and every 10 minutes whether the account is still valid. "Sign in again" can therefore show up to 10 minutes late. When you save the settings, the box checks right away.
-
-## Signing out and removing
-
-- **Sign out** (button in the "Sign-in" line) ends the session on the server and deletes the sign-in on the box. Progress still waiting for the server is lost. Running downloads are cancelled; downloaded audiobooks stay on the box.
-- **Downloaded audiobooks stay on the box after the extension is removed.** They are then ordinary audiobooks of the box; their progress no longer goes to the server.
-- **Please sign out before you remove the extension.** When you remove it, the box keeps the extension's settings and data for a later reinstall, including the encrypted sign-in. Sign out before you pass the box on.
-- The sign-in is not part of the box's backup. After restoring a backup you have to sign in again.
+- **Only one book loads at a time.** Others wait in a row ("Loads next"), the same book only once.
+- **Only formats the box plays:** mp3, flac, wav, wma, ogg, opus, m4a. The box does not download a book as m4b ("Format not supported"); streaming still works.
+- **If a book is on the box already** (same title, upper and lower case don't matter, also when put there yourself), the box does not load it again ("The audiobook is on the box already"). It stays visible in the tab.
+- **Free storage:** before the start, the box checks whether the book fits, keeping 256 MB free.
+- **Nothing half:** the box loads into a hidden folder and moves the book to its place only when all files are complete. On a break, also by a power loss, it deletes the half files. An interrupted download does not start again by itself.
+- **Breaks:** if the connection breaks off or the server does not answer for 30 seconds, the box tries three more times from where it got to. Then it gives up.
+- Signing out or another server cancels running and waiting downloads. The downloaded books stay on the box.
 
 ## Errors and what you can do
 
@@ -168,15 +197,16 @@ Every minute the box checks whether the server can be reached, and every 10 minu
 | Wrong password (V-04) | "Sign-in failed" | Check the user name and password. Nothing is saved. |
 | Invalid API key (V-05) | "API key invalid" | Check the key or have a new one created. |
 | OIDC redirect address not allowed (V-06) | A note with the address that must be registered | Have the address registered on the server, or use the API key or way 2. |
-| OIDC cancelled or too late (V-07) | "Please sign in again" | Open the dialog again and finish within 10 minutes. |
+| OIDC cancelled or too late (V-07) | "Please sign in again" | Tap "Reset" and use the new address within 10 minutes. |
 | Certificate invalid (V-08) | "Certificate invalid" | Set up a valid certificate, or switch on self-signed certificates. |
-| No audiobooks (V-09) | No tab; in the app "No audiobooks found · Check the account's permissions on the server and the tag filter" | Check the account's libraries and tags on the server, and check or clear the tag filter. |
+| No audiobooks (V-09) | No tab; in the app "No audiobooks found · Check the account's permissions on the server and the tag filter" | Check the account's libraries and tags on the server. The tag must be in the field "Tags", not under "Genres". Or clear the filter. |
 | Connection gone while listening (W-01) | "Connection lost", the box stops | Check the connection and tap the book again. The place is kept. |
 | Playing time used up or quiet time (W-02) | As for any album of the box | As on the box (playing time in the app). |
 | Progress cannot be sent to the server (W-03) | "Progress: Waiting for the server: n" | Nothing. The box sends it once the server can be reached. |
 | Progress of box and server differ (W-04) | Nothing | Nothing. The progress heard last counts. |
 | Clock of the box wrong (W-05) | Progress waits longer | Check the box's internet or time server. The box sends once the clock is right. |
 | Copy on the box broken (W-06) | "The file cannot be played" | Replace or delete the copy on the box. The box does not fall back to the server; its own copy comes first. |
+| Progress waits, the sign-in is gone or expired (W-07) | "Progress: Waiting for the server: n" | Sign in again with the same account; then it goes to the server. Another account or server drops it. |
 | Too little storage (D-01) | "Not enough storage space", in the app with "Needed" and "Free" | Make room on the SD card, for example by deleting an audiobook. |
 | Storage gets full while loading (D-02) | "Storage full, download cancelled" | Make room and load again. Half files are deleted. |
 | Connection breaks off, also when leaving the home network (D-03) | "Connection lost, please load again later" | Load again later. |

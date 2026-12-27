@@ -103,7 +103,14 @@ async function setup(t, settings = {}, options = {}) {
   return { abs, url, box, ext }
 }
 
-const rows = async (box) => Object.fromEntries((await box.call('get', '/state')).body.rows.map((r) => [r.label, r]))
+// (the page has two blocks: the check under the address - /check - and the state of the sign-in - /state)
+const rows = async (box) =>
+  Object.fromEntries(
+    [...(await box.call('get', '/check')).body.rows, ...(await box.call('get', '/state')).body.rows].map((r) => [
+      r.label,
+      r,
+    ]),
+  )
 const logText = (box) => box.lines.map((l) => l[1]).join('\n')
 
 // ---- manifest ----
@@ -328,18 +335,22 @@ test('http: nothing listening is "unreachable", a strange address "bad-url"', as
 test('local: a wrong password saves nothing (V-04); the right one signs in, the password is kept nowhere (FA-004, FA-021)', async (t) => {
   const { abs, box } = await setup(t)
   assert.equal((await rows(box)).Anmeldung.value, 'Nicht angemeldet')
-  const form = await box.call('get', '/loginform')
+  const form = await box.call('get', '/loginlocal')
   assert.deepEqual(
     form.body.fields.map((f) => f.key),
     ['username', 'password'],
   )
+  // (FA-032: every field shows an example or a hint)
+  assert.ok(form.body.fields.every((f) => f.help))
 
-  const bad = await box.call('post', '/login', { body: { values: { username: 'mupibox', password: 'wrong' } } })
+  const bad = await box.call('post', '/loginlocal', { body: { values: { username: 'mupibox', password: 'wrong' } } })
   assert.deepEqual(bad.body, { ok: false, message: 'Anmeldung fehlgeschlagen' })
   assert.equal(fs.existsSync(path.join(box.host.dataDir, 'account.enc')), false)
   assert.ok(box.lines.some(([level, l]) => level === 'error' && /sign-in \(local\) failed: auth 401/.test(l)))
 
-  const ok = await box.call('post', '/login', { body: { values: { username: 'mupibox', password: 'right-password' } } })
+  const ok = await box.call('post', '/loginlocal', {
+    body: { values: { username: 'mupibox', password: 'right-password' } },
+  })
   assert.deepEqual(ok.body, { ok: true, message: 'Angemeldet als mupibox' })
   const r = await rows(box)
   assert.equal(r.Anmeldung.value, 'Angemeldet als mupibox')
@@ -356,7 +367,7 @@ test('local: a wrong password saves nothing (V-04); the right one signs in, the 
 test('local: the sign-in survives a restart of the box (FA-021)', async (t) => {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'abs-restart-'))
   const first = await setup(t, {}, { dataDir })
-  await first.box.call('post', '/login', { body: { values: { username: 'mupibox', password: 'right-password' } } })
+  await first.box.call('post', '/loginlocal', { body: { values: { username: 'mupibox', password: 'right-password' } } })
   first.ext.stop()
   // a new start of the API part with the same data folder, against the same server
   const box = createHost({ settings: { server: first.url, authMethod: 'local' }, apiUrl: first.url, dataDir })
@@ -371,7 +382,7 @@ test('local: the sign-in survives a restart of the box (FA-021)', async (t) => {
 
 test('tokens: an ending access token is renewed and the new refresh token saved at once (RB-019)', async (t) => {
   const { abs, box, ext } = await setup(t, {}, { accessTtl: 30 })
-  await box.call('post', '/login', { body: { values: { username: 'mupibox', password: 'right-password' } } })
+  await box.call('post', '/loginlocal', { body: { values: { username: 'mupibox', password: 'right-password' } } })
   // (the check after the sign-in loads the libraries, and renews the short token on the way)
   await ext.check()
   const before = createStore(box.host.dataDir).load()
@@ -385,7 +396,7 @@ test('tokens: an ending access token is renewed and the new refresh token saved 
 
 test('tokens: a refresh token the server no longer takes -> "Neu anmelden", also after a restart (FA-027, V-03)', async (t) => {
   const { abs, box, ext, url } = await setup(t, {}, { accessTtl: 30 })
-  await box.call('post', '/login', { body: { values: { username: 'mupibox', password: 'right-password' } } })
+  await box.call('post', '/loginlocal', { body: { values: { username: 'mupibox', password: 'right-password' } } })
   abs.state.refresh.clear()
   await assert.rejects(
     ext.authorized((token) => ext.client().me(token)),
@@ -401,18 +412,18 @@ test('tokens: a refresh token the server no longer takes -> "Neu anmelden", also
   t.after(() => ext2.stop())
   assert.equal((await rows(again)).Anmeldung.value, 'Neu anmelden')
   // a new sign-in clears it
-  await again.call('post', '/login', { body: { values: { username: 'mupibox', password: 'right-password' } } })
+  await again.call('post', '/loginlocal', { body: { values: { username: 'mupibox', password: 'right-password' } } })
   assert.equal((await rows(again)).Anmeldung.value, 'Angemeldet als mupibox')
 })
 
 test('one account per box: a new sign-in replaces the one before and ends its session at the server (FA-020)', async (t) => {
   const { abs, box } = await setup(t)
-  await box.call('post', '/login', { body: { values: { username: 'mupibox', password: 'right-password' } } })
+  await box.call('post', '/loginlocal', { body: { values: { username: 'mupibox', password: 'right-password' } } })
   const first = createStore(box.host.dataDir).load().refreshToken
-  await box.call('post', '/login', { body: { values: { username: 'mupibox', password: 'right-password' } } })
+  await box.call('post', '/loginlocal', { body: { values: { username: 'mupibox', password: 'right-password' } } })
   assert.deepEqual(abs.state.loggedOut, [first])
   await box.change({ authMethod: 'apikey' })
-  await box.call('post', '/login', { body: { values: { apiKey: 'valid-api-key' } } })
+  await box.call('post', '/loginkey', { body: { values: { apiKey: 'valid-api-key' } } })
   const now = createStore(box.host.dataDir).load()
   assert.equal(now.method, 'apikey')
   assert.equal(now.refreshToken, '')
@@ -422,19 +433,19 @@ test('one account per box: a new sign-in replaces the one before and ends its se
 test('API key: an invalid key saves nothing (V-05), a valid one signs in (FA-004)', async (t) => {
   const { box } = await setup(t, { authMethod: 'apikey' })
   assert.deepEqual(
-    (await box.call('get', '/loginform')).body.fields.map((f) => f.key),
+    (await box.call('get', '/loginkey')).body.fields.map((f) => f.key),
     ['apiKey'],
   )
-  const bad = await box.call('post', '/login', { body: { values: { apiKey: 'nope' } } })
+  const bad = await box.call('post', '/loginkey', { body: { values: { apiKey: 'nope' } } })
   assert.deepEqual(bad.body, { ok: false, message: 'API-Key ungültig' })
   assert.equal(fs.existsSync(path.join(box.host.dataDir, 'account.enc')), false)
-  const ok = await box.call('post', '/login', { body: { values: { apiKey: 'valid-api-key' } } })
+  const ok = await box.call('post', '/loginkey', { body: { values: { apiKey: 'valid-api-key' } } })
   assert.equal(ok.body.ok, true)
 })
 
 test('API key: revoked at the server -> "Neu anmelden" (V-05, V-03)', async (t) => {
   const { abs, box, ext } = await setup(t, { authMethod: 'apikey' })
-  await box.call('post', '/login', { body: { values: { apiKey: 'valid-api-key' } } })
+  await box.call('post', '/loginkey', { body: { values: { apiKey: 'valid-api-key' } } })
   abs.apiKeys.clear()
   await assert.rejects(
     ext.authorized((token) => ext.client().me(token)),
@@ -445,7 +456,7 @@ test('API key: revoked at the server -> "Neu anmelden" (V-05, V-03)', async (t) 
 
 test('sign out: the session ends at the server and the account is forgotten', async (t) => {
   const { abs, box } = await setup(t)
-  await box.call('post', '/login', { body: { values: { username: 'mupibox', password: 'right-password' } } })
+  await box.call('post', '/loginlocal', { body: { values: { username: 'mupibox', password: 'right-password' } } })
   const token = createStore(box.host.dataDir).load().refreshToken
   const out = await box.call('post', '/logout')
   assert.equal(out.body.ok, true)
@@ -456,11 +467,60 @@ test('sign out: the session ends at the server and the account is forgotten', as
 
 test('without a server address: the dialog asks for it first', async (t) => {
   const { box } = await setup(t, { server: '' })
-  assert.deepEqual((await box.call('get', '/loginform')).body, {
+  assert.deepEqual((await box.call('get', '/loginlocal')).body, {
     ok: false,
     message: 'Bitte zuerst die Adresse des Servers eintragen und speichern.',
   })
   assert.equal((await rows(box)).Verbindung.value, 'Keine Adresse eingetragen')
+})
+
+test('FA-033: the address saved - "Wird geprüft" at once, then the result with the version of the server under it', async (t) => {
+  const { abs, box, ext } = await setup(t)
+  const check = async () =>
+    Object.fromEntries((await box.call('get', '/check')).body.rows.map((r) => [r.label, r.value]))
+  assert.equal((await check()).Version, 'Audiobookshelf 3.0.1')
+  abs.state.down = true
+  // (the app saves the field: onSettings - the check runs, the page says so meanwhile)
+  const saving = box.change({ server: 'http://127.0.0.1:1' })
+  assert.equal((await check()).Verbindung, 'Wird geprüft')
+  assert.equal((await check()).Version, undefined)
+  await saving
+  assert.equal((await check()).Verbindung, 'Server nicht erreichbar')
+  abs.state.down = false
+  await box.change({ server: abs.url })
+  await ext.check()
+  assert.deepEqual(await check(), { Server: abs.url, Verbindung: 'Verbunden', Version: 'Audiobookshelf 3.0.1' })
+})
+
+test('FA-032, FA-034: one form per way; OIDC asks the server only while it is chosen, a failure is said again without asking', async (t) => {
+  const { abs, box } = await setup(t)
+  abs.state.calls.length = 0
+  assert.deepEqual((await box.call('get', '/loginoidc')).body, { ok: false, message: 'Als Anmeldeweg OIDC wählen.' })
+  assert.ok(!abs.state.calls.includes('/auth/openid'))
+  assert.deepEqual(
+    (await box.call('get', '/loginkey')).body.fields.map((f) => [f.key, Boolean(f.help)]),
+    [['apiKey', true]],
+  )
+  await box.change({ authMethod: 'oidc' })
+  // (the redirect address is not allowed at the server: said, and said again from memory for a while)
+  const first = await box.call('get', '/loginoidc')
+  assert.equal(first.body.ok, false)
+  const asked = abs.state.calls.filter((c) => c === '/auth/openid').length
+  assert.equal(asked, 1)
+  assert.deepEqual((await box.call('get', '/loginoidc')).body, first.body)
+  assert.equal(abs.state.calls.filter((c) => c === '/auth/openid').length, 1)
+  // (allowed now, another address: asked again - the address of the login page is on the page, with its hint)
+  abs.state.mobileRedirects = ['audiobookshelf://oauth']
+  await box.change({ oidcRedirect: 'audiobookshelf://oauth' })
+  const form = await box.call('get', '/loginoidc')
+  assert.equal(form.body.ok, true)
+  assert.deepEqual(
+    form.body.fields.map((f) => [f.key, Boolean(f.help)]),
+    [
+      ['link', true],
+      ['returned', true],
+    ],
+  )
 })
 
 // ---- the connection (FA-003, FA-018, V-01, V-02) ----
@@ -501,7 +561,7 @@ test('no home network: offline is only info; online but the server is gone is an
 
 test('a changed server address: the account of the old server does not count, its tokens are not sent there', async (t) => {
   const { abs, box } = await setup(t)
-  await box.call('post', '/login', { body: { values: { username: 'mupibox', password: 'right-password' } } })
+  await box.call('post', '/loginlocal', { body: { values: { username: 'mupibox', password: 'right-password' } } })
   await box.change({ server: 'http://127.0.0.1:1' })
   const r = await rows(box)
   assert.equal(r.Anmeldung.value, 'Nicht angemeldet')
@@ -514,7 +574,7 @@ test('a changed server address: the account of the old server does not count, it
 
 test('OIDC: a redirect address the server does not allow -> the address to enter there (V-06)', async (t) => {
   const { box } = await setup(t, { authMethod: 'oidc' })
-  const form = await box.call('get', '/loginform')
+  const form = await box.call('get', '/loginoidc')
   assert.equal(form.body.ok, false)
   assert.match(
     form.body.message,
@@ -525,7 +585,7 @@ test('OIDC: a redirect address the server does not allow -> the address to enter
 test('OIDC way 1: back to the box by itself, then "Anmeldung abschließen"', async (t) => {
   const { abs, box } = await setup(t, { authMethod: 'oidc' })
   abs.state.mobileRedirects = ['http://box.local/api/ext/audiobookshelf/oidc']
-  const form = await box.call('get', '/loginform')
+  const form = await box.call('get', '/loginoidc')
   assert.equal(form.body.ok, true)
   const link = form.body.fields.find((f) => f.key === 'link').value
   assert.match(link, /^http:\/\/box\.local\/api\/ext\/audiobookshelf\/oidcgo\?s=/)
@@ -538,7 +598,7 @@ test('OIDC way 1: back to the box by itself, then "Anmeldung abschließen"', asy
   const back = await box.call('get', '/oidc', { query: { state, code: 'good-code' } })
   assert.equal(back.status, 200)
   assert.match(back.body, /Angemeldet als mupibox/)
-  const done = await box.call('post', '/login', { body: { values: { link, returned: '' } } })
+  const done = await box.call('post', '/loginoidc', { body: { values: { link, returned: '' } } })
   assert.deepEqual(done.body, { ok: true, message: 'Angemeldet als mupibox' })
   assert.equal((await rows(box)).Anmeldeweg.value, 'OpenID Connect (OIDC)')
   assert.ok(!logText(box).includes('good-code'))
@@ -546,12 +606,12 @@ test('OIDC way 1: back to the box by itself, then "Anmeldung abschließen"', asy
 
 test('OIDC way 2: the address the browser ended on is pasted', async (t) => {
   const { abs, box } = await setup(t, { authMethod: 'oidc', oidcRedirect: 'audiobookshelf://oauth' })
-  const form = await box.call('get', '/loginform')
+  const form = await box.call('get', '/loginoidc')
   const link = form.body.fields.find((f) => f.key === 'link').value
   const state = new URL(link).searchParams.get('s')
-  const early = await box.call('post', '/login', { body: { values: { link, returned: '' } } })
+  const early = await box.call('post', '/loginoidc', { body: { values: { link, returned: '' } } })
   assert.equal(early.body.message, 'Die Anmeldung ist noch nicht abgeschlossen. Bitte zuerst beim Anbieter anmelden.')
-  const wrong = await box.call('post', '/login', {
+  const wrong = await box.call('post', '/loginoidc', {
     body: { values: { link, returned: `audiobookshelf://oauth?code=bad&state=${state}` } },
   })
   assert.deepEqual(wrong.body, { ok: false, message: 'Anmeldung fehlgeschlagen' })
@@ -560,9 +620,9 @@ test('OIDC way 2: the address the browser ended on is pasted', async (t) => {
 
 test('OIDC way 2 succeeds with the right code', async (t) => {
   const { box } = await setup(t, { authMethod: 'oidc', oidcRedirect: 'audiobookshelf://oauth' })
-  const link = (await box.call('get', '/loginform')).body.fields.find((f) => f.key === 'link').value
+  const link = (await box.call('get', '/loginoidc')).body.fields.find((f) => f.key === 'link').value
   const state = new URL(link).searchParams.get('s')
-  const ok = await box.call('post', '/login', {
+  const ok = await box.call('post', '/loginoidc', {
     body: { values: { link, returned: `audiobookshelf://oauth?code=good-code&state=${state}` } },
   })
   assert.deepEqual(ok.body, { ok: true, message: 'Angemeldet als mupibox' })
@@ -571,14 +631,14 @@ test('OIDC way 2 succeeds with the right code', async (t) => {
 test('OIDC: cancelled at the provider or too late -> "Bitte erneut anmelden" (V-07)', async (t) => {
   let clock = 1000
   const { box } = await setup(t, { authMethod: 'oidc', oidcRedirect: 'audiobookshelf://oauth' }, { now: () => clock })
-  const link = (await box.call('get', '/loginform')).body.fields.find((f) => f.key === 'link').value
+  const link = (await box.call('get', '/loginoidc')).body.fields.find((f) => f.key === 'link').value
   const state = new URL(link).searchParams.get('s')
   const cancelled = await box.call('get', '/oidc', { query: { state, code: 'undefined', error: 'access_denied' } })
   assert.equal(cancelled.status, 400)
   assert.match(cancelled.body, /Bitte erneut anmelden/)
-  const link2 = (await box.call('get', '/loginform')).body.fields.find((f) => f.key === 'link').value
+  const link2 = (await box.call('get', '/loginoidc')).body.fields.find((f) => f.key === 'link').value
   clock += TTL_MS + 1
-  const late = await box.call('post', '/login', { body: { values: { link: link2, returned: '' } } })
+  const late = await box.call('post', '/loginoidc', { body: { values: { link: link2, returned: '' } } })
   assert.deepEqual(late.body, { ok: false, message: 'Bitte erneut anmelden' })
   assert.equal((await box.call('get', '/oidcgo', { query: { s: new URL(link2).searchParams.get('s') } })).status, 410)
 })

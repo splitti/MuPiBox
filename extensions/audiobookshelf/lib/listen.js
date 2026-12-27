@@ -35,6 +35,12 @@ const NOTE = {
 }
 
 /** Is the request from the box itself (the player part, mpv)? Not through the proxy of port 80 (8201, see request-guard.ts). */
+/** Does a place kept belong to this server and account? (one kept by version 1.0.0 has no server: only its account counts) */
+function owned(session, server, userId) {
+  if (session.server && session.server !== server) return false
+  return !session.userId || !userId || session.userId === userId
+}
+
 function fromBox(req) {
   if (req.socket?.localPort === 8201) return false
   const addr = String(req.socket?.remoteAddress ?? '')
@@ -288,6 +294,7 @@ function createListening({
       queue.put(
         {
           id: sid,
+          server: entry.server,
           userId: entry.userId,
           libraryId: entry.libraryId,
           libraryItemId: entry.itemId,
@@ -332,11 +339,8 @@ function createListening({
     const client = clientFor()
     const userId = account.current(client.base)?.user.id
     for (const session of queue.due()) {
-      // (another account's: it cannot be sent any more)
-      if (session.userId && userId && session.userId !== userId) {
-        queue.remove(session.id)
-        continue
-      }
+      // (of another server or account: a sign-in decides about it - adopt() - it is not sent here)
+      if (!owned(session, client.base, userId)) continue
       try {
         await account.authorized(client, (t) => client.syncLocal(t, session, device))
         queue.remove(session.id)
@@ -367,11 +371,13 @@ function createListening({
       await account.authorized(client, (t) => client.sync(t, session.id, payload, data.close))
       return true
     } catch (error) {
-      // (not reachable, or the server no longer knows the session - restarted: kept, sent as a session of the box)
-      if (error.kind === 'auth') return false
-      queue.put(session, data.currentTime, entry.listening)
+      // (not reachable, the server no longer knows the session - restarted -, or the sign-in is not accepted now: kept, sent as
+      // a session of the box - after a new sign-in of the same account too, FA-035)
+      queue.put({ ...session, server: client.base }, data.currentTime, entry.listening)
       log.info(
-        `[audiobookshelf] progress kept on the box, sent when the server is reachable (${error.kind ?? 'error'})`,
+        error.kind === 'auth'
+          ? '[audiobookshelf] progress kept on the box, sent when the same account signs in again'
+          : `[audiobookshelf] progress kept on the box, sent when the server is reachable (${error.kind ?? 'error'})`,
       )
       return false
     }
@@ -653,13 +659,23 @@ function createListening({
       return at !== undefined && now() - at < BROKEN_MS
     },
     notice: () => (now() - notice.at < NOTICE_MS ? { n: notice.n, text: notice.text } : { n: notice.n, text: '' }),
-    /** Signed out, another server: nothing of the account before is kept. */
-    forget() {
+    /** Signed out, another server: what plays now is not reported any more. The places kept stay (FA-035, see adopt). */
+    stop() {
       selected = null
       current = null
       wish = null
       copyPlays.clear()
-      queue.clear()
+    },
+    /** A sign-in at `server` as `userId`: the places kept for this account stay (and go to the server), those of another
+     *  account or server are dropped. Compared are the server and the account, not the way of the sign-in. Gives how many went. */
+    adopt(server, userId) {
+      let dropped = 0
+      for (const session of queue.due()) {
+        if (owned(session, server, userId)) continue
+        queue.remove(session.id)
+        dropped++
+      }
+      return dropped
     },
     get pending() {
       return queue.size
@@ -668,4 +684,4 @@ function createListening({
   }
 }
 
-module.exports = { createListening, fromBox, FOLDER, NOTE }
+module.exports = { createListening, fromBox, owned, FOLDER, NOTE }
