@@ -1,36 +1,48 @@
 {
   "id": "audiobookshelf",
   "name": "Audiobookshelf",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Verbindet die Box mit deinem Audiobookshelf-Server, um seine Hörbücher auf der Box zu hören. Die Box spricht nur mit dem Server, dessen Adresse du einträgst (und bei OIDC dein Browser mit dessen Anmeldedienst).",
   "hostApi": 23,
   "api": "api.js",
+  "display": "display.js",
   "icon": "icon.svg",
   "resources": {},
   "settings": {
     "server": {
       "type": "string",
       "default": "",
-      "pattern": "^(|https?://[^\\s/?#]+(/[^\\s?#]*)?)$"
+      "pattern": "^(|https?://[^\\s/?#]+(/[^\\s?#]*)?)$",
+      "quiet": true
     },
     "allowSelfSigned": {
       "type": "boolean",
-      "default": false
+      "default": false,
+      "quiet": true
     },
     "homeWifi": {
       "type": "string",
       "default": "",
-      "pattern": "^.{0,32}$"
+      "pattern": "^.{0,32}$",
+      "quiet": true
     },
     "authMethod": {
       "type": "string",
       "default": "local",
-      "options": ["local", "apikey", "oidc"]
+      "options": ["local", "apikey", "oidc"],
+      "quiet": true
     },
     "oidcRedirect": {
       "type": "string",
       "default": "",
-      "pattern": "^(|[A-Za-z][A-Za-z0-9+.-]*://[\\w.-]+(/[\\w./-]*)?)$"
+      "pattern": "^(|[A-Za-z][A-Za-z0-9+.-]*://[\\w.-]+(/[\\w./-]*)?)$",
+      "quiet": true
+    },
+    "tagFilter": {
+      "type": "string",
+      "default": "",
+      "pattern": "^.{0,50}$",
+      "quiet": true
     }
   },
   "ui": {
@@ -38,8 +50,16 @@
     "help": "Hier verbindest du die Box mit deinem Audiobookshelf-Server. Lege dafür am besten ein eigenes Konto für die Box an, damit sich die Hörstände nicht mit deinen eigenen überschreiben. Das Konto braucht das Recht „Herunterladen“.",
     "place": "system",
     "items": [
-      { "type": "heading", "label": "Verbindung", "card": true },
-      { "type": "status", "label": "Status", "state": "/api/ext/audiobookshelf/state" },
+      {
+        "type": "heading",
+        "label": "Verbindung",
+        "card": true
+      },
+      {
+        "type": "status",
+        "label": "Status",
+        "state": "/api/ext/audiobookshelf/state"
+      },
       {
         "key": "server",
         "label": "Adresse des Servers",
@@ -56,14 +76,27 @@
         "label": "Heimnetz (WLAN-Name)",
         "help": "Leer lassen, wenn der Server aus dem Internet erreichbar ist. Mit einem WLAN-Namen verbindet sich die Box nur in diesem WLAN mit dem Server."
       },
-      { "type": "heading", "label": "Anmeldung", "card": true },
+      {
+        "type": "heading",
+        "label": "Anmeldung",
+        "card": true
+      },
       {
         "key": "authMethod",
         "label": "Anmeldeweg",
         "choices": [
-          { "value": "local", "label": "Benutzername und Passwort" },
-          { "value": "apikey", "label": "API-Key" },
-          { "value": "oidc", "label": "OpenID Connect (OIDC)" }
+          {
+            "value": "local",
+            "label": "Benutzername und Passwort"
+          },
+          {
+            "value": "apikey",
+            "label": "API-Key"
+          },
+          {
+            "value": "oidc",
+            "label": "OpenID Connect (OIDC)"
+          }
         ],
         "help": "Mit Benutzername und Passwort oder OIDC ist nach 30 Tagen ohne Verbindung eine neue Anmeldung nötig. Ein API-Key gilt, bis er am Server abläuft oder gelöscht wird; anlegen kann ihn nur ein Admin des Servers."
       },
@@ -71,13 +104,27 @@
         "key": "oidcRedirect",
         "label": "Rücksprungadresse für OIDC (leer = Adresse der Box)",
         "help": "Die Adresse muss am Audiobookshelf-Server unter den erlaubten Mobile-Redirect-URIs stehen, ohne Port. Leer nimmt die Box ihre eigene Adresse, wie du die App gerade geöffnet hast.",
-        "showIf": { "key": "authMethod", "is": ["oidc"] }
+        "showIf": {
+          "key": "authMethod",
+          "is": ["oidc"]
+        }
       },
       {
         "type": "form",
         "label": "Anmelden",
         "form": "/api/ext/audiobookshelf/loginform",
         "post": "/api/ext/audiobookshelf/login"
+      },
+      {
+        "type": "heading",
+        "label": "Anzeige",
+        "card": true,
+        "help": "Jede Hörbuch-Bibliothek des Servers bekommt am Display einen eigenen Reiter, mit dem Anfangsbuchstaben ihres Namens. Serien stehen als Ordner darin. Ist der Server nicht erreichbar, sind die Reiter ausgeblendet."
+      },
+      {
+        "key": "tagFilter",
+        "label": "Nur Titel mit diesem Tag (leer = alle)",
+        "help": "Den Tag vergibst du in Audiobookshelf an den Titeln. Groß- und Kleinschreibung ist egal. Heruntergeladene Hörbücher zeigt die Box immer."
       }
     ]
   }

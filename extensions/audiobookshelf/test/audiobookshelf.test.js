@@ -176,6 +176,7 @@ test('normalizeServer: http(s) with host, port and path, no slash at the end; an
     homeWifi: 'Home',
     allowSelfSigned: false,
     oidcRedirect: '',
+    tagFilter: '',
   })
 })
 
@@ -371,6 +372,8 @@ test('local: the sign-in survives a restart of the box (FA-021)', async (t) => {
 test('tokens: an ending access token is renewed and the new refresh token saved at once (RB-019)', async (t) => {
   const { abs, box, ext } = await setup(t, {}, { accessTtl: 30 })
   await box.call('post', '/login', { body: { values: { username: 'mupibox', password: 'right-password' } } })
+  // (the check after the sign-in loads the libraries, and renews the short token on the way)
+  await ext.check()
   const before = createStore(box.host.dataDir).load()
   const user = await ext.authorized((token) => ext.client().me(token))
   assert.equal(user.username, 'mupibox')
@@ -580,11 +583,11 @@ test('OIDC: cancelled at the provider or too late -> "Bitte erneut anmelden" (V-
   assert.equal((await box.call('get', '/oidcgo', { query: { s: new URL(link2).searchParams.get('s') } })).status, 410)
 })
 
-test('routes: everything for the app needs the login of the parents; only the two OIDC addresses for the browser do not', async (t) => {
+test('routes: everything for the app needs the login of the parents; only the two OIDC addresses for the browser and the three for the display do not', async (t) => {
   const { box } = await setup(t)
   const open = Object.entries(box.routes)
     .filter(([, r]) => !r.session)
     .map(([k]) => k)
     .sort()
-  assert.deepEqual(open, ['get /oidc', 'get /oidcgo'])
+  assert.deepEqual(open, ['get /cover', 'get /library', 'get /oidc', 'get /oidcgo', 'get /tabs'])
 })

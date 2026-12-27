@@ -15,6 +15,10 @@
   "Rücksprungadresse für OIDC (leer = Adresse der Box)": "Redirect address for OIDC (empty = address of the box)",
   "Die Adresse muss am Audiobookshelf-Server unter den erlaubten Mobile-Redirect-URIs stehen, ohne Port. Leer nimmt die Box ihre eigene Adresse, wie du die App gerade geöffnet hast.": "The address must be listed on the Audiobookshelf server under the allowed mobile redirect URIs, without a port. Empty: the box takes its own address, as you opened the app just now.",
   "Anmelden": "Sign in",
+  "Anzeige": "Display",
+  "Jede Hörbuch-Bibliothek des Servers bekommt am Display einen eigenen Reiter, mit dem Anfangsbuchstaben ihres Namens. Serien stehen als Ordner darin. Ist der Server nicht erreichbar, sind die Reiter ausgeblendet.": "Every audiobook library of the server gets a tab of its own on the display, with the first letter of its name. Series are folders in it. While the server cannot be reached, the tabs are hidden.",
+  "Nur Titel mit diesem Tag (leer = alle)": "Only titles with this tag (empty = all)",
+  "Den Tag vergibst du in Audiobookshelf an den Titeln. Groß- und Kleinschreibung ist egal. Heruntergeladene Hörbücher zeigt die Box immer.": "You give the tag to the titles in Audiobookshelf. Upper and lower case do not matter. Downloaded audiobooks are always shown on the box.",
 
   "Bitte zuerst die Adresse des Servers eintragen und speichern.": "Please enter and save the address of the server first.",
   "Server nicht erreichbar": "Server not reachable",
@@ -47,6 +51,11 @@
   "Kein WLAN": "No WiFi",
   "Abmelden": "Sign out",
   "Die Box meldet sich vom Audiobookshelf-Server ab.": "The box signs out from the Audiobookshelf server.",
+  "Hörbücher": "Audiobooks",
+  "Bibliotheken": "Libraries",
+  "Keine Hörbücher gefunden": "No audiobooks found",
+  "Kontorechte am Server und Tag-Filter prüfen": "Check the account's permissions on the server and the tag filter",
+  "Wird geladen": "Loading",
 
   "Bei Audiobookshelf anmelden": "Sign in to Audiobookshelf",
   "Das Passwort wird nur für die Anmeldung verwendet und nicht gespeichert. Eine neue Anmeldung ersetzt die bisherige.": "The password is only used to sign in and is not saved. A new sign-in replaces the one before.",

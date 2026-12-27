@@ -1,9 +1,55 @@
-// A stand-in for an Audiobookshelf server (the parts of 3.0.1 the extension uses for signing in), plus /api/network of the box.
+// A stand-in for an Audiobookshelf server (the parts of 3.0.1 the extension uses), plus /api/network of the box.
 const http = require('node:http')
 const crypto = require('node:crypto')
 
 const b64url = (s) => Buffer.from(s).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 const jwt = (payload) => `${b64url('{"alg":"HS256","typ":"JWT"}')}.${b64url(JSON.stringify(payload))}.sig`
+
+/** An item as the minified list of 3.0.1 has it. */
+const item = (id, title, { tags = [], cover = true, series = '', author = 'Autor', updatedAt = 1000 } = {}) => ({
+  id,
+  mediaType: 'book',
+  updatedAt,
+  media: {
+    coverPath: cover ? `/metadata/items/${id}/cover.jpg` : null,
+    duration: 600,
+    tags,
+    metadata: { title, authorName: author, seriesName: series },
+  },
+})
+
+/** The libraries of the test server (as the real one in ~/development/abs-testserver, a little more). */
+function sampleLibraries() {
+  return [
+    {
+      id: 'lib-de',
+      name: 'Hörbücher (Deutsch)',
+      mediaType: 'book',
+      displayOrder: 1,
+      items: [
+        item('de-1', 'Der Struwwelpeter', { tags: ['Kinder'] }),
+        item('de-2', 'Max und Moritz', { tags: ['kinder'], cover: false }),
+        item('de-3', 'Faust', { tags: ['Klassiker'] }),
+      ],
+      series: [],
+    },
+    {
+      id: 'lib-en',
+      name: 'Audiobooks (English)',
+      mediaType: 'book',
+      displayOrder: 2,
+      items: [
+        item('en-r', 'The Tale of Little Pig Robinson'),
+        item('en-c', 'Collection of Beatrix Potter Stories', { cover: false }),
+        item('en-1', 'The Tale of Peter Rabbit', { series: 'Peter Rabbit #1' }),
+        item('en-2', 'The Tale of Benjamin Bunny', { series: 'Peter Rabbit #2' }),
+        item('en-3', 'The Tale of the Flopsy Bunnies', { series: 'Peter Rabbit #3' }),
+      ],
+      series: [{ id: 'ser-pr', name: 'Peter Rabbit', books: [{ id: 'en-1' }, { id: 'en-2' }, { id: 'en-3' }] }],
+    },
+    { id: 'lib-pod', name: 'Podcasts', mediaType: 'podcast', displayOrder: 3, items: [], series: [] },
+  ]
+}
 
 function createFakeAbs(options = {}) {
   const users = {
@@ -20,6 +66,13 @@ function createFakeAbs(options = {}) {
     oidcSessions: new Map(), // cookie -> { state, challenge, redirect }
     network: { onlinestate: 'online', wifi: '' },
     down: false,
+    libraries: options.libraries ?? sampleLibraries(),
+    // libraryItemId -> { progress, isFinished }
+    progress: options.progress ?? {
+      'en-1': { progress: 1, isFinished: true },
+      'en-r': { progress: 0.42, isFinished: false },
+    },
+    covers: [],
   }
   let counter = 0
   const tokensFor = (name) => {
@@ -90,7 +143,20 @@ function createFakeAbs(options = {}) {
         case '/api/me': {
           const name = state.access.get(bearer) ?? (apiKeys.has(bearer) ? 'mupibox' : null)
           if (!name) return send(401, 'Unauthorized')
-          return send(200, { id: users[name].id, username: name, type: 'user', permissions: users[name].permissions })
+          const mediaProgress = Object.entries(state.progress).map(([libraryItemId, p]) => ({ libraryItemId, ...p }))
+          return send(200, {
+            id: users[name].id,
+            username: name,
+            type: 'user',
+            permissions: users[name].permissions,
+            mediaProgress,
+          })
+        }
+        case '/api/libraries': {
+          if (!state.access.get(bearer) && !apiKeys.has(bearer)) return send(401, 'Unauthorized')
+          return send(200, {
+            libraries: state.libraries.map(({ items: _i, series: _s, ...lib }) => lib),
+          })
         }
         case '/logout': {
           const token = String(req.headers['x-refresh-token'] ?? '')
@@ -137,8 +203,31 @@ function createFakeAbs(options = {}) {
           state.oidcSessions.delete(sid)
           return send(200, userJson('mupibox', tokensFor('mupibox')))
         }
-        default:
+        default: {
+          const signedIn = state.access.get(bearer) || apiKeys.has(bearer)
+          const list = /^\/api\/libraries\/([^/]+)\/(items|series)$/.exec(url.pathname)
+          if (list) {
+            if (!signedIn) return send(401, 'Unauthorized')
+            const lib = state.libraries.find((l) => l.id === decodeURIComponent(list[1]))
+            if (!lib) return send(404, 'Not found')
+            const all = list[2] === 'items' ? lib.items : lib.series
+            const limit = Number(url.searchParams.get('limit'))
+            const page = Number(url.searchParams.get('page') ?? 0)
+            const results = limit ? all.slice(page * limit, page * limit + limit) : []
+            return send(200, { results, total: all.length, limit, page })
+          }
+          const cover = /^\/api\/items\/([^/]+)\/cover$/.exec(url.pathname)
+          if (cover) {
+            if (!signedIn) return send(401, 'Unauthorized')
+            const id = decodeURIComponent(cover[1])
+            state.covers.push(id)
+            const it = state.libraries.flatMap((l) => l.items).find((i) => i.id === id)
+            if (!it?.media.coverPath) return send(404, 'Not found')
+            res.writeHead(200, { 'Content-Type': 'image/jpeg' })
+            return res.end(Buffer.from(`JPEG-${id}`))
+          }
           return send(404, 'Not found')
+        }
       }
     })
   })
@@ -158,4 +247,4 @@ function createFakeAbs(options = {}) {
   }
 }
 
-module.exports = { createFakeAbs, jwt }
+module.exports = { createFakeAbs, jwt, item, sampleLibraries }

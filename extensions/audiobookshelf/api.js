@@ -4,10 +4,17 @@ const { createStore } = require('./lib/store.js')
 const { createAccount } = require('./lib/account.js')
 const { precondition, createReporter } = require('./lib/connection.js')
 const { pkce, createPending, parseReturn } = require('./lib/oidc.js')
+const library = require('./lib/library.js')
+const { createCovers } = require('./lib/covers.js')
+const path = require('node:path')
 
 const ID = 'audiobookshelf'
 const CHECK_EVERY_MS = 60 * 1000
 const WHO_EVERY_MS = 10 * 60 * 1000
+// the libraries are loaded anew this often, and when the display opens one that is older than LIBRARY_FRESH_MS
+const LIBRARY_EVERY_MS = 5 * 60 * 1000
+const LIBRARY_FRESH_MS = 60 * 1000
+const ITEM_ID = /^[A-Za-z0-9_-]{1,80}$/
 const METHODS = ['local', 'apikey', 'oidc']
 const METHOD_TEXT = { local: 'Benutzername und Passwort', apikey: 'API-Key', oidc: 'OpenID Connect (OIDC)' }
 
@@ -55,6 +62,11 @@ const ROW = {
   noWifi: 'Kein WLAN',
   signOut: 'Abmelden',
   signOutAsk: 'Die Box meldet sich vom Audiobookshelf-Server ab.',
+  books: 'Hörbücher',
+  libraries: 'Bibliotheken',
+  noBooks: 'Keine Hörbücher gefunden',
+  noBooksHint: 'Kontorechte am Server und Tag-Filter prüfen',
+  loading: 'Wird geladen',
 }
 // The dialog "Anmelden"
 const FORM = {
@@ -85,6 +97,7 @@ function readSettings(raw = {}) {
     authMethod: METHODS.includes(raw.authMethod) ? raw.authMethod : 'local',
     allowSelfSigned: raw.allowSelfSigned === true,
     oidcRedirect: String(raw.oidcRedirect ?? '').trim(),
+    tagFilter: String(raw.tagFilter ?? '').trim(),
   }
 }
 
@@ -121,8 +134,45 @@ exports.activate = (host, deps = {}) => {
   let wifi = ''
   let whoAt = 0
   let running = null
+  // The libraries as last loaded, for whom: server, account and tag filter (`key`); `at` = when; `seen` = book and podcast
+  // libraries the account sees (0 books with seen > 0 is V-09)
+  let libs = { key: '', at: 0, list: [], seen: 0 }
+  let libStale = true
+  let libNote = ''
+  const covers = deps.covers ?? createCovers(path.join(host.dataDir, 'covers'))
 
   const clientFor = (s = settings) => createClient({ server: s.server, allowSelfSigned: s.allowSelfSigned, requestFn })
+  /** For whom the libraries are: another server, account or filter shows other books. */
+  const libKey = (s = settings) => {
+    const a = account.current(s.server)
+    return a ? `${s.server}|${a.user.id}|${library.normalizeTag(s.tagFilter)}` : ''
+  }
+  /** The libraries the display may show now: none when the box is away, offline, the server gone or the sign-in not accepted (FA-022, V-01 to V-03). */
+  const shown = () =>
+    conn === 'connected' && authState() === 'ok' && libs.key && libs.key === libKey() ? libs.list : []
+
+  /** Loads the libraries anew (after a check found the server). A refused account is marked by account.authorized. */
+  const loadLibraries = async (client, s) => {
+    const key = libKey(s)
+    const run = (fn) => account.authorized(client, fn)
+    const { libraries, seen } = await library.load({ client, run, tag: s.tagFilter })
+    // (the settings or the account changed meanwhile: this result is for nobody)
+    if (key !== libKey()) return
+    // (the covers of another server or account go; another tag filter keeps them)
+    covers.ownedBy?.(`${s.server}|${account.current(s.server)?.user.id ?? ''}`)
+    libs = { key, at: now(), list: libraries, seen }
+    libStale = false
+    const count = libraries.reduce((n, l) => n + l.count, 0)
+    const note = libraries.length === 0 ? 'none' : `${count}/${libraries.length}`
+    if (note !== libNote) {
+      libNote = note
+      if (libraries.length === 0)
+        log.warn(
+          `[audiobookshelf] no audiobooks found (${seen} libraries seen${s.tagFilter ? ', with the tag filter' : ''}) - check the account's permissions and the tag filter`,
+        )
+      else log.info(`[audiobookshelf] ${count} audiobooks in ${libraries.length} libraries`)
+    }
+  }
 
   const network = async () => {
     try {
@@ -180,6 +230,23 @@ exports.activate = (host, deps = {}) => {
             }
           }
         }
+        if (authState() === 'ok' && (libStale || libs.key !== libKey(s) || now() - libs.at > LIBRARY_EVERY_MS)) {
+          try {
+            await loadLibraries(client, s)
+          } catch (error) {
+            if (error.kind === 'cert' || error.kind === 'unreachable') {
+              conn = error.kind
+              reporter.report(conn, error.code ?? error.message)
+              return
+            }
+            // (a refused account is marked already; anything else: the old list stays, the next check tries again)
+            const note = `failed ${error.kind ?? 'error'} ${error.status ?? ''}`.trim()
+            if (error.kind !== 'auth' && note !== libNote) {
+              libNote = note
+              log.warn(`[audiobookshelf] the libraries could not be loaded: ${note.slice(7)}`)
+            }
+          }
+        }
         reporter.report(authState() === 'relogin' ? 'relogin' : 'connected')
       })()
         .catch((error) => log.warn(`[audiobookshelf] check failed: ${error?.message ?? error}`))
@@ -191,8 +258,12 @@ exports.activate = (host, deps = {}) => {
   }
 
   const apply = (raw) => {
+    const before = settings
     settings = readSettings(raw)
     whoAt = 0
+    libStale = true
+    // (the libraries of the server before are not shown any more; the covers go when the new one is loaded)
+    if (before.server !== settings.server) libs = { key: '', at: 0, list: [], seen: 0 }
     return check(true)
   }
 
@@ -235,6 +306,7 @@ exports.activate = (host, deps = {}) => {
     )
     log.info(`[audiobookshelf] signed in as ${result.user.username} (${method})`)
     whoAt = now()
+    libStale = true
     void check()
     return fill(MSG.signedIn, result.user.username)
   }
@@ -276,6 +348,16 @@ exports.activate = (host, deps = {}) => {
         rows.push({ label: ROW.method, value: METHOD_TEXT[a.method] ?? a.method })
         if (auth === 'ok' && a.user.canDownload === false)
           rows.push({ label: ROW.download, value: ROW.noDownload, tone: 'warn' })
+        if (auth === 'ok' && conn === 'connected') {
+          if (libs.key !== libKey()) rows.push({ label: ROW.books, value: ROW.loading })
+          else if (libs.list.length === 0)
+            // V-09: the account sees no library with books, or the tag matches none
+            rows.push({ label: ROW.books, value: `${ROW.noBooks} · ${ROW.noBooksHint}`, tone: 'warn' })
+          else {
+            rows.push({ label: ROW.books, value: String(libs.list.reduce((n, l) => n + l.count, 0)) })
+            rows.push({ label: ROW.libraries, value: libs.list.map((l) => l.name).join(' · ') })
+          }
+        }
       }
       if (settings.homeWifi) {
         rows.push({ label: ROW.home, value: settings.homeWifi })
@@ -422,12 +504,61 @@ exports.activate = (host, deps = {}) => {
     '/logout',
     async (_req, res) => {
       await account.clear(clientFor())
+      libs = { key: '', at: 0, list: [], seen: 0 }
+      libNote = ''
+      covers.clear?.()
       log.info('[audiobookshelf] signed out')
       void check()
       res.json({ ok: true, message: MSG.signedOut })
     },
     { session: true },
   )
+
+  // ---- the display of the box (no parents' login there; with "Anmeldung verlangen" on, the core lets only the box itself and
+  // the parents through, server.ts). Only what the tabs show is given out: no address, no token, no other item of the server.
+
+  /** Loads the libraries again in the background if they are older than LIBRARY_FRESH_MS (a tab is opened: begun titles up to date). */
+  const freshen = () => {
+    if (conn === 'connected' && authState() === 'ok' && now() - libs.at > LIBRARY_FRESH_MS && !running) {
+      libStale = true
+      void check()
+    }
+  }
+
+  host.route('get', '/tabs', (_req, res) => {
+    res.json({ tabs: shown().map((l) => ({ id: l.id, name: l.name, letter: l.letter, v: l.v })) })
+  })
+
+  host.route('get', '/library', (req, res) => {
+    const lib = shown().find((l) => l.id === String(req.query?.id ?? ''))
+    if (!lib) return res.status(404).json({ error: 'not shown' })
+    freshen()
+    res.json({ id: lib.id, name: lib.name, v: lib.v, entries: lib.entries })
+  })
+
+  /** Is item `id` (with cover version `v`) on a tab now? Then its cover may be given out. */
+  const coverShown = (id, v) =>
+    shown().some((l) =>
+      l.entries.some((e) =>
+        e.type === 'book' ? e.id === id && e.cover === v : e.books.some((b) => b.id === id && b.cover === v),
+      ),
+    )
+
+  host.route('get', '/cover', async (req, res) => {
+    const id = String(req.query?.id ?? '')
+    const v = String(req.query?.v ?? '')
+    if (!ITEM_ID.test(id) || !ITEM_ID.test(v) || !coverShown(id, v)) return res.status(404).json({ error: 'no cover' })
+    const client = clientFor()
+    try {
+      const bytes = await covers.get(id, v, () => account.authorized(client, (t) => client.cover(t, id)))
+      if (!bytes) return res.status(404).json({ error: 'no cover' })
+      // (the version is in the address: a changed cover has another one)
+      res.set?.('Cache-Control', 'private, max-age=604800')
+      res.type('image/jpeg').send(bytes)
+    } catch (error) {
+      res.status(502).json({ error: error.kind ?? 'error' })
+    }
+  })
 
   // ---- OIDC in the parents' browser (no login of the box here: the unguessable state is the key, and it is good for 10 minutes) ----
 

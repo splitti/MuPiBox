@@ -31,8 +31,8 @@ function failure(kind, message, code) {
 }
 
 /**
- * request(url, { method, headers, body, timeoutMs, allowSelfSigned }) -> { status, headers, text, json() }
- * `body`: an object is sent as JSON, a string as it is.
+ * request(url, { method, headers, body, timeoutMs, allowSelfSigned, maxBytes }) -> { status, headers, text, bytes, json() }
+ * `body`: an object is sent as JSON, a string as it is. `bytes`: the answer as it came (a picture, for one).
  */
 function request(url, options = {}) {
   let target
@@ -53,6 +53,7 @@ function request(url, options = {}) {
     headers['Content-Length'] = Buffer.byteLength(payload)
   }
   const timeoutMs = options.timeoutMs ?? 10000
+  const maxBytes = options.maxBytes ?? MAX_BODY
   return new Promise((resolve, reject) => {
     const req = lib.request(
       target,
@@ -66,18 +67,20 @@ function request(url, options = {}) {
         let size = 0
         res.on('data', (chunk) => {
           size += chunk.length
-          if (size > MAX_BODY) {
+          if (size > maxBytes) {
             req.destroy(failure('unreachable', 'answer too large'))
             return
           }
           chunks.push(chunk)
         })
         res.on('end', () => {
-          const text = Buffer.concat(chunks).toString('utf8')
+          const bytes = Buffer.concat(chunks)
+          const text = bytes.toString('utf8')
           resolve({
             status: res.statusCode ?? 0,
             headers: res.headers,
             text,
+            bytes,
             json: () => {
               try {
                 return JSON.parse(text)

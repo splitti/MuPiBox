@@ -38,6 +38,15 @@ function createClient({ server, allowSelfSigned = false, requestFn = request }) 
     return requestFn(`${base}${path}`, { allowSelfSigned, ...options })
   }
   const unexpected = (res, what) => absError('server', `${what}: HTTP ${res.status}`, res.status)
+  /** A GET of the API with the account's token: the JSON answer; 401/403 is 'auth', 404 'gone'. */
+  const getJson = async (path, token, what, options = {}) => {
+    const res = await call(path, { headers: { Authorization: `Bearer ${token}` }, ...options })
+    if (res.status === 401 || res.status === 403) throw absError('auth', `${what}: not allowed`, res.status)
+    if (res.status === 404) throw absError('gone', `${what}: not found`, 404)
+    const body = res.json()
+    if (res.status !== 200 || body === null) throw unexpected(res, what)
+    return body
+  }
 
   return {
     base,
@@ -85,6 +94,72 @@ function createClient({ server, allowSelfSigned = false, requestFn = request }) 
       const body = res.json()
       if (res.status !== 200 || !body?.id) throw unexpected(res, 'me')
       return userOf(body)
+    },
+
+    /** The libraries the account sees, in the order set at the server (each with its media type). */
+    async libraries(token) {
+      const body = await getJson('/api/libraries', token, 'libraries')
+      const list = Array.isArray(body.libraries) ? body.libraries : []
+      return list
+        .map((l) => ({
+          id: String(l?.id ?? ''),
+          name: String(l?.name ?? ''),
+          mediaType: String(l?.mediaType ?? ''),
+          order: Number(l?.displayOrder) || 0,
+        }))
+        .filter((l) => l.id)
+        .sort((a, b) => a.order - b.order)
+    },
+
+    /** One page of the items of a library (the short form the lists of the web app use). */
+    async items(token, libraryId, page, limit) {
+      const q = new URLSearchParams({
+        limit: String(limit),
+        page: String(page),
+        minified: '1',
+        sort: 'media.metadata.title',
+      })
+      const body = await getJson(`/api/libraries/${encodeURIComponent(libraryId)}/items?${q}`, token, 'items', {
+        maxBytes: 16 * 1024 * 1024,
+        timeoutMs: 30000,
+      })
+      return { total: Number(body.total) || 0, results: Array.isArray(body.results) ? body.results : [] }
+    },
+
+    /** One page of the series of a library; the books of each come in the order of the series. */
+    async series(token, libraryId, page, limit) {
+      const q = new URLSearchParams({ limit: String(limit), page: String(page) })
+      const body = await getJson(`/api/libraries/${encodeURIComponent(libraryId)}/series?${q}`, token, 'series', {
+        maxBytes: 16 * 1024 * 1024,
+        timeoutMs: 30000,
+      })
+      return { total: Number(body.total) || 0, results: Array.isArray(body.results) ? body.results : [] }
+    },
+
+    /** How far the account got in each item: libraryItemId -> { progress 0..1, finished }. */
+    async progress(token) {
+      const body = await getJson('/api/me', token, 'me', { maxBytes: 16 * 1024 * 1024 })
+      const map = new Map()
+      for (const p of Array.isArray(body.mediaProgress) ? body.mediaProgress : []) {
+        // (a podcast's episode has an episodeId; only books are shown)
+        if (!p?.libraryItemId || p.episodeId) continue
+        map.set(String(p.libraryItemId), { progress: Number(p.progress) || 0, finished: p.isFinished === true })
+      }
+      return map
+    },
+
+    /** The cover of an item as a JPEG (at most `width` pixels wide); null if it has none. */
+    async cover(token, itemId, width = 400) {
+      const q = new URLSearchParams({ width: String(width), format: 'jpeg' })
+      const res = await call(`/api/items/${encodeURIComponent(itemId)}/cover?${q}`, {
+        headers: { Authorization: `Bearer ${token}`, Accept: 'image/*' },
+        maxBytes: 8 * 1024 * 1024,
+        timeoutMs: 20000,
+      })
+      if (res.status === 401 || res.status === 403) throw absError('auth', 'cover: not allowed', res.status)
+      if (res.status === 404) return null
+      if (res.status !== 200) throw unexpected(res, 'cover')
+      return { type: String(res.headers['content-type'] ?? 'image/jpeg').split(';')[0], bytes: res.bytes }
     },
 
     async logout(refreshToken) {
