@@ -7,8 +7,16 @@
 // (FA-009, player.js). What goes wrong is said in a short note at the bottom (W-01, W-06).
 // The arrow at a cover downloads the book to the box (FA-010); while it loads, a ring shows how far (FA-029). A book on the box
 // has no arrow (FA-026). Nothing is deleted at the display (FA-012).
+// The header of the box stays (FA-037): the page begins below it, the tab of the library is marked, the other tabs, the
+// player's status, WiFi and battery work as ever (a tap on them closes the page). In a series the header looks like the one
+// of the box's sub-lists: back, the name, the player's status, WiFi and battery. None of this is an interface of the box
+// (RB-031): when its elements are not found, the page lies over everything with an arrow of its own, as before.
+
+import { createCarousel, look } from './carousel.js'
 
 const ASK_EVERY_MS = 15000
+// back from the player page to the list: the page of the library opens again at the book (FA-036) if it was left this lately
+const BACK_MS = 6 * 60 * 60 * 1000
 const NOTICE_EVERY_MS = 3000
 const NOTE_MS = 6000
 const DOWNLOADS_EVERY_MS = 2000
@@ -283,6 +291,18 @@ const CSS = `
 .abs-dl.abs-loading span,.abs-dl.abs-queued span{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:#fff;font-size:.72rem;font-weight:700}
 .abs-dl.abs-queued{cursor:default}
 .abs-dl.abs-here{display:none}
+.abs-fitted .abs-head{display:none}
+.abs-row{flex:1;min-height:0;position:relative;overflow:hidden}
+.abs-row .abs-carousel-frame{position:absolute;inset:0;overflow:hidden}
+.abs-row .abs-carousel{display:block;height:100%}
+.abs-carousel .abs-dl{top:8px;right:8px;width:48px;height:48px}
+.abs-carousel .km-stage-card .abs-dl{top:4px;right:4px}
+.abs-carousel swiper-container.coverflow swiper-slide:not([data-place="c"]) .abs-dl,.abs-carousel .cf-slide:not([data-place="c"]) .abs-dl{display:none}
+body.abs-open ion-segment-button.segment-button-checked:not(.abs-on){--color-checked:var(--color);--indicator-color:transparent}
+body.abs-open ion-segment-button.segment-button-checked:not(.abs-on)::part(indicator){opacity:0}
+ion-segment-button.abs-on::part(indicator){opacity:1}
+ion-segment-button.abs-on{--color:var(--color-checked)}
+.abs-x-hidden{display:none!important}
 .abs-name{margin-top:8px;font-size:1rem;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 `
 
@@ -291,6 +311,178 @@ const FOLDER_SVG =
 const TICK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
 const DOWN_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 19.5h14"/></svg>'
 const BACK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5.5L8.5 12l6.5 6.5"/></svg>'
+
+/**
+ * The header of the box around the full-screen page `content` (FA-037). `tabSrc`: the picture of the tab of the library (to find
+ * it in the header); `onBack()`: the back arrow of a series. `series(name)` shows the header of a series (null: the tabs again),
+ * `restore()` takes everything back. Without the elements of the box it does nothing: the page keeps its own arrow.
+ */
+export function createChrome(content, { tabSrc, onBack, onLeave, doc = document }) {
+  const root = content.parentElement
+  const bar = root?.firstElementChild !== content ? root?.firstElementChild : null
+  const page = doc.querySelector('ion-router-outlet > .ion-page:not(.ion-page-hidden)')
+  const header = page?.tagName === 'APP-HOME' ? page.querySelector('ion-header') : null
+  const r2 = header?.querySelector('.km-bar') ?? null
+  const toolbar = r2 ? null : (header?.querySelector('ion-toolbar') ?? null)
+  const marked = [] // [node, class] put on
+  const unmarked = [] // [node, class] taken off
+  const added = []
+  const hidden = []
+  let fitted = false
+  let gone = false
+
+  const ours = (node) => (node.querySelector('ion-icon')?.src ?? '') === tabSrc
+  const fit = () => {
+    if (!root || !header || !header.isConnected) return false
+    // (the display may be zoomed - html { zoom } of its scaling: the header's place on the screen in CSS pixels of the page)
+    const zoom =
+      (Number.parseFloat(getComputedStyle(doc.documentElement).zoom) || 1) *
+      (Number.parseFloat(getComputedStyle(doc.body).zoom) || 1)
+    const bottom = Math.round(header.getBoundingClientRect().bottom / zoom)
+    const on = bottom > 0
+    if (on === fitted && (!on || root.style.top === `${bottom}px`)) return true
+    fitted = on
+    root.style.top = on ? `${bottom}px` : ''
+    // (the picture of the theme lies where it lies on the page, not shifted down)
+    root.style.backgroundAttachment = on ? 'fixed' : ''
+    if (bar) bar.style.display = on ? 'none' : ''
+    content.classList.toggle('abs-fitted', on)
+    return true
+  }
+  /** The tab of the library marked, the one of the box's list not (it stays the one below the page). */
+  const mark = () => {
+    if (!header) return
+    if (r2) {
+      for (const b of r2.querySelectorAll('.km-tab')) {
+        if (ours(b) && !b.classList.contains('km-on')) {
+          b.classList.add('km-on')
+          marked.push([b, 'km-on'])
+        } else if (!ours(b) && b.classList.contains('km-on')) {
+          b.classList.remove('km-on')
+          unmarked.push([b, 'km-on'])
+        }
+      }
+    } else {
+      for (const b of header.querySelectorAll('ion-segment-button'))
+        if (ours(b)) {
+          b.classList.add('abs-on')
+          marked.push([b, 'abs-on'])
+        }
+      doc.body.classList.add('abs-open')
+    }
+  }
+  const unmark = () => {
+    for (const [node, cls] of marked.splice(0)) node.classList.remove(cls)
+    for (const [node, cls] of unmarked.splice(0)) node.classList.add(cls)
+    doc.body.classList.remove('abs-open')
+  }
+  /** A node like the box's: its attributes of the component's styles copied from `like`. */
+  const own = (tag, className, like) => {
+    const node = doc.createElement(tag)
+    if (className) node.className = className
+    for (const a of like?.attributes ?? []) if (a.name.startsWith('_ngcontent')) node.setAttribute(a.name, '')
+    node.dataset.absX = ''
+    added.push(node)
+    return node
+  }
+  const hide = (node) => {
+    if (!node || node.classList.contains('abs-x-hidden')) return
+    node.classList.add('abs-x-hidden')
+    hidden.push(node)
+  }
+  const plain = () => {
+    for (const node of added.splice(0)) node.remove()
+    for (const node of hidden.splice(0)) node.classList.remove('abs-x-hidden')
+  }
+
+  /** A tap in the header: on the tab of the library nothing; on the back of a series back; elsewhere the page goes first. */
+  const onClick = (event) => {
+    const target = event.target instanceof Element ? event.target : null
+    if (!target) return
+    if (target.closest('[data-abs-back]')) {
+      event.stopPropagation()
+      onBack()
+      return
+    }
+    const tab = target.closest('.km-tab, ion-segment-button')
+    if (tab && ours(tab)) return
+    // (the marks back before the box sets its own: the tab tapped is the one marked then)
+    restore()
+    onLeave()
+  }
+
+  const restore = () => {
+    if (gone) return
+    gone = true
+    clearInterval(timer)
+    header?.removeEventListener('click', onClick, true)
+    unmark()
+    plain()
+  }
+
+  const ok = fit()
+  if (ok) {
+    mark()
+    header.addEventListener('click', onClick, true)
+  }
+  // (the page of the box went - the player opened, the settings -, the header folded away or back)
+  const timer = setInterval(() => {
+    if (!header) return
+    if (!header.isConnected || page.classList.contains('ion-page-hidden')) {
+      restore()
+      onLeave()
+      return
+    }
+    fit()
+  }, 400)
+
+  return {
+    fitted: () => fitted,
+    restore,
+    /** The header of a series (the name), or the tabs again (null). */
+    series(name) {
+      if (!ok || gone) return
+      plain()
+      if (name === null) return
+      if (r2) {
+        const resume = r2.querySelector(':scope > .km-hbtn')
+        const tabs = r2.querySelector(':scope > .km-tabs-wrap')
+        const back = own('button', 'km-hbtn', resume)
+        back.type = 'button'
+        back.dataset.absBack = ''
+        back.setAttribute('aria-label', 'Zurück')
+        back.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>'
+        const title = own('div', 'km-htitle', tabs)
+        const text = own('span', 'km-ht1', tabs)
+        text.textContent = name
+        title.append(text)
+        hide(resume)
+        hide(tabs)
+        r2.insertBefore(back, r2.firstChild)
+        back.after(title)
+      } else if (toolbar) {
+        const start = toolbar.querySelector(':scope > ion-buttons[slot="start"]')
+        const segment = toolbar.querySelector(':scope > ion-segment')
+        const buttons = own('ion-buttons', '', start)
+        buttons.setAttribute('slot', 'start')
+        const back = own('ion-button', '', start)
+        back.dataset.absBack = ''
+        back.setAttribute('aria-label', 'Zurück')
+        const icon = own('ion-icon', '', start)
+        icon.setAttribute('slot', 'icon-only')
+        icon.setAttribute('name', 'arrow-back-outline')
+        back.append(icon)
+        buttons.append(back)
+        const title = own('ion-title', '', start)
+        title.textContent = name
+        hide(start)
+        hide(segment)
+        toolbar.insertBefore(buttons, toolbar.firstChild)
+        buttons.after(title)
+      }
+    },
+  }
+}
 
 function el(tag, className, text) {
   const node = document.createElement(tag)
@@ -316,9 +508,11 @@ export function activate(api) {
   api.player.noResumeFolder('_audiobookshelf_')
 
   let language = ''
+  // the box's settings (the view of its lists: theme, Cover Flow, scrollbar - FA-036)
+  let config = null
   const loadLanguage = async () => {
     try {
-      const config = await (await fetch(`${api.apiUrl}/config`)).json()
+      config = await (await fetch(`${api.apiUrl}/config`)).json()
       language = typeof config?.displayLanguage === 'string' ? config.displayLanguage : ''
     } catch {
       // (the last language stays)
@@ -360,13 +554,41 @@ export function activate(api) {
       const media = answer.local
         ? answer.media
         : { ...answer.media, cover: book.cover ? coverUrl(book.id, book.cover) : undefined }
-      // (the page of the library lies over everything: it goes, the player page of the box shows)
+      // (the page of the library lies over everything: it goes, the player page of the box shows; back from it, it comes again)
+      const back = where
       api.overlay.close()
       api.player.open(media)
+      if (back) comeBack(back)
     } finally {
       starting = false
       node.classList.remove('abs-busy')
     }
+  }
+
+  // where the page of a library stands: { id, series, index } (set by the page while it is open)
+  let where = null
+  // the place of each list (library | series): the cover it stood on
+  const places = new Map()
+
+  /** Back from the player page to the start page: the library opens again at the book that was tapped (FA-036). */
+  let backWatch = null
+  const comeBack = (back) => {
+    clearInterval(backWatch)
+    const since = Date.now()
+    let atPlayer = false
+    backWatch = setInterval(() => {
+      const at = location.pathname
+      if (at === '/player') atPlayer = true
+      else if (atPlayer || Date.now() - since > 10000) {
+        clearInterval(backWatch)
+        backWatch = null
+        if (!atPlayer || at !== '/home' || Date.now() - since > BACK_MS) return
+        // (once the start page shows again: the header the page fits under)
+        setTimeout(() => {
+          if (location.pathname === '/home' && known.has(back.id)) openLibrary(back.id, back)
+        }, 450)
+      }
+    }, 300)
   }
 
   /** The arrow of a book: the download starts (or waits); what does not work is said in a note. */
@@ -449,22 +671,51 @@ export function activate(api) {
   }
 
   /** The full-screen page of a library. */
-  const openLibrary = (id) => {
+  let openId = null
+  const openLibrary = (id, back = null) => {
     const tab = known.get(id)
     if (!tab) return
+    // (its tab tapped again while it is open: it stays as it is)
+    if (openId === id && document.querySelector(`[data-ext-overlay="${api.id}"]`)) return
+    openId = id
+    clearInterval(backWatch)
+    backWatch = null
     api.overlay.open({
       title: tab.name,
       flush: true,
       mount(content) {
+        const chrome = createChrome(content, {
+          tabSrc: tabIcon(tab.letter),
+          onBack: () => up(),
+          onLeave: () => api.overlay.close(),
+        })
         const page = el('div', 'abs-page')
         const head = el('div', 'abs-head')
         const scroll = el('div', 'abs-scroll')
-        page.append(head, scroll)
+        // (the row of covers as the box draws it: carousel.js)
+        const row = el('div', 'abs-row')
+        page.append(head, scroll, row)
         content.append(page)
         let data = null
-        let series = null // the id of the series shown, null = the library
+        let series = back?.series ?? null // the id of the series shown, null = the library
+        let backTo = back // (back from the player: the cover to stand on)
+        let carousel = null
+        let carouselKey = ''
+        const arrows = new Map() // book id -> the arrows of the carousel
         let libraryScroll = 0
         let closed = false
+        /** Back from a series to the library. */
+        const up = () => {
+          if (!series) return
+          series = null
+          render(false)
+          scroll.scrollTop = libraryScroll
+        }
+        // another view of the lists (a theme, the top bar folded away): the carousel is drawn anew
+        const relook = new MutationObserver(() => {
+          if (data && carousel && look(config).key !== carouselKey.split('|').slice(0, 9).join('|')) render(true)
+        })
+        relook.observe(document.body, { attributes: true, attributeFilter: ['class'] })
         let dl = null // what /downloads said last: { local: [ids], jobs: { id: { state, percent } } }
 
         /** The arrows of the books shown, as the API part says. */
@@ -475,6 +726,23 @@ export function activate(api) {
             const button = node.querySelector('.abs-dl')
             if (button) showState(button, here.has(node.dataset.id), dl.jobs[node.dataset.id])
           }
+          for (const [bookId, list] of arrows) {
+            for (const a of [...list]) {
+              if (!a.isConnected) list.delete(a)
+              else showState(a, here.has(bookId), dl.jobs[bookId])
+            }
+          }
+        }
+        /** The arrow of a book in the carousel (hidden until the API part says the book is not on the box). */
+        const arrowFor = (item) => {
+          const a = el('span', 'abs-dl abs-here')
+          a.setAttribute('role', 'button')
+          a.setAttribute('aria-label', `${item.name}: download`)
+          a.innerHTML = DOWN_SVG
+          if (!arrows.has(item.id)) arrows.set(item.id, new Set())
+          arrows.get(item.id).add(a)
+          if (dl) showState(a, new Set(dl.local).has(item.id), dl.jobs[item.id])
+          return a
         }
         const askDownloads = async () => {
           const next = await api.fetchApi(`/downloads?lib=${encodeURIComponent(id)}`)
@@ -495,6 +763,77 @@ export function activate(api) {
           return t
         }
 
+        /** The entries of the list shown as the carousel's covers. */
+        const itemsOf = (entries) =>
+          entries.map((e) =>
+            e.type === 'series'
+              ? { id: e.id, name: e.name, cover: e.cover ? coverUrl(e.coverOf, e.cover) : '', folder: true, entry: e }
+              : {
+                  id: e.id,
+                  name: e.title,
+                  cover: e.cover ? coverUrl(e.id, e.cover) : '',
+                  progress: e.progress,
+                  done: e.done,
+                  entry: e,
+                },
+          )
+        const placeKey = () => `${id}|${series ?? ''}`
+        /** The carousel of the box's view (FA-036); false when it cannot be drawn (no header of the box, nothing to borrow). */
+        const renderCarousel = (entries) => {
+          const view = chrome.fitted() ? look(config) : null
+          if (!view?.scope) {
+            carousel?.destroy()
+            carousel = null
+            row.style.display = 'none'
+            scroll.style.display = ''
+            return false
+          }
+          row.style.display = ''
+          scroll.style.display = 'none'
+          const items = itemsOf(entries)
+          const key = `${view.key}|${placeKey()}`
+          if (carousel && key === carouselKey) {
+            carousel.setItems(items)
+            return true
+          }
+          carousel?.destroy()
+          carouselKey = key
+          const start =
+            backTo && backTo.id === id && (backTo.series ?? null) === series
+              ? backTo.index
+              : (places.get(placeKey()) ?? 0)
+          backTo = null
+          carousel = createCarousel(row, {
+            view,
+            items,
+            start,
+            apiOrigin: new URL(api.apiUrl).origin,
+            arrow: arrowFor,
+            on: {
+              open: (item, node) => {
+                if (item.folder) {
+                  places.set(placeKey(), carousel.position())
+                  series = item.id
+                  render(false)
+                } else {
+                  where = { id, series, index: carousel.position() }
+                  void playBook(item.entry, node)
+                }
+              },
+              download: (item) => void download(item.entry, () => void askDownloads()),
+              say: (name) => {
+                if (!view.tts) return
+                void api.fetch(
+                  `/current/say/${encodeURIComponent(name)}${view.tts.volume ? `/${view.tts.volume}` : ''}`,
+                )
+              },
+              moved: (i) => places.set(placeKey(), i),
+              noCover: noCoverStyle,
+            },
+          })
+          return true
+        }
+
         const render = (keepScroll) => {
           const top = scroll.scrollTop
           head.replaceChildren()
@@ -502,16 +841,12 @@ export function activate(api) {
           const shownSeries = series && data.entries.find((e) => e.type === 'series' && e.id === series)
           if (series && !shownSeries) series = null
           if (shownSeries) {
-            const up = el('button', 'abs-up')
-            up.type = 'button'
-            up.innerHTML = BACK_SVG
-            up.append(el('span', '', data.name))
-            up.onclick = () => {
-              series = null
-              render(false)
-              scroll.scrollTop = libraryScroll
-            }
-            head.append(up, el('div', 'abs-title', shownSeries.name))
+            const back = el('button', 'abs-up')
+            back.type = 'button'
+            back.innerHTML = BACK_SVG
+            back.append(el('span', '', data.name))
+            back.onclick = () => up()
+            head.append(back, el('div', 'abs-title', shownSeries.name))
             for (const book of shownSeries.books) grid.append(bookTile(book))
           } else {
             head.append(el('div', 'abs-title', data.name))
@@ -529,6 +864,12 @@ export function activate(api) {
               }
               grid.append(t)
             }
+          }
+          chrome.series(shownSeries ? shownSeries.name : null)
+          if (renderCarousel(shownSeries ? shownSeries.books : data.entries)) {
+            scroll.replaceChildren()
+            paint()
+            return
           }
           scroll.replaceChildren(grid)
           paint()
@@ -554,6 +895,10 @@ export function activate(api) {
         const dlTimer = setInterval(() => void askDownloads(), DOWNLOADS_EVERY_MS)
         return () => {
           closed = true
+          relook.disconnect()
+          carousel?.destroy()
+          carousel = null
+          chrome.restore()
           clearInterval(timer)
           clearInterval(dlTimer)
         }

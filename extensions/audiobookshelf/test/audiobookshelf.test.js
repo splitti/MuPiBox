@@ -149,7 +149,13 @@ test('manifest: the patterns accept what they should', () => {
 
 test('NFA-007: no special way for one plugin - the code asks no Home Assistant, MQTT or other extension; the player part only uses the host of the player', () => {
   const root = path.join(__dirname, '..')
-  const files = ['api.js', 'player.js', 'display.js', ...fs.readdirSync(path.join(root, 'lib')).map((f) => `lib/${f}`)]
+  const files = [
+    'api.js',
+    'player.js',
+    'display.js',
+    'carousel.js',
+    ...fs.readdirSync(path.join(root, 'lib')).map((f) => `lib/${f}`),
+  ]
   for (const file of files) {
     // (the code without its comments)
     const code = fs

@@ -127,8 +127,11 @@ There are no settings on the display. Children see the books, listen to them and
 ### Library
 
 - Every audiobook library of the server has its own tab after the box's tabs. It shows headphones with the first letter of the library, for example "H" for "Hörbücher (Deutsch)". Podcast libraries get no tab.
-- Tapping the tab opens the library: the covers from the server, with the title below.
-- **Series** appear as folders (a stacked tile with a folder sign). Inside, the books are in series order. At the top left, "‹ library name" goes back, and the round arrow closes the library.
+- Tapping the tab opens the library below the box's header. The header with its tabs stays, and the library's tab is marked. Tapping another tab closes the library.
+- **The covers look like the box's own lists**, in the view set in the app under "Appearance" and "View": Cover Flow (as an endless loop or as a row, with or without names), the "stage" with one big cover in the middle, or several covers side by side with the title below. Tapping the title reads it aloud if the box's speech output is on.
+- **Series** appear as folders (a stacked cover with a folder sign). Inside, the books are in series order. The header then shows a back arrow and the series name, as in the box.
+- **After listening**, the back arrow of the player page leads back into the library, to the same book.
+- If the extension cannot find the box's header (for example after a big update of the box), it shows the library as a simple grid with a header of its own: "‹ library name" goes back from a series, and the round arrow closes the library.
 - **Started** books have a blue progress bar, **finished** ones a green tick. The progress comes from the server, also if you listened on your phone. The box fetches it every 5 minutes, and when you open a tab if the last fetch was more than a minute ago.
 - If the server can't be reached, the box isn't in the home network or the sign-in has expired, the tabs are hidden. They come back by themselves, usually within one or two minutes. Audiobooks stored on the box stay in the box's audiobook area as always.
 - The box keeps the covers on the SD card (at most 1000), so it doesn't have to fetch them every time. It deletes them when you sign out.
@@ -164,7 +167,7 @@ The copy plays like any audiobook of the box, also without a connection. Also:
 
 ### Downloading on the display
 
-Every book that is not on the box has an arrow at the top right of its cover. Tapping it downloads the book. While it loads, a ring shows the progress in percent; three dots mean "waiting". When it is done, the arrow goes away. Nothing can be deleted on the display. How the box handles downloads is described under [Downloading: how the box handles it](#downloading-how-the-box-handles-it).
+Every book that is not on the box has an arrow at the top right of its cover: with Cover Flow and on the stage only the cover in the middle, with several covers side by side each of them. Tapping it downloads the book and never plays it. While it loads, a ring shows the progress in percent; three dots mean "waiting". When it is done, the arrow goes away. Nothing can be deleted on the display. How the box handles downloads is described under [Downloading: how the box handles it](#downloading-how-the-box-handles-it).
 
 ### Notes on the display
 

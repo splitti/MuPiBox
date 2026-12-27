@@ -127,8 +127,11 @@ Am Display gibt es keine Einstellungen. Kinder sehen die Bücher, hören sie und
 ### Bibliothek
 
 - Jede Hörbuch-Bibliothek des Servers hat einen eigenen Reiter hinter den Reitern der Box. Er zeigt Kopfhörer mit dem Anfangsbuchstaben der Bibliothek, zum Beispiel „H“ für „Hörbücher (Deutsch)“. Podcast-Bibliotheken bekommen keinen Reiter.
-- Ein Tipp auf den Reiter öffnet die Bibliothek: die Cover vom Server, darunter der Titel.
-- **Serien** stehen als Ordner (gestapelte Kachel mit Ordner-Zeichen). Darin sind die Bücher in der Reihenfolge der Serie. Oben links führt „‹ Name der Bibliothek“ zurück, der runde Pfeil schließt die Bibliothek.
+- Ein Tipp auf den Reiter öffnet die Bibliothek unter der Kopfzeile der Box. Die Kopfzeile mit ihren Reitern bleibt stehen, der Reiter der Bibliothek ist markiert. Ein Tipp auf einen anderen Reiter schließt die Bibliothek.
+- **Die Cover sehen aus wie in den Listen der Box**, in der Ansicht, die in der App unter „Aussehen“ und „Ansicht“ eingestellt ist: Cover Flow (als Endlosschleife oder als Reihe, mit oder ohne Namen), die „Bühne“ mit einem großen Cover in der Mitte oder mehrere Cover nebeneinander mit dem Titel darunter. Ein Tipp auf den Titel lässt ihn vorlesen, wenn die Sprachausgabe der Box an ist.
+- **Serien** stehen als Ordner (gestapeltes Cover mit Ordner-Zeichen). Darin sind die Bücher in der Reihenfolge der Serie. Die Kopfzeile zeigt dann wie in der Box einen Zurück-Pfeil und den Namen der Serie.
+- **Nach dem Hören** führt der Zurück-Pfeil der Player-Seite wieder in die Bibliothek, zum selben Buch.
+- Findet die Erweiterung die Kopfzeile der Box nicht (etwa nach einem großen Update der Box), zeigt sie die Bibliothek als einfaches Raster mit einer eigenen Kopfzeile: „‹ Name der Bibliothek“ führt aus einer Serie zurück, der runde Pfeil schließt die Bibliothek.
 - **Begonnene** Bücher haben einen blauen Balken mit dem Fortschritt, **fertig gehörte** einen grünen Haken. Der Stand kommt vom Server, auch wenn am Handy gehört wurde. Die Box holt ihn alle 5 Minuten und beim Öffnen eines Reiters, wenn der letzte Abruf länger als eine Minute her ist.
 - Ist der Server nicht erreichbar, die Box nicht im Heimnetz oder die Anmeldung abgelaufen, sind die Reiter ausgeblendet. Sie kommen von selbst wieder, meist innerhalb von ein bis zwei Minuten. Hörbücher, die auf der Box liegen, bleiben wie immer im Hörbuch-Bereich der Box.
 - Die Cover legt die Box auf der SD-Karte ab (höchstens 1000), damit sie nicht jedes Mal neu geladen werden. Beim Abmelden löscht sie sie.
@@ -164,7 +167,7 @@ Die Kopie spielt wie ein Hörbuch der Box, auch ohne Verbindung. Dazu gilt:
 
 ### Herunterladen am Display
 
-Jedes Buch, das nicht auf der Box liegt, hat oben rechts am Cover einen Pfeil. Ein Tipp darauf lädt es herunter. Während es lädt, zeigt ein Ring den Fortschritt in Prozent, drei Punkte heißen „wartet“. Ist es fertig, verschwindet der Pfeil. Löschen geht am Display nicht. Was die Box beim Herunterladen beachtet, steht unter [Herunterladen: was die Box beachtet](#herunterladen-was-die-box-beachtet).
+Jedes Buch, das nicht auf der Box liegt, hat oben rechts am Cover einen Pfeil: bei Cover Flow und auf der Bühne nur das Cover in der Mitte, bei mehreren Covern nebeneinander jedes. Ein Tipp darauf lädt das Buch herunter und spielt es nie ab. Während es lädt, zeigt ein Ring den Fortschritt in Prozent, drei Punkte heißen „wartet“. Ist es fertig, verschwindet der Pfeil. Löschen geht am Display nicht. Was die Box beim Herunterladen beachtet, steht unter [Herunterladen: was die Box beachtet](#herunterladen-was-die-box-beachtet).
 
 ### Hinweise am Display
 
