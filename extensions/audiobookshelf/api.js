@@ -1,0 +1,492 @@
+const { request } = require('./lib/http.js')
+const { createClient, normalizeServer } = require('./lib/abs.js')
+const { createStore } = require('./lib/store.js')
+const { createAccount } = require('./lib/account.js')
+const { precondition, createReporter } = require('./lib/connection.js')
+const { pkce, createPending, parseReturn } = require('./lib/oidc.js')
+
+const ID = 'audiobookshelf'
+const CHECK_EVERY_MS = 60 * 1000
+const WHO_EVERY_MS = 10 * 60 * 1000
+const METHODS = ['local', 'apikey', 'oidc']
+const METHOD_TEXT = { local: 'Benutzername und Passwort', apikey: 'API-Key', oidc: 'OpenID Connect (OIDC)' }
+
+const MSG = {
+  noServer: 'Bitte zuerst die Adresse des Servers eintragen und speichern.',
+  unreachable: 'Server nicht erreichbar',
+  cert: 'Zertifikat ungültig',
+  notAbs: 'Unter dieser Adresse antwortet kein Audiobookshelf-Server.',
+  serverError: 'Der Server hat einen Fehler gemeldet.',
+  loginFailed: 'Anmeldung fehlgeschlagen',
+  apiKeyInvalid: 'API-Key ungültig',
+  rate: 'Zu viele Versuche. Bitte später erneut versuchen.',
+  again: 'Bitte erneut anmelden',
+  notDone: 'Die Anmeldung ist noch nicht abgeschlossen. Bitte zuerst beim Anbieter anmelden.',
+  oidcOff: 'OIDC ist am Audiobookshelf-Server nicht eingeschaltet.',
+  redirect:
+    'Diese Rücksprungadresse am Audiobookshelf-Server eintragen (Einstellungen › Authentifizierung › Erlaubte Mobile-Redirect-URIs): {}',
+  signedIn: 'Angemeldet als {}',
+  signedOut: 'Abgemeldet',
+  missing: 'Bitte alle Felder ausfüllen.',
+}
+
+// The lines of the status block: fixed sentences, so the app can translate them (i18n/en.json)
+const CONN = {
+  unconfigured: { value: 'Keine Adresse eingetragen', tone: 'warn' },
+  away: { value: 'Nicht im Heimnetz' },
+  offline: { value: 'Box ist offline', tone: 'warn' },
+  unreachable: { value: 'Server nicht erreichbar', tone: 'error' },
+  cert: { value: 'Zertifikat ungültig', tone: 'error' },
+  connected: { value: 'Verbunden', tone: 'ok' },
+  checking: { value: 'Wird geprüft' },
+}
+const ROW = {
+  server: 'Server',
+  notSet: 'Nicht eingetragen',
+  connection: 'Verbindung',
+  signIn: 'Anmeldung',
+  notSignedIn: 'Nicht angemeldet',
+  relogin: 'Neu anmelden',
+  method: 'Anmeldeweg',
+  download: 'Herunterladen',
+  noDownload: 'Für dieses Konto nicht erlaubt',
+  home: 'Heimnetz',
+  wifi: 'WLAN der Box',
+  noWifi: 'Kein WLAN',
+  signOut: 'Abmelden',
+  signOutAsk: 'Die Box meldet sich vom Audiobookshelf-Server ab.',
+}
+// The dialog "Anmelden"
+const FORM = {
+  localTitle: 'Bei Audiobookshelf anmelden',
+  localText:
+    'Das Passwort wird nur für die Anmeldung verwendet und nicht gespeichert. Eine neue Anmeldung ersetzt die bisherige.',
+  username: 'Benutzername',
+  password: 'Passwort',
+  submit: 'Anmelden',
+  keyTitle: 'Mit API-Key anmelden',
+  keyText:
+    'Den API-Key legt ein Admin des Audiobookshelf-Servers an (Einstellungen › API-Keys). Eine neue Anmeldung ersetzt die bisherige.',
+  key: 'API-Key',
+  oidcTitle: 'Mit OIDC anmelden',
+  oidcText:
+    'Die Adresse unter „Anmeldeseite“ kopieren, im Browser öffnen und dort anmelden. Kehrt der Browser danach von selbst zur Box zurück, ist die Anmeldung fertig. Sonst die Adresse, auf der er endet, unter „Adresse nach der Anmeldung“ einfügen. Dann „Anmeldung abschließen“ tippen. Die Anmeldung muss innerhalb von 10 Minuten abgeschlossen werden.',
+  link: 'Anmeldeseite',
+  returned: 'Adresse nach der Anmeldung',
+  returnedHelp: 'Nur nötig, wenn der Browser nicht von selbst zur Box zurückkehrt.',
+  oidcSubmit: 'Anmeldung abschließen',
+}
+
+/** The settings as the extension uses them (defaults, trimmed, the address normalized). */
+function readSettings(raw = {}) {
+  return {
+    server: normalizeServer(raw.server),
+    homeWifi: String(raw.homeWifi ?? '').trim(),
+    authMethod: METHODS.includes(raw.authMethod) ? raw.authMethod : 'local',
+    allowSelfSigned: raw.allowSelfSigned === true,
+    oidcRedirect: String(raw.oidcRedirect ?? '').trim(),
+  }
+}
+
+const fill = (text, value) => text.replace('{}', value)
+const esc = (s) =>
+  String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
+
+/** The address the app was opened with (to build addresses of the box for the parents' browser); null if it looks wrong. */
+function originOf(req) {
+  const host = String(req.headers?.host ?? '')
+  if (!/^[A-Za-z0-9.\-[\]:]{1,255}$/.test(host)) return null
+  const proto = req.protocol === 'https' ? 'https' : 'http'
+  return `${proto}://${host}`
+}
+
+/** A small page for the parents' browser at the end of an OIDC sign-in (in German and English: the box does not know the browser's language). */
+function page(ok, de, en) {
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Audiobookshelf</title>
+<style>body{font-family:system-ui,sans-serif;max-width:32rem;margin:3rem auto;padding:0 1rem;line-height:1.5}h1{font-size:1.3rem;color:${ok ? '#1a7f37' : '#b42318'}}</style></head>
+<body><h1>${esc(de)}</h1><p>${esc(en)}</p><p>Du kannst dieses Fenster schließen. / You can close this window.</p></body></html>`
+}
+
+exports.activate = (host, deps = {}) => {
+  const log = host.log ?? console
+  const requestFn = deps.request ?? request
+  const now = deps.now ?? (() => Date.now())
+  const store = deps.store ?? createStore(host.dataDir)
+  const account = createAccount({ store, log, now })
+  const reporter = createReporter(log)
+  const pending = createPending(now)
+
+  let settings = readSettings({})
+  let conn = 'checking' // unconfigured | away | offline | unreachable | cert | connected | checking
+  let wifi = ''
+  let whoAt = 0
+  let running = null
+
+  const clientFor = (s = settings) => createClient({ server: s.server, allowSelfSigned: s.allowSelfSigned, requestFn })
+
+  const network = async () => {
+    try {
+      const res = await requestFn(`${host.apiUrl ?? 'http://127.0.0.1:8200'}/api/network`, { timeoutMs: 3000 })
+      return res.status === 200 ? res.json() : null
+    } catch {
+      return null
+    }
+  }
+
+  /** The state of the sign-in for the status block and the later parts: none | ok | relogin. */
+  const authState = () => {
+    const a = account.current(settings.server)
+    if (!a) return 'none'
+    return a.invalid ? 'relogin' : 'ok'
+  }
+
+  /** One check: may it connect, does the server answer, is the account still accepted. Writes the log only on a change.
+   *  `fresh`: the settings changed - a check that is running now uses the old ones, so another one follows it. */
+  const check = (fresh = false) => {
+    if (running && fresh) return running.then(() => check())
+    if (!running) {
+      running = (async () => {
+        const s = settings
+        const net = await network()
+        wifi = String(net?.wifi ?? '').trim()
+        const pre = precondition(s, net)
+        if (pre !== 'check') {
+          conn = pre
+          reporter.report(pre, pre === 'away' ? `home network "${s.homeWifi}", WiFi now "${wifi || '-'}"` : '')
+          return
+        }
+        const client = clientFor(s)
+        try {
+          await client.status()
+        } catch (error) {
+          conn = error.kind === 'cert' ? 'cert' : 'unreachable'
+          reporter.report(
+            conn,
+            error.kind === 'server' ? 'no Audiobookshelf server at this address' : (error.code ?? error.message),
+          )
+          return
+        }
+        conn = 'connected'
+        const a = account.current(s.server)
+        if (a && !a.invalid && now() - whoAt > WHO_EVERY_MS) {
+          try {
+            await account.authorized(client, (token) => client.me(token))
+            whoAt = now()
+          } catch (error) {
+            if (error.kind === 'cert' || error.kind === 'unreachable') {
+              conn = error.kind
+              reporter.report(conn, error.code ?? error.message)
+              return
+            }
+          }
+        }
+        reporter.report(authState() === 'relogin' ? 'relogin' : 'connected')
+      })()
+        .catch((error) => log.warn(`[audiobookshelf] check failed: ${error?.message ?? error}`))
+        .finally(() => {
+          running = null
+        })
+    }
+    return running
+  }
+
+  const apply = (raw) => {
+    settings = readSettings(raw)
+    whoAt = 0
+    return check(true)
+  }
+
+  const timer = setInterval(() => check(), deps.checkEveryMs ?? CHECK_EVERY_MS)
+  timer.unref?.()
+  if (typeof host.onSettings === 'function') host.onSettings(apply)
+  const ready = Promise.resolve(host.settings()).then(apply)
+
+  // ---- the answers for the app ----
+
+  /** A failure of the server as a sentence for the app (and one line in the log, without secrets). */
+  const say = (error, what) => {
+    const kind = error?.kind
+    if (kind === 'bad-url') return MSG.noServer
+    if (kind === 'cert') return MSG.cert
+    if (kind === 'unreachable') return MSG.unreachable
+    if (kind === 'rate') return MSG.rate
+    if (kind === 'expired') return MSG.again
+    if (kind === 'server' && /not an Audiobookshelf/.test(String(error?.message))) return MSG.notAbs
+    if (kind === 'auth') return what === 'apikey' ? MSG.apiKeyInvalid : MSG.loginFailed
+    return MSG.serverError
+  }
+  const logFailure = (what, error) =>
+    (log.error ?? log.warn)(
+      `[audiobookshelf] sign-in (${what}) failed: ${error?.kind ?? 'error'}${error?.status ? ` ${error.status}` : ''}`,
+    )
+
+  const signedIn = async (result, method, extra = {}) => {
+    const client = clientFor()
+    await account.replace(
+      {
+        server: client.base,
+        method,
+        user: result.user,
+        accessToken: result.accessToken ?? '',
+        refreshToken: result.refreshToken ?? '',
+        ...extra,
+      },
+      client,
+    )
+    log.info(`[audiobookshelf] signed in as ${result.user.username} (${method})`)
+    whoAt = now()
+    void check()
+    return fill(MSG.signedIn, result.user.username)
+  }
+
+  const finishOidc = async (state, code) => {
+    const entry = pending.get(state)
+    if (!entry) throw Object.assign(new Error('unknown or old sign-in'), { kind: 'expired' })
+    if (entry.done) return entry.message
+    const client = createClient({ server: entry.server, allowSelfSigned: entry.allowSelfSigned, requestFn })
+    const result = await client.oidcFinish({ cookies: entry.cookies, state, code, codeVerifier: entry.codeVerifier })
+    if (client.base !== settings.server)
+      throw Object.assign(new Error('the server address changed meanwhile'), { kind: 'expired' })
+    entry.done = true
+    entry.message = await signedIn(result, 'oidc')
+    return entry.message
+  }
+
+  host.route(
+    'get',
+    '/state',
+    (_req, res) => {
+      const a = account.current(settings.server)
+      const auth = authState()
+      const rows = [
+        { label: ROW.server, value: settings.server || ROW.notSet, ...(settings.server ? {} : { tone: 'warn' }) },
+      ]
+      rows.push({ label: ROW.connection, ...CONN[conn] })
+      if (auth === 'none') rows.push({ label: ROW.signIn, value: ROW.notSignedIn, tone: 'warn' })
+      else {
+        const button = { label: ROW.signOut, post: `/api/ext/${ID}/logout`, confirm: ROW.signOutAsk }
+        if (auth === 'relogin') rows.push({ label: ROW.signIn, value: ROW.relogin, tone: 'error', button })
+        else
+          rows.push({
+            label: ROW.signIn,
+            value: fill(MSG.signedIn, a.user.username),
+            ...(conn === 'connected' ? { tone: 'ok' } : {}),
+            button,
+          })
+        rows.push({ label: ROW.method, value: METHOD_TEXT[a.method] ?? a.method })
+        if (auth === 'ok' && a.user.canDownload === false)
+          rows.push({ label: ROW.download, value: ROW.noDownload, tone: 'warn' })
+      }
+      if (settings.homeWifi) {
+        rows.push({ label: ROW.home, value: settings.homeWifi })
+        rows.push({ label: ROW.wifi, value: wifi || ROW.noWifi })
+      }
+      res.json({ rows })
+    },
+    { session: true },
+  )
+
+  host.route(
+    'get',
+    '/loginform',
+    async (req, res) => {
+      await ready
+      if (!settings.server) return res.json({ ok: false, message: MSG.noServer })
+      const method = settings.authMethod
+      if (method === 'local') {
+        return res.json({
+          ok: true,
+          title: FORM.localTitle,
+          message: FORM.localText,
+          fields: [
+            { key: 'username', label: FORM.username, type: 'text', value: '', required: true, maxLength: 200 },
+            { key: 'password', label: FORM.password, type: 'text', value: '', required: true, maxLength: 500 },
+          ],
+          submit: FORM.submit,
+          enter: true,
+        })
+      }
+      if (method === 'apikey') {
+        return res.json({
+          ok: true,
+          title: FORM.keyTitle,
+          message: FORM.keyText,
+          fields: [{ key: 'apiKey', label: FORM.key, type: 'text', value: '', required: true, maxLength: 4000 }],
+          submit: FORM.submit,
+          enter: true,
+        })
+      }
+      // OIDC: started here, so the dialog can give the address of the provider's login page
+      const origin = originOf(req)
+      if (!origin) return res.json({ ok: false, message: MSG.serverError })
+      const redirectUri = settings.oidcRedirect || `${origin}/api/ext/${ID}/oidc`
+      const { codeVerifier, codeChallenge } = pkce()
+      const entry = { server: settings.server, allowSelfSigned: settings.allowSelfSigned, codeVerifier, redirectUri }
+      const state = pending.add(entry)
+      try {
+        const started = await clientFor().oidcStart({ redirectUri, codeChallenge, state })
+        Object.assign(pending.get(state), started)
+      } catch (error) {
+        pending.take(state)
+        logFailure('oidc', error)
+        if (error.kind === 'redirect') return res.json({ ok: false, message: fill(MSG.redirect, redirectUri) })
+        if (error.kind === 'oidc') return res.json({ ok: false, message: MSG.oidcOff })
+        return res.json({ ok: false, message: say(error, 'oidc') })
+      }
+      return res.json({
+        ok: true,
+        title: FORM.oidcTitle,
+        message: FORM.oidcText,
+        fields: [
+          {
+            key: 'link',
+            label: FORM.link,
+            type: 'text',
+            value: `${origin}/api/ext/${ID}/oidcgo?s=${state}`,
+            maxLength: 500,
+          },
+          { key: 'returned', label: FORM.returned, type: 'text', value: '', maxLength: 4000, help: FORM.returnedHelp },
+        ],
+        submit: FORM.oidcSubmit,
+      })
+    },
+    { session: true },
+  )
+
+  host.route(
+    'post',
+    '/login',
+    async (req, res) => {
+      await ready
+      const values = req.body?.values ?? {}
+      if (!settings.server) return res.json({ ok: false, message: MSG.noServer })
+      const method = settings.authMethod
+      if (method === 'local') {
+        const username = String(values.username ?? '').trim()
+        const password = String(values.password ?? '')
+        if (!username || !password) return res.json({ ok: false, message: MSG.missing })
+        try {
+          const result = await clientFor().loginLocal(username, password)
+          return res.json({ ok: true, message: await signedIn(result, 'local') })
+        } catch (error) {
+          logFailure('local', error)
+          return res.json({ ok: false, message: say(error, 'local') })
+        }
+      }
+      if (method === 'apikey') {
+        const apiKey = String(values.apiKey ?? '').trim()
+        if (!apiKey) return res.json({ ok: false, message: MSG.missing })
+        try {
+          const user = await clientFor().me(apiKey)
+          return res.json({ ok: true, message: await signedIn({ user }, 'apikey', { apiKey }) })
+        } catch (error) {
+          logFailure('apikey', error)
+          return res.json({ ok: false, message: say(error, 'apikey') })
+        }
+      }
+      // OIDC: finished by the box's own route already (way 1), or by the address the parents pasted (way 2)
+      const ownState = (() => {
+        try {
+          return new URL(String(values.link ?? '')).searchParams.get('s')
+        } catch {
+          return null
+        }
+      })()
+      const back = parseReturn(values.returned)
+      const state = back?.state ?? ownState
+      const entry = pending.get(state)
+      if (!entry) {
+        log.info('[audiobookshelf] OIDC sign-in unknown or too old')
+        return res.json({ ok: false, message: MSG.again })
+      }
+      if (entry.done) {
+        pending.take(state)
+        return res.json({ ok: true, message: entry.message })
+      }
+      if (!back) return res.json({ ok: false, message: MSG.notDone })
+      try {
+        const message = await finishOidc(back.state, back.code)
+        pending.take(back.state)
+        return res.json({ ok: true, message })
+      } catch (error) {
+        logFailure('oidc', error)
+        if (error.kind === 'expired') pending.take(back.state)
+        return res.json({ ok: false, message: say(error, 'oidc') })
+      }
+    },
+    { session: true },
+  )
+
+  host.route(
+    'post',
+    '/logout',
+    async (_req, res) => {
+      await account.clear(clientFor())
+      log.info('[audiobookshelf] signed out')
+      void check()
+      res.json({ ok: true, message: MSG.signedOut })
+    },
+    { session: true },
+  )
+
+  // ---- OIDC in the parents' browser (no login of the box here: the unguessable state is the key, and it is good for 10 minutes) ----
+
+  host.route('get', '/oidcgo', (req, res) => {
+    const entry = pending.get(String(req.query?.s ?? ''))
+    if (!entry?.authUrl)
+      return res
+        .status(410)
+        .type('html')
+        .send(page(false, 'Bitte erneut anmelden', 'Please sign in again.'))
+    res.redirect(302, entry.authUrl)
+  })
+
+  host.route('get', '/oidc', async (req, res) => {
+    const state = String(req.query?.state ?? '')
+    const code = String(req.query?.code ?? '')
+    const entry = pending.get(state)
+    if (!entry || !code || code === 'undefined' || req.query?.error) {
+      log.info('[audiobookshelf] OIDC sign-in cancelled or too old')
+      if (entry && !entry.done) pending.take(state)
+      return res
+        .status(400)
+        .type('html')
+        .send(page(false, 'Bitte erneut anmelden', 'The sign-in was cancelled or took too long. Please sign in again.'))
+    }
+    try {
+      const message = await finishOidc(state, code)
+      res.type('html').send(page(true, message, 'Signed in to Audiobookshelf.'))
+    } catch (error) {
+      logFailure('oidc', error)
+      if (error.kind === 'expired') pending.take(state)
+      res
+        .status(400)
+        .type('html')
+        .send(page(false, say(error, 'oidc'), 'The sign-in did not work. Please sign in again in the app.'))
+    }
+  })
+
+  return {
+    ready,
+    check,
+    apply,
+    stop: () => clearInterval(timer),
+    /** For the parts of the next milestones: the state, the client and requests with the account's token. */
+    state: () => ({ conn, auth: authState() }),
+    client: () => clientFor(),
+    authorized: (fn) => account.authorized(clientFor(), fn),
+    _pending: pending,
+    _account: account,
+  }
+}
+
+/** Every text the API part sends to the app (for the test that each has a translation). */
+const TEXTS = [
+  ...Object.values(MSG),
+  ...Object.values(CONN).map((c) => c.value),
+  ...Object.values(ROW),
+  ...Object.values(FORM),
+  ...Object.values(METHOD_TEXT),
+]
+
+exports._forTests = { readSettings, originOf, TEXTS }

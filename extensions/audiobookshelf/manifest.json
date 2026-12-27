@@ -1,0 +1,84 @@
+{
+  "id": "audiobookshelf",
+  "name": "Audiobookshelf",
+  "version": "0.1.0",
+  "description": "Verbindet die Box mit deinem Audiobookshelf-Server, um seine Hörbücher auf der Box zu hören. Die Box spricht nur mit dem Server, dessen Adresse du einträgst (und bei OIDC dein Browser mit dessen Anmeldedienst).",
+  "hostApi": 23,
+  "api": "api.js",
+  "icon": "icon.svg",
+  "resources": {},
+  "settings": {
+    "server": {
+      "type": "string",
+      "default": "",
+      "pattern": "^(|https?://[^\\s/?#]+(/[^\\s?#]*)?)$"
+    },
+    "allowSelfSigned": {
+      "type": "boolean",
+      "default": false
+    },
+    "homeWifi": {
+      "type": "string",
+      "default": "",
+      "pattern": "^.{0,32}$"
+    },
+    "authMethod": {
+      "type": "string",
+      "default": "local",
+      "options": ["local", "apikey", "oidc"]
+    },
+    "oidcRedirect": {
+      "type": "string",
+      "default": "",
+      "pattern": "^(|[A-Za-z][A-Za-z0-9+.-]*://[\\w.-]+(/[\\w./-]*)?)$"
+    }
+  },
+  "ui": {
+    "title": "Audiobookshelf",
+    "help": "Hier verbindest du die Box mit deinem Audiobookshelf-Server. Lege dafür am besten ein eigenes Konto für die Box an, damit sich die Hörstände nicht mit deinen eigenen überschreiben. Das Konto braucht das Recht „Herunterladen“.",
+    "place": "system",
+    "items": [
+      { "type": "heading", "label": "Verbindung", "card": true },
+      { "type": "status", "label": "Status", "state": "/api/ext/audiobookshelf/state" },
+      {
+        "key": "server",
+        "label": "Adresse des Servers",
+        "help": "Zum Beispiel http://192.168.1.10:13378 oder https://hoerbuecher.example.org"
+      },
+      {
+        "key": "allowSelfSigned",
+        "label": "Selbst signierte Zertifikate erlauben",
+        "help": "Nur einschalten, wenn dein Server über https mit einem eigenen Zertifikat läuft. Die Box prüft das Zertifikat dann nicht.",
+        "tip": true
+      },
+      {
+        "key": "homeWifi",
+        "label": "Heimnetz (WLAN-Name)",
+        "help": "Leer lassen, wenn der Server aus dem Internet erreichbar ist. Mit einem WLAN-Namen verbindet sich die Box nur in diesem WLAN mit dem Server."
+      },
+      { "type": "heading", "label": "Anmeldung", "card": true },
+      {
+        "key": "authMethod",
+        "label": "Anmeldeweg",
+        "choices": [
+          { "value": "local", "label": "Benutzername und Passwort" },
+          { "value": "apikey", "label": "API-Key" },
+          { "value": "oidc", "label": "OpenID Connect (OIDC)" }
+        ],
+        "help": "Mit Benutzername und Passwort oder OIDC ist nach 30 Tagen ohne Verbindung eine neue Anmeldung nötig. Ein API-Key gilt, bis er am Server abläuft oder gelöscht wird; anlegen kann ihn nur ein Admin des Servers."
+      },
+      {
+        "key": "oidcRedirect",
+        "label": "Rücksprungadresse für OIDC (leer = Adresse der Box)",
+        "help": "Die Adresse muss am Audiobookshelf-Server unter den erlaubten Mobile-Redirect-URIs stehen, ohne Port. Leer nimmt die Box ihre eigene Adresse, wie du die App gerade geöffnet hast.",
+        "showIf": { "key": "authMethod", "is": ["oidc"] }
+      },
+      {
+        "type": "form",
+        "label": "Anmelden",
+        "form": "/api/ext/audiobookshelf/loginform",
+        "post": "/api/ext/audiobookshelf/login"
+      }
+    ]
+  }
+}
