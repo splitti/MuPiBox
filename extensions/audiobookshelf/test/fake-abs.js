@@ -6,13 +6,18 @@ const b64url = (s) => Buffer.from(s).toString('base64').replace(/\+/g, '-').repl
 const jwt = (payload) => `${b64url('{"alg":"HS256","typ":"JWT"}')}.${b64url(JSON.stringify(payload))}.sig`
 
 /** An item as the minified list of 3.0.1 has it. */
-const item = (id, title, { tags = [], cover = true, series = '', author = 'Autor', updatedAt = 1000 } = {}) => ({
+const item = (
+  id,
+  title,
+  { tags = [], cover = true, series = '', author = 'Autor', updatedAt = 1000, size = 2000 } = {},
+) => ({
   id,
   mediaType: 'book',
   updatedAt,
   media: {
     coverPath: cover ? `/metadata/items/${id}/cover.jpg` : null,
     duration: 600,
+    size,
     tags,
     metadata: { title, authorName: author, seriesName: series },
   },
@@ -40,7 +45,7 @@ function sampleLibraries() {
       displayOrder: 2,
       items: [
         item('en-r', 'The Tale of Little Pig Robinson'),
-        item('en-c', 'Collection of Beatrix Potter Stories', { cover: false }),
+        item('en-c', 'Collection of Beatrix Potter Stories', { cover: false, author: 'Beatrix Potter' }),
         item('en-1', 'The Tale of Peter Rabbit', { series: 'Peter Rabbit #1' }),
         item('en-2', 'The Tale of Benjamin Bunny', { series: 'Peter Rabbit #2' }),
         item('en-3', 'The Tale of the Flopsy Bunnies', { series: 'Peter Rabbit #3' }),
@@ -117,6 +122,11 @@ function createFakeAbs(options = {}) {
     localSessions: [],
     fileCalls: [],
     breakFiles: false,
+    // downloads (/file/:ino/download): the calls, so many that break off in the middle, so many with a wrong size, a file that hangs
+    downloadCalls: [],
+    breakDownloads: 0,
+    shortDownloads: 0,
+    hangDownloads: false,
     // the server's clock runs this far from the box's (W-05)
     clockOffsetMs: 0,
   }
@@ -333,6 +343,76 @@ function createFakeAbs(options = {}) {
                 lastUpdate: data.updatedAt,
               }
             return send(200, 'OK')
+          }
+          const expanded = /^\/api\/items\/([^/]+)$/.exec(url.pathname)
+          if (expanded) {
+            if (!signedIn) return send(401, 'Unauthorized')
+            const id = decodeURIComponent(expanded[1])
+            const media = state.media[id]
+            const listed = state.libraries
+              .flatMap((l) => l.items.map((i) => ({ ...i, libraryId: l.id })))
+              .find((i) => i.id === id)
+            if (!media || !listed) return send(404, 'Not found')
+            return send(200, {
+              id,
+              libraryId: listed.libraryId,
+              media: {
+                id: `book-${id}`,
+                duration: media.duration,
+                metadata: { title: media.title, authorName: listed.media.metadata.authorName },
+                chapters: media.chapters,
+                audioFiles: media.files.map((f, i) => ({
+                  index: i + 1,
+                  ino: f.ino,
+                  duration: f.duration,
+                  metadata: { filename: f.title, ext: `.${f.title.split('.').pop()}`, size: f.bytes.length },
+                })),
+              },
+            })
+          }
+          const progressOf = /^\/api\/me\/progress\/([^/]+)$/.exec(url.pathname)
+          if (progressOf) {
+            if (!signedIn) return send(401, 'Unauthorized')
+            const p = state.progress[decodeURIComponent(progressOf[1])]
+            if (!p) return send(404, 'Not found')
+            const media = state.media[decodeURIComponent(progressOf[1])]
+            return send(200, {
+              currentTime: p.currentTime ?? p.progress * (media?.duration ?? 0),
+              isFinished: p.isFinished === true,
+            })
+          }
+          const dl = /^\/api\/items\/([^/]+)\/file\/([^/]+)\/download$/.exec(url.pathname)
+          if (dl) {
+            const name = state.access.get(bearer) ?? (apiKeys.has(bearer) ? 'mupibox' : null)
+            if (!name) return send(401, 'Unauthorized')
+            if (!users[name].permissions.download) return send(403, 'Forbidden')
+            const media = state.media[decodeURIComponent(dl[1])]
+            const f = media?.files.find((x) => x.ino === dl[2])
+            if (!f) return send(404, 'Not found')
+            state.downloadCalls.push({ ino: f.ino, range: req.headers.range ?? '' })
+            if (state.hangDownloads) {
+              res.writeHead(200, { 'Content-Type': 'audio/mpeg', 'Content-Length': f.bytes.length })
+              return res.write(f.bytes.subarray(0, 10))
+            }
+            const bytes = state.shortDownloads > 0 ? f.bytes.subarray(0, f.bytes.length - 10) : f.bytes
+            if (state.shortDownloads > 0) state.shortDownloads--
+            const m = /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.range ?? ''))
+            const from = m?.[1] ? Number(m[1]) : 0
+            const to = m?.[2] ? Math.min(Number(m[2]), bytes.length - 1) : bytes.length - 1
+            if (from >= bytes.length) return send(416, 'Range Not Satisfiable')
+            const part = bytes.subarray(from, to + 1)
+            res.writeHead(m ? 206 : 200, {
+              'Content-Type': 'audio/mpeg',
+              'Accept-Ranges': 'bytes',
+              'Content-Length': part.length,
+              ...(m ? { 'Content-Range': `bytes ${from}-${to}/${bytes.length}` } : {}),
+            })
+            if (state.breakDownloads > 0) {
+              state.breakDownloads--
+              res.write(part.subarray(0, Math.floor(part.length / 2)))
+              return setTimeout(() => req.socket.destroy(), 20)
+            }
+            return res.end(part)
           }
           const file = /^\/api\/items\/([^/]+)\/file\/([^/]+)$/.exec(url.pathname)
           if (file) {

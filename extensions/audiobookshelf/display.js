@@ -5,10 +5,13 @@
 // and they come back by themselves (FA-022).
 // A tap on a book plays it in the player page of the box: the copy on the box if it has one (FA-017), else from the server
 // (FA-009, player.js). What goes wrong is said in a short note at the bottom (W-01, W-06).
+// The arrow at a cover downloads the book to the box (FA-010); while it loads, a ring shows how far (FA-029). A book on the box
+// has no arrow (FA-026). Nothing is deleted at the display (FA-012).
 
 const ASK_EVERY_MS = 15000
 const NOTICE_EVERY_MS = 3000
 const NOTE_MS = 6000
+const DOWNLOADS_EVERY_MS = 2000
 const STYLE_ID = 'mpx-audiobookshelf-style'
 
 /** The notes of the display (its language; English when it is not German). */
@@ -17,11 +20,39 @@ const TEXTS = {
     lost: 'Verbindung verloren',
     broken: 'Datei kann nicht abgespielt werden',
     unreachable: 'Server nicht erreichbar',
+    // downloads (lib/download.js)
+    queued: 'Wird als Nächstes geladen',
+    busy: 'Wird schon geladen',
+    space: 'Nicht genug Speicherplatz',
+    full: 'Speicher voll, Download abgebrochen',
+    server: 'Server antwortet nicht',
+    exists: 'Hörbuch ist schon auf der Box',
+    forbidden: 'Keine Berechtigung zum Herunterladen',
+    relogin: 'Bitte in der Admin-Oberfläche neu anmelden',
+    gone: 'Hörbuch nicht mehr verfügbar',
+    corrupt: 'Download fehlerhaft',
+    write: 'Speichern nicht möglich',
+    format: 'Format wird nicht unterstützt',
+    // (the connection broke off while a download ran: not "lost" of the stream)
+    dlLost: 'Verbindung verloren, bitte später erneut laden',
   },
   en: {
     lost: 'Connection lost',
     broken: 'The file cannot be played',
     unreachable: 'Server not reachable',
+    queued: 'Loads next',
+    busy: 'Already loading',
+    space: 'Not enough storage space',
+    full: 'Storage full, download cancelled',
+    server: 'The server does not answer',
+    exists: 'The audiobook is on the box already',
+    forbidden: 'No permission to download',
+    relogin: 'Please sign in again in the admin app',
+    gone: 'The audiobook is no longer available',
+    corrupt: 'Download faulty',
+    write: 'Cannot save',
+    format: 'Format not supported',
+    dlLost: 'Connection lost, please load again later',
   },
 }
 export const textsFor = (lang) =>
@@ -246,12 +277,19 @@ const CSS = `
 .abs-book{cursor:pointer}
 .abs-book.abs-busy{opacity:.55}
 .abs-note{position:fixed;left:50%;bottom:34px;transform:translateX(-50%);max-width:80vw;padding:14px 26px;border-radius:26px;background:rgba(20,20,20,.92);color:#fff;font-size:1.15rem;line-height:1.3;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.45);z-index:100000;pointer-events:none}
+.abs-dl{position:absolute;right:-8px;top:-8px;width:48px;height:48px;box-sizing:border-box;padding:0;border:3px solid #000;border-radius:50%;display:grid;place-items:center;background:#fff;color:#1c1c1e;z-index:4;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.abs-dl svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.abs-dl.abs-loading{background:conic-gradient(var(--ion-color-primary,#56b6ea) var(--p,0%),#fff 0);cursor:default}
+.abs-dl.abs-loading span,.abs-dl.abs-queued span{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:#fff;font-size:.72rem;font-weight:700}
+.abs-dl.abs-queued{cursor:default}
+.abs-dl.abs-here{display:none}
 .abs-name{margin-top:8px;font-size:1rem;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 `
 
 const FOLDER_SVG =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4.2l2 2H19a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>'
 const TICK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
+const DOWN_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 19.5h14"/></svg>'
 const BACK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5.5L8.5 12l6.5 6.5"/></svg>'
 
 function el(tag, className, text) {
@@ -331,6 +369,27 @@ export function activate(api) {
     }
   }
 
+  /** The arrow of a book: the download starts (or waits); what does not work is said in a note. */
+  const download = async (book, after) => {
+    const answer = await api.fetchApi(`/download?id=${encodeURIComponent(book.id)}`)
+    if (!answer) showNote('unreachable')
+    else if (answer.kind === 'queued') showNote('queued')
+    else if (!answer.ok) showNote(answer.kind === 'lost' ? 'dlLost' : (answer.kind ?? 'unreachable'))
+    after()
+  }
+
+  /** How the arrow of a book looks: a ring while it loads, dots while it waits, gone when the book is on the box. */
+  const showState = (button, local, job) => {
+    button.classList.toggle('abs-here', local && !job)
+    button.classList.toggle('abs-loading', job?.state === 'loading')
+    button.classList.toggle('abs-queued', job?.state === 'queued')
+    if (job?.state === 'loading') {
+      button.style.setProperty('--p', `${job.percent}%`)
+      button.replaceChildren(el('span', '', `${job.percent}`))
+    } else if (job?.state === 'queued') button.replaceChildren(el('span', '', '…'))
+    else if (!button.querySelector('svg')) button.innerHTML = DOWN_SVG
+  }
+
   /** A tile: the cover (or the box's card with the name), a folder's stack and sign, progress or tick, the name below. */
   const tile = (entry) => {
     const folder = entry.type === 'series'
@@ -362,6 +421,17 @@ export function activate(api) {
       const badge = el('span', 'abs-badge')
       badge.innerHTML = FOLDER_SVG
       card.append(badge)
+    }
+    if (!folder) {
+      // (hidden until the API part says the book is not on the box: no arrow for a copy that lies here)
+      const button = el('button', 'abs-dl abs-here')
+      button.type = 'button'
+      button.innerHTML = DOWN_SVG
+      button.setAttribute('aria-label', `${name}: download`)
+      card.append(button)
+    }
+    if (folder) {
+      // (the folder's sign is above)
     } else if (entry.done) {
       const done = el('span', 'abs-done')
       done.innerHTML = TICK_SVG
@@ -395,6 +465,35 @@ export function activate(api) {
         let series = null // the id of the series shown, null = the library
         let libraryScroll = 0
         let closed = false
+        let dl = null // what /downloads said last: { local: [ids], jobs: { id: { state, percent } } }
+
+        /** The arrows of the books shown, as the API part says. */
+        const paint = () => {
+          if (!dl) return
+          const here = new Set(dl.local)
+          for (const node of scroll.querySelectorAll('.abs-book')) {
+            const button = node.querySelector('.abs-dl')
+            if (button) showState(button, here.has(node.dataset.id), dl.jobs[node.dataset.id])
+          }
+        }
+        const askDownloads = async () => {
+          const next = await api.fetchApi(`/downloads?lib=${encodeURIComponent(id)}`)
+          if (closed || !next || !Array.isArray(next.local)) return
+          dl = { local: next.local, jobs: next.jobs ?? {} }
+          paint()
+        }
+        /** A book's tile: a tap plays it, a tap on its arrow downloads it. */
+        const bookTile = (book) => {
+          const t = tile(book)
+          t.onclick = (event) => {
+            const button = event.target instanceof Element ? event.target.closest('.abs-dl') : null
+            if (!button) return void playBook(book, t)
+            event.stopPropagation()
+            if (button.classList.contains('abs-loading') || button.classList.contains('abs-queued')) return
+            void download(book, () => void askDownloads())
+          }
+          return t
+        }
 
         const render = (keepScroll) => {
           const top = scroll.scrollTop
@@ -413,27 +512,26 @@ export function activate(api) {
               scroll.scrollTop = libraryScroll
             }
             head.append(up, el('div', 'abs-title', shownSeries.name))
-            for (const book of shownSeries.books) {
-              const t = tile(book)
-              t.onclick = () => void playBook(book, t)
-              grid.append(t)
-            }
+            for (const book of shownSeries.books) grid.append(bookTile(book))
           } else {
             head.append(el('div', 'abs-title', data.name))
             for (const entry of data.entries) {
+              if (entry.type !== 'series') {
+                grid.append(bookTile(entry))
+                continue
+              }
               const t = tile(entry)
-              if (entry.type === 'series')
-                t.onclick = () => {
-                  libraryScroll = scroll.scrollTop
-                  series = entry.id
-                  render(false)
-                  scroll.scrollTop = 0
-                }
-              else t.onclick = () => void playBook(entry, t)
+              t.onclick = () => {
+                libraryScroll = scroll.scrollTop
+                series = entry.id
+                render(false)
+                scroll.scrollTop = 0
+              }
               grid.append(t)
             }
           }
           scroll.replaceChildren(grid)
+          paint()
           if (keepScroll) scroll.scrollTop = top
         }
 
@@ -448,13 +546,16 @@ export function activate(api) {
           render(!first)
         }
         void load()
+        void askDownloads()
         const timer = setInterval(() => {
           if (!known.has(id)) api.overlay.close()
           else if (known.get(id).v !== data?.v) void load()
         }, 5000)
+        const dlTimer = setInterval(() => void askDownloads(), DOWNLOADS_EVERY_MS)
         return () => {
           closed = true
           clearInterval(timer)
+          clearInterval(dlTimer)
         }
       },
     })

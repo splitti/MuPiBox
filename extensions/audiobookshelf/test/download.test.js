@@ -1,0 +1,510 @@
+// Milestone 5: download and delete (FA-010, FA-011, FA-012, FA-026, FA-029; D-01 to D-15) and the progress of a copy on the box.
+// node --test extensions/audiobookshelf/test/*.test.js
+const test = require('node:test')
+const assert = require('node:assert/strict')
+const fs = require('node:fs')
+const os = require('node:os')
+const path = require('node:path')
+
+const { signedIn, settle } = require('./box.js')
+const { fileNames, audioFilesOf } = require('../lib/download.js')
+const { safeName, nameKey } = require('../lib/local.js')
+const { placeIn, timeIn } = require('../lib/copies.js')
+const { _forTests: player } = require('../player.js')
+
+const BIG = { bavail: 1e9, bsize: 4096 }
+const COLLECTION = 'audiobook/Beatrix Potter/Collection of Beatrix Potter Stories'
+
+/** A box signed in, downloads with short waits; `statfs` as the card says it. */
+async function box(t, { statfs = () => BIG, media, ...options } = {}) {
+  const dir = media ?? fs.mkdtempSync(path.join(os.tmpdir(), 'abs-media-'))
+  const got = await signedIn(t, {
+    ...options,
+    media: dir,
+    ext: {
+      downloadDeps: {
+        statfs,
+        retryMs: [20, 20, 20],
+        reserveBytes: 0,
+        idleMs: 150,
+        sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
+      },
+    },
+  })
+  return { ...got, media: dir }
+}
+
+/** A route of the API part called as the app (with the parents' login) or the core does: its JSON answer. */
+function call(b, method, sub, { body = {}, query = {}, remote = '127.0.0.1' } = {}) {
+  const route = b.box.routes.find((r) => r.method === method && r.sub === sub)
+  assert.ok(route, `no route ${method} ${sub}`)
+  return new Promise((resolve) => {
+    const res = {
+      statusCode: 200,
+      status(code) {
+        this.statusCode = code
+        return this
+      },
+      json: (data) => resolve({ status: res.statusCode, body: data }),
+      type: () => res,
+      set: () => res,
+      send: (data) => resolve({ status: res.statusCode, body: data }),
+    }
+    route.handler({ body, query, headers: {}, socket: { remoteAddress: remote, localPort: 8200 } }, res)
+  })
+}
+
+/** Until no download runs or waits. */
+async function done(b) {
+  for (let i = 0; i < 200 && (b.ext.downloads.job || b.ext.downloads.queue.length); i++) await settle()
+  await settle()
+}
+
+const filesIn = (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir).sort() : null)
+const partialLeft = (media) => {
+  const dir = path.join(media, '.audiobookshelf-partial')
+  return fs.existsSync(dir) ? fs.readdirSync(dir) : []
+}
+
+// ---- names ----
+
+test('names: a title as a folder (forbidden characters as spaces), compared the same; the files keep their names when they sort right', () => {
+  assert.equal(safeName('Teil 1: Anfang / Ende?'), 'Teil 1 Anfang Ende')
+  assert.equal(safeName('...versteckt.'), 'versteckt')
+  assert.equal(nameKey('Teil 1: Anfang'), nameKey('teil 1 anfang'))
+  assert.ok(Buffer.byteLength(safeName('ä'.repeat(300))) <= 200)
+  const files = (names) => names.map((n) => ({ name: n, ext: path.extname(n) }))
+  assert.deepEqual(fileNames(files(['01 First.mp3', '02 Second.mp3'])), ['01 First.mp3', '02 Second.mp3'])
+  // (the box would play "b" before "c" before "a": numbers before them keep the order of the book)
+  assert.deepEqual(fileNames(files(['c.mp3', 'a.mp3', 'b.mp3'])), ['01 - c.mp3', '02 - a.mp3', '03 - b.mp3'])
+  assert.deepEqual(fileNames(files(['x.mp3', 'X.mp3'])), ['01 - x.mp3', '02 - X.mp3'])
+  assert.deepEqual(
+    audioFilesOf({
+      media: {
+        audioFiles: [
+          { index: 2, ino: 'b', metadata: { filename: 'b.mp3', size: 5 } },
+          { index: 1, ino: 'a', metadata: { filename: 'a.mp3', size: 3 }, duration: 9 },
+        ],
+      },
+    }).map((f) => [f.ino, f.ext, f.size]),
+    [
+      ['a', '.mp3', 3],
+      ['b', '.mp3', 5],
+    ],
+  )
+  assert.deepEqual(placeIn([120, 80], 150), { index: 1, at: 30 })
+  assert.deepEqual(placeIn([120, 80], 999), { index: 1, at: 80 })
+  assert.equal(timeIn([120, 80], 1, 30), 150)
+})
+
+// ---- FA-010, FA-011: the download ----
+
+test('FA-010, FA-011: a tick in the app loads the book to audiobook/<author>/<title> - its files whole, its cover, nothing half left; the box lists it', async (t) => {
+  const b = await box(t)
+  const before = b.box.host.changes ?? 0
+  const picked = await call(b, 'post', '/dlpick', { body: { id: 'en-1', checked: true } })
+  assert.deepEqual(picked.body, { ok: true, message: 'Download gestartet' })
+  await done(b)
+  const dir = path.join(b.media, 'audiobook', 'Autor', 'The Tale of Peter Rabbit')
+  assert.deepEqual(filesIn(dir), ['cover.jpg', 'peter.mp3'])
+  assert.equal(fs.readFileSync(path.join(dir, 'peter.mp3')).length, 1000)
+  assert.equal(fs.readFileSync(path.join(dir, 'cover.jpg'), 'utf8'), 'JPEG-en-1')
+  assert.deepEqual(partialLeft(b.media), [])
+  assert.equal(b.box.host.changes, before + 1)
+  assert.equal(b.ext.downloads.last.kind, 'done')
+  // (the tick stays: it is on the box; the display has no arrow for it)
+  const rows = (await call(b, 'get', '/dlchoices')).body.rows
+  assert.equal(rows.find((r) => r.id === 'en-1').checked, true)
+  assert.equal(rows.find((r) => r.id === 'en-2').checked, false)
+  const shown = (await call(b, 'get', '/downloads', { query: { lib: 'lib-en' } })).body
+  assert.ok(shown.local.includes('en-1'))
+  // (the list "Auf der Box" has it, with a button to delete)
+  const list = (await call(b, 'get', '/dllist')).body.items
+  assert.equal(list.length, 1)
+  assert.equal(list[0].id, 'audiobook/Autor/The Tale of Peter Rabbit')
+  assert.deepEqual(
+    list[0].actions.map((a) => a.label),
+    ['Löschen'],
+  )
+  assert.match(list[0].image, /dlcover/)
+})
+
+test('FA-010: the arrow at the display loads the same - from the box itself only', async (t) => {
+  const b = await box(t)
+  const far = await call(b, 'get', '/download', { query: { id: 'en-c' }, remote: '192.168.1.20' })
+  assert.equal(far.status, 403)
+  assert.deepEqual(await b.box.ask('/download?id=en-c'), { ok: true, kind: 'started' })
+  await done(b)
+  assert.deepEqual(filesIn(path.join(b.media, COLLECTION)), ['01 First.mp3', '02 Second.mp3'])
+  // (D-11: the book has no cover - it stays, without one)
+  assert.ok(b.box.lines.some(([level, l]) => level === 'warn' && /no cover/.test(l)))
+  assert.equal(b.ext.copies.get(COLLECTION).downloaded, true)
+})
+
+test('D-13: a second download waits in a row, the same book only once; both come', async (t) => {
+  const b = await box(t)
+  assert.equal((await b.box.ask('/download?id=en-c')).kind, 'started')
+  assert.equal((await b.box.ask('/download?id=en-1')).kind, 'queued')
+  assert.deepEqual(await b.box.ask('/download?id=en-1'), { ok: false, kind: 'busy' })
+  const states = (await call(b, 'get', '/downloads', { query: { lib: 'lib-en' } })).body.jobs
+  assert.equal(states['en-c'].state, 'loading')
+  assert.equal(states['en-1'].state, 'queued')
+  await done(b)
+  assert.ok(fs.existsSync(path.join(b.media, COLLECTION)))
+  assert.ok(fs.existsSync(path.join(b.media, 'audiobook', 'Autor', 'The Tale of Peter Rabbit')))
+  // (the display asked while they loaded: it sees them on the box at once now, not 20 s later)
+  const local = (await call(b, 'get', '/downloads', { query: { lib: 'lib-en' } })).body.local
+  assert.deepEqual(local.sort(), ['en-1', 'en-c'])
+  // (the hidden folder of the downloads is gone)
+  assert.equal(fs.existsSync(path.join(b.media, '.audiobookshelf-partial')), false)
+})
+
+test('D-06, FA-026: a book on the box already (by its title, also put there by hand) is not loaded again and stays on its tab', async (t) => {
+  const media = fs.mkdtempSync(path.join(os.tmpdir(), 'abs-media-'))
+  const own = path.join(media, 'audiobook', 'Meine', 'the tale of PETER rabbit')
+  fs.mkdirSync(own, { recursive: true })
+  fs.writeFileSync(path.join(own, '1.mp3'), Buffer.alloc(64, 1))
+  const b = await box(t, { media })
+  assert.deepEqual(await b.box.ask('/download?id=en-1'), { ok: false, kind: 'exists' })
+  const picked = await call(b, 'post', '/dlpick', { body: { id: 'en-1', checked: true } })
+  assert.deepEqual(picked.body, { ok: false, message: 'Hörbuch ist schon auf der Box' })
+  assert.ok((await b.box.ask('/tabs')).tabs.length > 0)
+  assert.ok((await call(b, 'get', '/downloads', { query: { lib: 'lib-en' } })).body.local.includes('en-1'))
+  // (taking the tick off deletes nothing)
+  const off = await call(b, 'post', '/dlpick', { body: { id: 'en-1', checked: false } })
+  assert.equal(off.body.ok, false)
+  assert.ok(fs.existsSync(own))
+})
+
+test('D-15: a book the box cannot play from a folder (m4b) is not loaded: "Format wird nicht unterstützt", a note at the display', async (t) => {
+  const b = await box(t)
+  const before = (await b.box.ask('/notice')).n
+  assert.equal((await b.box.ask('/download?id=en-r')).kind, 'started')
+  await done(b)
+  assert.equal(b.ext.downloads.last.kind, 'format')
+  assert.equal(filesIn(path.join(b.media, 'audiobook')), null)
+  const note = await b.box.ask('/notice')
+  assert.ok(note.n > before)
+  assert.equal(note.text, 'format')
+})
+
+test('D-01: too little room - it does not start; the app says how much it needs and how much is free', async (t) => {
+  const b = await box(t, { statfs: () => ({ bavail: 1, bsize: 1500 }) })
+  assert.deepEqual(await b.box.ask('/download?id=en-c'), { ok: false, kind: 'space' })
+  const rows = (await call(b, 'get', '/dlstate')).body.rows
+  const last = rows.find((r) => r.label === 'Zuletzt')
+  assert.equal(last.tone, 'error')
+  assert.match(last.value, /Nicht genug Speicherplatz · Benötigt: 2 KB · Frei: 2 KB/)
+  assert.equal(b.abs.state.downloadCalls.length, 0)
+})
+
+test('D-03: the connection breaks off - the rest is asked for from the same byte; for good: given up after three tries, nothing left', async (t) => {
+  const b = await box(t)
+  b.abs.state.breakDownloads = 1
+  await b.box.ask('/download?id=en-1')
+  await done(b)
+  assert.equal(b.ext.downloads.last.kind, 'done')
+  assert.deepEqual(
+    b.abs.state.downloadCalls.map((c) => c.range),
+    ['', 'bytes=500-'],
+  )
+  const again = await box(t)
+  again.abs.state.breakDownloads = 99
+  const before = (await again.box.ask('/notice')).n
+  await again.box.ask('/download?id=en-c')
+  await done(again)
+  assert.equal(again.ext.downloads.last.kind, 'lost')
+  assert.equal(again.abs.state.downloadCalls.length, 4)
+  assert.equal(filesIn(path.join(again.media, 'audiobook')), null)
+  assert.deepEqual(partialLeft(again.media), [])
+  const note = await again.box.ask('/notice')
+  assert.ok(note.n > before)
+  assert.equal(note.text, 'dlLost')
+  assert.ok(again.box.lines.some(([level, l]) => level === 'error' && /download of .* failed: lost/.test(l)))
+})
+
+test('D-04: the server does not answer (nothing comes) - three new tries, then "Server antwortet nicht"', async (t) => {
+  const b = await box(t)
+  b.abs.state.hangDownloads = true
+  await call(b, 'post', '/dlpick', { body: { id: 'en-1', checked: true } })
+  await done(b)
+  assert.equal(b.ext.downloads.last.kind, 'server')
+  assert.equal(b.abs.state.downloadCalls.length, 4)
+  assert.deepEqual(partialLeft(b.media), [])
+  const last = (await call(b, 'get', '/dlstate')).body.rows.find((r) => r.label === 'Zuletzt')
+  assert.match(last.value, /Server antwortet nicht/)
+})
+
+test('D-10: a file of the wrong size is fetched anew; again and again: "Download fehlerhaft"', async (t) => {
+  const b = await box(t)
+  b.abs.state.shortDownloads = 1
+  await b.box.ask('/download?id=en-1')
+  await done(b)
+  assert.equal(b.ext.downloads.last.kind, 'done')
+  assert.equal(
+    fs.statSync(path.join(b.media, 'audiobook', 'Autor', 'The Tale of Peter Rabbit', 'peter.mp3')).size,
+    1000,
+  )
+  const again = await box(t)
+  again.abs.state.shortDownloads = 99
+  await again.box.ask('/download?id=en-1')
+  await done(again)
+  assert.equal(again.ext.downloads.last.kind, 'corrupt')
+  assert.equal(filesIn(path.join(again.media, 'audiobook')), null)
+})
+
+test('D-14: cancelled in the app - it stops at once, its files go; the waiting ones can be cancelled too', async (t) => {
+  const b = await box(t)
+  b.abs.state.hangDownloads = true
+  await b.box.ask('/download?id=en-c')
+  await b.box.ask('/download?id=en-1')
+  await settle()
+  const rows = (await call(b, 'get', '/dlstate')).body.rows
+  assert.equal(rows.find((r) => r.label === 'Lädt').button.label, 'Abbrechen')
+  assert.equal(rows.find((r) => r.label === 'Wartet').value, 'The Tale of Peter Rabbit')
+  assert.equal((await call(b, 'post', '/dlcancelall')).body.ok, true)
+  assert.equal((await call(b, 'post', '/dlcancel')).body.ok, true)
+  await done(b)
+  assert.equal(b.ext.downloads.last.kind, 'cancelled')
+  assert.deepEqual(partialLeft(b.media), [])
+  assert.equal(filesIn(path.join(b.media, 'audiobook')), null)
+})
+
+test('D-05: a download cut by a power loss - at the next start its half files go, it does not start again, the app says so', () => {
+  const media = fs.mkdtempSync(path.join(os.tmpdir(), 'abs-media-'))
+  const half = path.join(media, '.audiobookshelf-partial', 'en-c')
+  fs.mkdirSync(half, { recursive: true })
+  fs.writeFileSync(path.join(half, '01 First.mp3'), 'half')
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'abs-data-'))
+  fs.writeFileSync(
+    path.join(dataDir, 'download.json'),
+    JSON.stringify({ id: 'en-c', title: 'Collection of Beatrix Potter Stories' }),
+  )
+  const { createDownloads } = require('../lib/download.js')
+  const lines = []
+  const d = createDownloads({
+    host: { dataDir, paths: { media } },
+    log: { info: (l) => lines.push(l), warn: () => undefined },
+    account: {},
+    clientFor: () => ({}),
+    connected: () => true,
+    bookOn: () => null,
+    copies: {},
+  })
+  assert.equal(fs.existsSync(path.join(media, '.audiobookshelf-partial')), false)
+  assert.equal(fs.existsSync(path.join(dataDir, 'download.json')), false)
+  assert.equal(d.last.kind, 'interrupted')
+  assert.equal(d.job, null)
+  assert.ok(lines.some((l) => /interrupted/.test(l)))
+})
+
+test('D-07: the account may not download - it does not start ("Keine Berechtigung zum Herunterladen", the hint in the app); a 403 later stops it', async (t) => {
+  const b = await box(t)
+  b.abs.users.mupibox.permissions.download = false
+  await b.box.ask('/download?id=en-1')
+  await done(b)
+  assert.equal(b.ext.downloads.last.kind, 'forbidden')
+  const last = (await call(b, 'get', '/dlstate')).body.rows.find((r) => r.label === 'Zuletzt')
+  assert.match(
+    last.value,
+    /Keine Berechtigung zum Herunterladen · Am Server dem Konto der Box das Recht „Herunterladen“ geben/,
+  )
+  // (the sign-in stays good: a 403 of a download is no refused account)
+  assert.equal(b.ext.state().auth, 'ok')
+  // (known before: not even started)
+  b.ext._account.raw.user.canDownload = false
+  assert.deepEqual(await b.box.ask('/download?id=en-1'), { ok: false, kind: 'forbidden' })
+})
+
+test('D-08: the sign-in is no longer accepted - renewed once, else given up: "Bitte in der Admin-Oberfläche neu anmelden"', async (t) => {
+  const b = await box(t)
+  b.abs.state.access.clear()
+  b.abs.state.refresh.clear()
+  await b.box.ask('/download?id=en-1')
+  await done(b)
+  assert.equal(b.ext.downloads.last.kind, 'relogin')
+  assert.equal(filesIn(path.join(b.media, 'audiobook')), null)
+})
+
+test('D-09: the book is gone at the server - given up, the libraries are loaded anew', async (t) => {
+  const b = await box(t)
+  delete b.abs.state.media['en-1']
+  const calls = b.abs.state.calls.filter((c) => c === '/api/libraries').length
+  await b.box.ask('/download?id=en-1')
+  await done(b)
+  assert.equal(b.ext.downloads.last.kind, 'gone')
+  await settle()
+  assert.ok(b.abs.state.calls.filter((c) => c === '/api/libraries').length > calls)
+})
+
+test('D-12: the card cannot be written - given up: "Speichern nicht möglich"', async (t) => {
+  const media = fs.mkdtempSync(path.join(os.tmpdir(), 'abs-media-'))
+  const b = await box(t, { media })
+  // (where the hidden folder must go, a file is in the way)
+  fs.writeFileSync(path.join(media, '.audiobookshelf-partial'), 'x')
+  await b.box.ask('/download?id=en-1')
+  await done(b)
+  assert.equal(b.ext.downloads.last.kind, 'write')
+})
+
+test('the box away from home or offline: a download does not start ("Server nicht erreichbar"); signing out stops what runs', async (t) => {
+  const b = await box(t)
+  b.abs.state.hangDownloads = true
+  await b.box.ask('/download?id=en-c')
+  await settle()
+  await call(b, 'post', '/logout')
+  await done(b)
+  assert.equal(b.ext.downloads.last.kind, 'cancelled')
+  assert.deepEqual(await b.box.ask('/download?id=en-1'), { ok: false, kind: 'gone' })
+})
+
+// ---- FA-012: delete in the app only ----
+
+test('FA-012: "Löschen" in the app deletes the copy on the box (and the empty folder of the author), never the book at the server', async (t) => {
+  const b = await box(t)
+  await b.box.ask('/download?id=en-1')
+  await done(b)
+  const rel = 'audiobook/Autor/The Tale of Peter Rabbit'
+  const cover = await call(b, 'get', '/dlcover', { query: { rel } })
+  assert.equal(String(cover.body), 'JPEG-en-1')
+  const calls = b.abs.state.calls.length
+  const removed = await call(b, 'post', '/dldelete', { body: { id: rel } })
+  assert.deepEqual(removed.body, { ok: true, message: 'Gelöscht' })
+  assert.equal(fs.existsSync(path.join(b.media, 'audiobook', 'Autor')), false)
+  assert.ok(fs.existsSync(path.join(b.media, 'audiobook')))
+  assert.equal(b.ext.copies.get(rel), null)
+  assert.deepEqual((await call(b, 'get', '/dllist')).body.items, [])
+  // (nothing went to the server)
+  assert.equal(b.abs.state.calls.length, calls)
+  assert.ok(b.abs.state.media['en-1'])
+  // (only what the box downloaded, inside the audiobooks)
+  assert.equal((await call(b, 'post', '/dldelete', { body: { id: 'audiobook/../music' } })).body.ok, false)
+  // (the routes that delete need the parents' login)
+  assert.equal(b.box.routes.find((r) => r.sub === '/dldelete').session, true)
+})
+
+// ---- FA-026, FA-016: the progress of a copy on the box ----
+
+test('FA-026: a copy that plays tells the server where it is (a session of the box), offline it is kept and sent later', async (t) => {
+  const b = await box(t)
+  await b.box.ask('/download?id=en-c')
+  await done(b)
+  const start = await b.box.ask(`/copy?path=${encodeURIComponent(COLLECTION)}`)
+  assert.equal(start.ok, true)
+  assert.equal(start.files, 2)
+  assert.equal(start.start, null)
+  // (second 30 of the second file: second 150 of the book)
+  assert.deepEqual(
+    await b.box.ask('/copysync', {
+      method: 'POST',
+      body: JSON.stringify({ sid: start.sid, index: 1, seconds: 30, listened: 30 }),
+    }),
+    { ok: true },
+  )
+  await settle()
+  const sent = b.abs.state.localSessions.at(-1)
+  assert.equal(sent.libraryItemId, 'en-c')
+  assert.equal(sent.currentTime, 150)
+  assert.equal(sent.playMethod, 3)
+  assert.equal(b.abs.state.progress['en-c'].currentTime, 150)
+  assert.equal(b.ext.listening.pending, 0)
+  // (offline: kept, and sent when the server is back)
+  b.abs.state.down = true
+  await b.box.ask('/copysync', {
+    method: 'POST',
+    body: JSON.stringify({ sid: start.sid, index: 1, seconds: 50, listened: 20, close: true }),
+  })
+  await settle()
+  assert.equal(b.ext.listening.pending, 1)
+  b.abs.state.down = false
+  await b.ext.check()
+  assert.equal(b.ext.listening.pending, 0)
+  assert.equal(b.abs.state.progress['en-c'].currentTime, 170)
+})
+
+test('FA-026: a copy put there by hand is matched by its title; with other files than the server it is not (said once in the log)', async (t) => {
+  const media = fs.mkdtempSync(path.join(os.tmpdir(), 'abs-media-'))
+  const mine = path.join(media, 'audiobook', 'Potter', 'collection of beatrix potter stories')
+  fs.mkdirSync(mine, { recursive: true })
+  fs.writeFileSync(path.join(mine, 'a.mp3'), Buffer.alloc(64, 1))
+  fs.writeFileSync(path.join(mine, 'b.mp3'), Buffer.alloc(64, 1))
+  const odd = path.join(media, 'audiobook', 'Potter', 'The Tale of Peter Rabbit')
+  fs.mkdirSync(odd, { recursive: true })
+  for (const n of ['1.mp3', '2.mp3']) fs.writeFileSync(path.join(odd, n), Buffer.alloc(64, 1))
+  const b = await box(t, { media })
+  const rel = 'audiobook/Potter/collection of beatrix potter stories'
+  assert.equal((await b.box.ask(`/copy?path=${encodeURIComponent(rel)}`)).ok, true)
+  assert.equal(b.ext.copies.get(rel).downloaded, false)
+  // (not in the list of the downloads: the app does not delete what was put there by hand)
+  assert.deepEqual((await call(b, 'get', '/dllist')).body.items, [])
+  const other = 'audiobook/Potter/The Tale of Peter Rabbit'
+  assert.equal((await b.box.ask(`/copy?path=${encodeURIComponent(other)}`)).ok, false)
+  assert.equal((await b.box.ask(`/copy?path=${encodeURIComponent(other)}`)).ok, false)
+  assert.equal(b.box.lines.filter(([, l]) => /has 2 audio files, the server 1/.test(l)).length, 1)
+  // (nothing outside the audiobooks)
+  assert.equal((await b.box.ask(`/copy?path=${encodeURIComponent('audiobook/../x')}`)).ok, false)
+  assert.equal((await b.box.ask('/copy?path=music%2FA%2FB')).ok, false)
+})
+
+test('FA-024: a copy tapped on a tab starts where the account got to - once; a finished book from the start', async (t) => {
+  const b = await box(t)
+  await b.box.ask('/download?id=en-c')
+  await done(b)
+  b.abs.state.progress['en-c'] = { progress: 0.65, currentTime: 130, isFinished: false, lastUpdate: Date.now() }
+  const tap = await b.box.ask('/play?id=en-c')
+  assert.equal(tap.local, true)
+  const start = await b.box.ask(`/copy?path=${encodeURIComponent(COLLECTION)}`)
+  assert.deepEqual(start.start, { index: 1, at: 10 })
+  assert.equal((await b.box.ask(`/copy?path=${encodeURIComponent(COLLECTION)}`)).start, null)
+  b.abs.state.progress['en-c'] = { progress: 1, currentTime: 200, isFinished: true }
+  await b.box.ask('/play?id=en-c')
+  assert.deepEqual((await b.box.ask(`/copy?path=${encodeURIComponent(COLLECTION)}`)).start, { index: 0, at: 0 })
+})
+
+test('player part: a copy that plays is reported every 30 s, at a pause and at its end; it jumps once where the API part says', async () => {
+  const sent = []
+  const jumps = []
+  let meta = { path: 'audiobook/A/B', playing: true, pause: false, currentTracknr: 1, positionSeconds: 0 }
+  let t = 0
+  const w = player.createCopyWatch({
+    ask: async (sub, options) => {
+      if (sub.startsWith('/copy?')) return { ok: true, sid: 's1', start: { index: 1, at: 10 } }
+      sent.push(JSON.parse(options.body))
+      return { ok: true }
+    },
+    meta: () => meta,
+    now: () => t,
+    jump: async (rel, index, at) => jumps.push([rel, index, at]),
+  })
+  w.tick()
+  await settle()
+  assert.deepEqual(jumps, [['audiobook/A/B', 1, 10]])
+  meta = { ...meta, currentTracknr: 2, positionSeconds: 10 }
+  for (let i = 0; i < 31; i++) {
+    t += 1000
+    meta = { ...meta, positionSeconds: 10 + i }
+    w.tick()
+  }
+  assert.equal(sent.length, 1)
+  assert.equal(sent[0].index, 1)
+  assert.equal(sent[0].listened, 30)
+  meta = { ...meta, pause: true }
+  w.tick()
+  assert.equal(sent.length, 2)
+  meta = { ...meta, pause: false, finished: true }
+  w.tick()
+  assert.equal(sent.at(-1).finished, true)
+  assert.equal(sent.at(-1).close, true)
+  // (another folder, the music, the stream of the server: nothing)
+  meta = { path: 'music/X/Y', playing: true }
+  w.tick()
+  meta = { path: '_audiobookshelf_', playing: true }
+  w.tick()
+  await settle()
+  assert.equal(sent.length, 3)
+})
+
+test('the display: which books lie on the box and which load - only for a library on a tab', async (t) => {
+  const b = await box(t)
+  assert.deepEqual((await call(b, 'get', '/downloads', { query: { lib: 'nope' } })).body, { local: [], jobs: {} })
+})

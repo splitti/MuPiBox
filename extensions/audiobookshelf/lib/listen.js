@@ -1,7 +1,9 @@
 // Listening, API part: a tap on a book of a tab plays it - from the card when it lies on the box (FA-017), else from the server
 // (FA-009) at the place the account got to (FA-006). The progress goes back to the server (FA-016) through a playback session
 // of the server; what the server did not take is kept and sent later (W-03), the place heard last wins (FA-024), and the clock
-// of the box is checked first (W-05).
+// of the box is checked first (W-05). A copy on the box (downloaded or put there by hand, FA-026) tells the server where it is
+// too: as a session of the box's own (/api/session/local), like progress heard offline; tapped on a tab, it starts where the
+// account got to.
 //
 // The player part (player.js) plays the "folder" FOLDER: it asks /now for the tracks, mpv plays the audio files from a stream
 // server of this part on 127.0.0.1 (the token of the account stays here), and the player part tells /sync where it is. /now,
@@ -11,13 +13,19 @@ const http = require('node:http')
 const path = require('node:path')
 const crypto = require('node:crypto')
 const playback = require('./playback.js')
-const { findLocal, playable } = require('./local.js')
+const { findLocal, playable, audioFiles, nameKey, CATEGORY } = require('./local.js')
+const { placeIn, timeIn } = require('./copies.js')
+const { audioFilesOf } = require('./download.js')
 
 const FOLDER = '_audiobookshelf_'
 const BROKEN_MS = 2 * 60 * 1000
 const NOTICE_MS = 15 * 1000
 // a stream that breaks off: asked again after these waits (W-01: up to three new tries at the same place)
 const RETRY_MS = [2000, 5000, 10000]
+// a tap on a tab that starts a copy: the player part has this long to ask where it starts
+const WISH_MS = 60 * 1000
+// a place of a copy older than this when it reaches the server waited for it (the log says so)
+const KEPT_MS = 60 * 1000
 
 // what the display shows (i18n of the display: display.js)
 const NOTE = {
@@ -52,7 +60,7 @@ function deviceId(dataDir) {
 
 /**
  * deps: host, log, now, account, clientFor(), shown() (the libraries on the tabs), connected() (server reachable, signed in),
- * changed(itemId, progress, done) (the tabs show the new progress).
+ * changed(itemId, progress, done) (the tabs show the new progress), copies (copies.js).
  */
 function createListening({
   host,
@@ -63,6 +71,7 @@ function createListening({
   shown,
   connected,
   changed,
+  copies,
   retryMs = RETRY_MS,
   sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
 }) {
@@ -80,6 +89,9 @@ function createListening({
   let notice = { n: 0, text: '', at: 0 }
   let chain = Promise.resolve()
   let clockWarned = false
+  let wish = null // a copy tapped on a tab: { rel, index, at, until } - where the player part starts it
+  const copyPlays = new Map() // a copy that plays: sid -> { rel, entry, listening, startedAt }
+  const unmatched = new Set() // copies whose files are not the server's (said once in the log)
 
   const note = (text) => {
     notice = { n: notice.n + 1, text, at: now() }
@@ -141,6 +153,7 @@ function createListening({
         return { ok: false, notice: NOTE.broken }
       }
       log.info(`[audiobookshelf] "${book.title}" lies on the box: played from there`)
+      await wishFor(found, book).catch(() => undefined)
       return { ok: true, local: true, media: await localMedia(found, book) }
     }
     // (the display says these itself; the notes of /notice are for what happens later)
@@ -158,6 +171,151 @@ function createListening({
         noResume: true,
       },
     }
+  }
+
+  /**
+   * The copy in `found` ({ rel, files }) as a book of the server: known already (copies.json), or found now - the item's audio
+   * files must be as many as the copy's, else a place in the copy is no place in the book. Null if it is none.
+   */
+  async function copyOf(found, book) {
+    const client = clientFor()
+    const userId = account.current(client.base)?.user.id ?? ''
+    const known = copies.get(found.rel)
+    const fits = (e) =>
+      e && e.server === client.base && e.userId === userId && e.durations?.length === found.files.length
+    if (fits(known) && (!book || known.itemId === book.id)) return known
+    if (!book || !connected()) return null
+    const item = await account.authorized(client, (t) => client.item(t, book.id))
+    const files = audioFilesOf(item)
+    if (files.length !== found.files.length) {
+      if (!unmatched.has(found.rel)) {
+        unmatched.add(found.rel)
+        log.info(
+          `[audiobookshelf] the copy "${found.rel}" has ${found.files.length} audio files, the server ${files.length}: its progress is not sent`,
+        )
+      }
+      return null
+    }
+    const entry = {
+      itemId: book.id,
+      title: String(item.media?.metadata?.title ?? book.title),
+      author: String(item.media?.metadata?.authorName ?? book.author ?? ''),
+      server: client.base,
+      userId,
+      libraryId: String(item.libraryId ?? ''),
+      duration: Number(item.media?.duration) || files.reduce((n, f) => n + f.duration, 0),
+      durations: files.map((f) => f.duration),
+      size: files.reduce((n, f) => n + f.size, 0),
+      downloaded: known?.downloaded === true,
+    }
+    copies.put(found.rel, entry)
+    return entry
+  }
+
+  /** A copy tapped on a tab starts where the account got to (FA-024: what was heard last, also on another device). */
+  async function wishFor(found, book) {
+    wish = null
+    if (!connected()) return
+    const entry = await copyOf(found, book)
+    if (!entry) return
+    const client = clientFor()
+    // (what the box heard and did not send yet goes first)
+    try {
+      await flush((await client.status()).date)
+    } catch {
+      // (the place of the server below, as it is)
+    }
+    const p = await account.authorized(client, (t) => client.mediaProgress(t, book.id))
+    const time = !p || p.finished ? 0 : p.currentTime
+    wish = { rel: found.rel, ...placeIn(entry.durations, time), until: now() + WISH_MS }
+  }
+
+  /** A folder the player plays, if it is one of the box's audiobooks: { rel, dir, files }. */
+  async function folderOf(rel) {
+    const root = host.paths?.media
+    if (!root || typeof rel !== 'string' || !rel.startsWith(`${CATEGORY}/`) || rel.length > 1000) return null
+    if (rel.split('/').some((p) => !p || p === '.' || p === '..')) return null
+    const dir = path.join(root, rel)
+    const files = await audioFiles(dir)
+    return files.length ? { rel, dir, files } : null
+  }
+
+  /**
+   * The player part plays the folder `rel` (player.js): is it a copy of a book of the server? Then { ok, sid, start }: `sid` for
+   * the reports, `start` where to begin when it was tapped on a tab ({ index, at }, else null).
+   */
+  async function copyStart(rel) {
+    const found = await folderOf(rel)
+    if (!found) return { ok: false }
+    const want = nameKey(rel.split('/').pop())
+    const book = shown()
+      .flatMap((l) => l.entries.flatMap((e) => (e.type === 'series' ? e.books : [e])))
+      .find((b) => nameKey(b.title) === want)
+    let entry = null
+    try {
+      entry = await copyOf(found, book ?? null)
+    } catch {
+      // (the server cannot say: only a copy known already)
+    }
+    if (!entry) return { ok: false }
+    const sid = crypto.randomUUID()
+    copyPlays.set(sid, { rel, entry, listening: 0, startedAt: now() })
+    const w = wish && wish.rel === rel && now() < wish.until ? { index: wish.index, at: wish.at } : null
+    wish = null
+    log.info(`[audiobookshelf] the copy "${rel}" plays: its progress goes to the server`)
+    return { ok: true, sid, files: entry.durations.length, start: w }
+  }
+
+  /** Where a copy is: { sid, index, seconds, listened, close, finished }. Kept and sent as a session of the box (FA-016, FA-026). */
+  function copyReport(body) {
+    const sid = String(body?.sid ?? '')
+    const play = copyPlays.get(sid)
+    if (!play) return { ok: false }
+    const { entry } = play
+    const finished = body.finished === true
+    const time = finished
+      ? entry.duration
+      : Math.min(entry.duration, timeIn(entry.durations, Number(body.index) || 0, body.seconds))
+    const listened = Math.max(0, Math.min(3600, Number(body.listened) || 0))
+    play.listening += listened
+    const close = body.close === true || finished
+    if (close) copyPlays.delete(sid)
+    const client = clientFor()
+    // (a copy of another server or account: its book is not there)
+    if (entry.server !== client.base || entry.userId !== (account.current(client.base)?.user.id ?? ''))
+      return { ok: false }
+    if (listened > 0 || close) {
+      queue.put(
+        {
+          id: sid,
+          userId: entry.userId,
+          libraryId: entry.libraryId,
+          libraryItemId: entry.itemId,
+          bookId: '',
+          episodeId: null,
+          mediaType: 'book',
+          displayTitle: entry.title,
+          displayAuthor: entry.author,
+          duration: entry.duration,
+          playMethod: 3,
+          mediaPlayer: 'mpv',
+          startTime: 0,
+          startedAt: play.startedAt,
+        },
+        time,
+        play.listening,
+      )
+      void serial(async () => {
+        if (!connected()) return
+        try {
+          await flush((await client.status()).date)
+        } catch {
+          // (the next check sends it)
+        }
+      })
+    }
+    changed(entry.itemId, entry.duration > 0 ? time / entry.duration : 0, finished)
+    return { ok: true }
   }
 
   /** What the server did not take yet goes now (after a check found it; `date` is the server's clock). */
@@ -182,7 +340,9 @@ function createListening({
       try {
         await account.authorized(client, (t) => client.syncLocal(t, session, device))
         queue.remove(session.id)
-        log.info(`[audiobookshelf] progress heard offline sent ("${session.displayTitle}")`)
+        // (a copy's place goes this way every 30 s: said only when it waited for the server)
+        if (session.playMethod !== 3 || now() - session.updatedAt > KEPT_MS)
+          log.info(`[audiobookshelf] progress heard offline sent ("${session.displayTitle}")`)
       } catch (error) {
         if (error.kind === 'gone') {
           queue.remove(session.id)
@@ -477,6 +637,10 @@ function createListening({
     start,
     report,
     flush,
+    copyStart,
+    copyReport,
+    /** A note for the display (a download that failed, say). */
+    note,
     /** The stream server goes (the API part stops). */
     close() {
       void streamServer?.then((server) => server.close()).catch(() => undefined)
@@ -493,6 +657,8 @@ function createListening({
     forget() {
       selected = null
       current = null
+      wish = null
+      copyPlays.clear()
       queue.clear()
     },
     get pending() {

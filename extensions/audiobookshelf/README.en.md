@@ -4,7 +4,7 @@
 
 This extension connects the box to your own [Audiobookshelf](https://www.audiobookshelf.org) server. The box only talks to the server whose address you enter. With OIDC, your browser also talks to the server's sign-in service.
 
-> Status: version 0.3.0 (connection, sign-in, the view on the display, listening and progress). Downloading to the box comes with a later version. This guide grows with it.
+> Status: version 0.4.0 (connection, sign-in, the view on the display, listening and progress, downloading and deleting). This guide grows with it.
 
 ## Before you start
 
@@ -94,7 +94,35 @@ This is the easiest way if you don't want to register a redirect address for OID
 
 If a book is also on the box, the box plays its own copy, not the stream from the server. A copy is a folder below `media/audiobook` (subfolders too) named exactly like the title. Upper and lower case don't matter. File types as on the box: mp3, flac, wav, wma, ogg, opus, m4a. mp3 or flac work best; they are the box's standard. **The box does not play m4b**: a folder with only m4b files does not count as a copy, and the book then comes from the server.
 
-The copy plays like any audiobook of the box. In this version its progress does not go to the server.
+The copy plays like any audiobook of the box, also without a connection. Also:
+
+- **Its progress goes to the server** as when streaming: every 30 seconds, on pause, on stop and at the end. Without a connection the box keeps it and sends it later. This holds for downloaded books and for copies you put on the box yourself.
+- A copy you put there yourself must have **as many audio files** as the book on the server. Otherwise a place in the copy cannot be matched to a place in the book, and the box does not send its progress (the log says so).
+- **A tap in the Audiobookshelf tab** starts the copy where the account left off, also when someone last listened on the phone. Started from the box's audiobook area, the box's "Resume" applies.
+- The box counts a copy's progress for the account it is signed in with. After a change of account or server it no longer sends it.
+
+## Downloading and deleting
+
+A downloaded audiobook then lies like any other audiobook of the box under `media/audiobook/<author>/<title>`, with its cover as `cover.jpg`. It plays without a connection and stays in the box's library even without the extension. Characters a folder name cannot have (such as `/` or `:`) become spaces.
+
+**On the display:** every book that is not on the box has an arrow at the top right of its cover. Tapping it downloads the book. While it loads, a ring shows the progress in percent; three dots mean "waiting". When it is done, the arrow goes away. Nothing can be deleted on the display.
+
+**In the app** (card "Download"):
+
+- **Downloads** shows the free storage, what is loading (with percent and "Cancel"), what is waiting and how the last download ended, with the cause of an error.
+- **Search:** enter a title or author and tap "Search". The list below shows at most 300 books. With more books, the list says for example "300 / 1200"; then the search helps.
+- **Audiobooks on the server:** a tick downloads the book. Books on the box are ticked already. Taking the tick off deletes nothing.
+- **On the box:** the downloaded books. The bin deletes the copy on the box, after a question. The book stays on the server. The list loads when the page opens; a download that just finished shows after reloading the page. Copies you put there yourself are not in the list; delete them in the box's library as usual.
+
+Good to know:
+
+- **Only one book loads at a time.** Others wait in a row ("Loads next"), the same book only once.
+- **Only formats the box plays:** mp3, flac, wav, wma, ogg, opus, m4a. The box does not download a book as m4b ("Format not supported"); streaming still works.
+- **If a book is on the box already** (same title, upper and lower case don't matter, also when put there yourself), the box does not load it again ("The audiobook is on the box already"). It stays visible in the tab.
+- **Free storage:** before the start, the box checks whether the book fits, keeping 256 MB free.
+- **Nothing half:** the box loads into a hidden folder and moves the book to its place only when all files are complete. On a break, also by a power loss, it deletes the half files. An interrupted download does not start again by itself.
+- **Breaks:** if the connection breaks off or the server does not answer for 30 seconds, the box tries three more times from where it got to. Then it gives up.
+- Signing out or another server cancels running and waiting downloads. The downloaded books stay on the box.
 
 ### Notes on the display
 
@@ -103,6 +131,8 @@ The copy plays like any audiobook of the box. In this version its progress does 
 | "Connection lost" | The stream broke off and did not come back after three new tries (about 17 seconds). The box stops and keeps the place. It bridges short dropouts without anything to hear. |
 | "The file cannot be played" | The copy on the box is empty or broken. |
 | "Server not reachable" | The server does not answer when a book is tapped. |
+| "Loads next" | Another book is loading; this one waits. |
+| A note about a download | See the error table below (D-01 to D-15). A download started in the app reports only in the app. |
 
 ## Status on the page
 
@@ -116,13 +146,15 @@ The copy plays like any audiobook of the box. In this version its progress does 
 | Sign-in: Sign in again | The server no longer accepts the sign-in. Sign in again. |
 | Audiobooks: a number, Libraries: names | The display shows this many audiobooks in these libraries. |
 | Audiobooks: No audiobooks found | The account sees no audiobook library, or no title has the filter's tag. |
+| Downloads: Free storage, Loading, Waiting, Last | See [Downloading and deleting](#downloading-and-deleting). |
 | Progress: Waiting for the server: n | The box has not yet sent this many progress entries to the server. The line only shows when something is waiting. |
 
 Every minute the box checks whether the server can be reached, and every 10 minutes whether the account is still valid. "Sign in again" can therefore show up to 10 minutes late. When you save the settings, the box checks right away.
 
 ## Signing out and removing
 
-- **Sign out** (button in the "Sign-in" line) ends the session on the server and deletes the sign-in on the box. Progress still waiting for the server is lost.
+- **Sign out** (button in the "Sign-in" line) ends the session on the server and deletes the sign-in on the box. Progress still waiting for the server is lost. Running downloads are cancelled; downloaded audiobooks stay on the box.
+- **Downloaded audiobooks stay on the box after the extension is removed.** They are then ordinary audiobooks of the box; their progress no longer goes to the server.
 - **Please sign out before you remove the extension.** When you remove it, the box keeps the extension's settings and data for a later reinstall, including the encrypted sign-in. Sign out before you pass the box on.
 - The sign-in is not part of the box's backup. After restoring a backup you have to sign in again.
 
@@ -145,3 +177,18 @@ Every minute the box checks whether the server can be reached, and every 10 minu
 | Progress of box and server differ (W-04) | Nothing | Nothing. The progress heard last counts. |
 | Clock of the box wrong (W-05) | Progress waits longer | Check the box's internet or time server. The box sends once the clock is right. |
 | Copy on the box broken (W-06) | "The file cannot be played" | Replace or delete the copy on the box. The box does not fall back to the server; its own copy comes first. |
+| Too little storage (D-01) | "Not enough storage space", in the app with "Needed" and "Free" | Make room on the SD card, for example by deleting an audiobook. |
+| Storage gets full while loading (D-02) | "Storage full, download cancelled" | Make room and load again. Half files are deleted. |
+| Connection breaks off, also when leaving the home network (D-03) | "Connection lost, please load again later" | Load again later. |
+| Server does not answer (D-04) | "The server does not answer" | Check the server, load again later. |
+| Box goes off while loading (D-05) | In the app "The download was interrupted" | Load again. Half files are deleted. |
+| Book is on the box already (D-06) | "The audiobook is on the box already" | Nothing. To load it anew, delete the copy first. |
+| Account may not download (D-07) | "No permission to download", in the app with a hint about the permission | Give the box's account the "Download" permission on the server. |
+| Sign-in expired (D-08) | "Please sign in again in the admin app" | Sign in again. |
+| Book deleted on the server (D-09) | "The audiobook is no longer available" | Nothing. The box reloads the list. |
+| File incomplete (D-10) | "Download faulty" (only after three new tries) | Load again later, else check the file on the server. |
+| Cover missing (D-11) | Nothing; the book has the box's placeholder card | Nothing, or choose a cover in the app. |
+| SD card cannot be written (D-12) | "Cannot save" | Check the SD card. |
+| A book is loading already (D-13) | "Loads next" | Nothing; it comes after. |
+| Cancelled (D-14) | "Download cancelled" | Nothing. Half files are deleted. |
+| Format the box does not play, e.g. m4b (D-15) | "Format not supported" | Stream it, or put the book on the server as mp3 or flac. |

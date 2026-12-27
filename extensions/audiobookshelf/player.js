@@ -5,9 +5,13 @@
 // pause, a stop and the end (FA-016). A stream that breaks off is asked for again by the API part (W-01); when that does not
 // work, this part stops, the place is kept and the display says "Verbindung verloren".
 // The playing time and quiet hours of the box apply as to every album: the player starts it like one (FA-023).
+// A copy of a book on the box (a folder of the box's audiobooks, FA-026) plays as any folder of the box; this part only watches
+// it and tells the API part where it is, which sends it to the server (FA-016). Tapped on a tab, it starts where the account
+// got to: the API part says so once.
 
 const FOLDER = '_audiobookshelf_'
 const API = 'http://127.0.0.1:8200/api/ext/audiobookshelf'
+const PLAYER = 'http://127.0.0.1:5005'
 const SYNC_EVERY_S = 30
 const TICK_MS = 1000
 // a place that did not move for this long: paused
@@ -157,6 +161,83 @@ function createPlayback(io) {
   }
 }
 
+/**
+ * A copy on the box that plays (the player's own folder playback): `io` = { ask, meta, now, jump(index, at) }. Every second:
+ * a new folder of the audiobooks is asked for (is it a copy?), its place kept, sent every 30 s, at a pause, a stop and the end.
+ */
+function createCopyWatch(io) {
+  let cur = null // { rel, sid, index, seconds, listened, syncedAt, playing }
+  let asked = null // the folder asked for last (not asked again while it plays)
+  let asking = false
+
+  const report = (extra = {}) => {
+    if (!cur) return Promise.resolve(null)
+    const body = {
+      sid: cur.sid,
+      index: cur.index,
+      seconds: cur.seconds,
+      listened: Math.round(cur.listened * 10) / 10,
+      ...extra,
+    }
+    cur.listened = 0
+    cur.syncedAt = io.now()
+    return io.ask('/copysync', { method: 'POST', body: JSON.stringify(body) })
+  }
+  const end = (extra = {}) => {
+    void report({ close: true, ...extra })
+    cur = null
+  }
+
+  async function begin(rel) {
+    asking = true
+    try {
+      const answer = await io.ask(`/copy?path=${encodeURIComponent(rel)}`)
+      if (!answer?.ok || io.meta()?.path !== rel) return
+      const m = io.meta()
+      cur = {
+        rel,
+        sid: answer.sid,
+        index: Math.max(0, (Number(m.currentTracknr) || 1) - 1),
+        seconds: Number(m.positionSeconds) || 0,
+        listened: 0,
+        syncedAt: io.now(),
+        playing: m.playing === true && m.pause !== true,
+      }
+      if (answer.start) await io.jump(rel, answer.start.index, answer.start.at)
+    } finally {
+      asking = false
+    }
+  }
+
+  function tick() {
+    const m = io.meta() ?? {}
+    const rel = typeof m.path === 'string' && m.path.startsWith('audiobook/') ? m.path : null
+    if (cur && rel !== cur.rel) end()
+    if (!cur) {
+      if (!rel) asked = null
+      else if (rel !== asked && !asking) {
+        asked = rel
+        void begin(rel)
+      }
+      return
+    }
+    if (m.finished === true) {
+      end({ finished: true })
+      return
+    }
+    const playing = m.playing === true && m.pause !== true
+    if (playing && cur.playing) cur.listened += TICK_MS / 1000
+    cur.index = Math.max(0, (Number(m.currentTracknr) || 1) - 1)
+    cur.seconds = Number(m.positionSeconds) || 0
+    if (cur.playing && !playing)
+      void report() // (paused)
+    else if (playing && io.now() - cur.syncedAt >= SYNC_EVERY_S * 1000) void report()
+    cur.playing = playing
+  }
+
+  return { tick, _state: () => cur }
+}
+
 exports.activate = (host) => {
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
   const logic = createPlayback({
@@ -196,6 +277,34 @@ exports.activate = (host) => {
     },
   })
   host.albums.register({ folder: FOLDER, ...logic })
+
+  const copies = createCopyWatch({
+    ask,
+    meta: () => host.meta(),
+    now: () => Date.now(),
+    /** The copy `rel` from track `index` (0 = the first), second `at` of it: as a tap in the track list, then a jump (muted). */
+    async jump(rel, index, at) {
+      await host.engine.command(['set_property', 'mute', true])
+      try {
+        if (Number(host.meta()?.currentTracknr) !== index + 1)
+          await fetch(`${PLAYER}/current/localtrack:${index + 1}`, { signal: AbortSignal.timeout(10000) }).catch(
+            () => undefined,
+          )
+        for (let i = 0; i < 60 && host.meta()?.path === rel; i++) {
+          await sleep(250)
+          const time = await host.engine.command(['get_property', 'time-pos'])
+          if (Number(host.meta()?.currentTracknr) === index + 1 && typeof time?.data === 'number') {
+            if (at > 1) await host.engine.command(['seek', at, 'absolute'])
+            return
+          }
+        }
+      } finally {
+        void host.engine.command(['set_property', 'mute', false])
+      }
+    },
+  })
+  const watch = setInterval(() => copies.tick(), TICK_MS)
+  watch.unref?.()
 }
 
-exports._forTests = { createPlayback, FOLDER }
+exports._forTests = { createPlayback, createCopyWatch, FOLDER }

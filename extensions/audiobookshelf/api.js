@@ -7,6 +7,10 @@ const { pkce, createPending, parseReturn } = require('./lib/oidc.js')
 const library = require('./lib/library.js')
 const { createCovers } = require('./lib/covers.js')
 const { createListening, fromBox } = require('./lib/listen.js')
+const { createCopies } = require('./lib/copies.js')
+const { createDownloads, sizeText, DL, HINT } = require('./lib/download.js')
+const { localNames, nameKey, CATEGORY } = require('./lib/local.js')
+const fs = require('node:fs')
 const path = require('node:path')
 
 const ID = 'audiobookshelf'
@@ -18,6 +22,10 @@ const LIBRARY_FRESH_MS = 60 * 1000
 const ITEM_ID = /^[A-Za-z0-9_-]{1,80}$/
 const METHODS = ['local', 'apikey', 'oidc']
 const METHOD_TEXT = { local: 'Benutzername und Passwort', apikey: 'API-Key', oidc: 'OpenID Connect (OIDC)' }
+// the list of the app shows at most this many books (checklist)
+const MAX_ROWS = 300
+// which titles lie on the box: looked for again after this long (or at once after a download or a delete)
+const LOCAL_FRESH_MS = 20 * 1000
 
 const MSG = {
   noServer: 'Bitte zuerst die Adresse des Servers eintragen und speichern.',
@@ -70,6 +78,33 @@ const ROW = {
   loading: 'Wird geladen',
   pending: 'Fortschritt',
   pendingValue: 'Wartet auf den Server: {}',
+}
+// The card "Herunterladen" of the app
+const DLROW = {
+  free: 'Speicher frei',
+  loading: 'Lädt',
+  waiting: 'Wartet',
+  last: 'Zuletzt',
+  cancel: 'Abbrechen',
+  cancelAsk: 'Der Download wird abgebrochen, die halb geladenen Dateien werden gelöscht.',
+  cancelAll: 'Alle abbrechen',
+  cancelAllAsk: 'Die wartenden Downloads werden abgebrochen.',
+  idle: 'Kein Download',
+  notConnected: 'Erst mit dem Server verbinden und anmelden.',
+  downloaded: 'Heruntergeladen',
+  remove: 'Löschen',
+  removeAsk: 'Die Kopie auf der Box wird gelöscht. Am Server bleibt das Hörbuch.',
+  removed: 'Gelöscht',
+  notThere: 'Nicht mehr auf der Box',
+  removeFailed: 'Löschen nicht möglich',
+  keep: 'Löschen geht unten unter „Auf der Box“.',
+  searchTitle: 'Hörbücher suchen',
+  searchText: 'Titel oder Autor eingeben. Leer zeigt alle (höchstens 300).',
+  searchField: 'Suche',
+  searchSubmit: 'Suchen',
+  found: 'Treffer: {}',
+  cancelled: 'Abgebrochen',
+  nothing: 'Es wird nichts geladen.',
 }
 // The dialog "Anmelden"
 const FORM = {
@@ -143,6 +178,7 @@ exports.activate = (host, deps = {}) => {
   let libStale = true
   let libNote = ''
   const covers = deps.covers ?? createCovers(path.join(host.dataDir, 'covers'))
+  const copies = createCopies(path.join(host.dataDir, 'copies.json'))
 
   const clientFor = (s = settings) =>
     createClient({
@@ -209,7 +245,64 @@ exports.activate = (host, deps = {}) => {
     shown: () => shown(),
     connected: () => conn === 'connected' && authState() === 'ok',
     changed,
+    copies,
   })
+
+  // ---- downloads (lib/download.js) and the copies on the box ----
+
+  /** Every book on a tab (once each). */
+  const allBooks = () => {
+    const seen = new Map()
+    for (const lib of shown())
+      for (const e of lib.entries)
+        for (const b of e.type === 'series' ? e.books : [e]) if (!seen.has(b.id)) seen.set(b.id, b)
+    return [...seen.values()]
+  }
+  const bookOn = (id) => allBooks().find((b) => b.id === id) ?? null
+
+  // which titles lie on the box (nameKey of the folders): looked for at most every LOCAL_FRESH_MS
+  // (`n` counts the changes: a look that began before one does not count as fresh after it)
+  let local = { at: 0, n: 0, names: new Set(), running: null }
+  const localNow = () => {
+    if (now() - local.at < LOCAL_FRESH_MS) return Promise.resolve(local.names)
+    if (!local.running) {
+      const n = local.n
+      local.running = localNames(host.paths?.media)
+        .then((names) => {
+          local = { ...local, at: n === local.n ? now() : 0, names, running: null }
+          return names
+        })
+        .catch(() => {
+          local.running = null
+          return local.names
+        })
+    }
+    return local.running
+  }
+  const localChanged = () => {
+    local = { ...local, at: 0, n: local.n + 1, running: null }
+    host.libraryChanged?.()
+  }
+
+  const downloads =
+    deps.downloads ??
+    createDownloads({
+      host,
+      log,
+      now,
+      account,
+      clientFor: () => clientFor(),
+      connected: () => conn === 'connected' && authState() === 'ok',
+      bookOn,
+      copies,
+      note: (kind) => listening.note(kind === 'lost' ? 'dlLost' : kind),
+      changedLibrary: localChanged,
+      reload: () => {
+        libStale = true
+        void check()
+      },
+      ...(deps.downloadDeps ?? {}),
+    })
 
   const network = async () => {
     try {
@@ -305,8 +398,11 @@ exports.activate = (host, deps = {}) => {
     // (the libraries of the server before are not shown any more; the covers go when the new one is loaded)
     if (before.server !== settings.server) {
       libs = { key: '', at: 0, list: [], seen: 0 }
-      // (what was heard for the server before is not sent to another one)
-      if (before.server) listening.forget()
+      // (what was heard for the server before is not sent to another one; its downloads stop)
+      if (before.server) {
+        listening.forget()
+        downloads.stopAll()
+      }
     }
     return check(true)
   }
@@ -556,6 +652,7 @@ exports.activate = (host, deps = {}) => {
       if (listening.pending)
         log.info(`[audiobookshelf] ${listening.pending} progress not sent to the server is dropped`)
       listening.forget()
+      downloads.stopAll()
       log.info('[audiobookshelf] signed out')
       void check()
       res.json({ ok: true, message: MSG.signedOut })
@@ -642,6 +739,282 @@ exports.activate = (host, deps = {}) => {
     boxOnly((req, res) => res.json({ broken: listening.broke(String(req.query?.sid ?? '')) })),
   )
 
+  // ---- downloads at the display (FA-010): the box itself only - no parents' login there ----
+
+  /** Which books of library `lib` lie on the box, and which download now or wait: for the tiles. */
+  host.route('get', '/downloads', async (req, res) => {
+    const lib = shown().find((l) => l.id === String(req.query?.lib ?? ''))
+    if (!lib) return res.json({ local: [], jobs: {} })
+    const names = await localNow()
+    const books = lib.entries.flatMap((e) => (e.type === 'series' ? e.books : [e]))
+    const states = downloads.states()
+    const jobs = {}
+    for (const b of books) if (states[b.id]) jobs[b.id] = states[b.id]
+    res.json({ local: books.filter((b) => names.has(nameKey(b.title))).map((b) => b.id), jobs })
+  })
+
+  host.route(
+    'get',
+    '/download',
+    boxOnly(async (req, res) => {
+      await ready
+      const answer = await downloads.add(String(req.query?.id ?? ''), 'box')
+      res.json(answer)
+    }),
+  )
+
+  // ---- the copies on the box, as the player part sees them (player.js): their progress goes to the server ----
+
+  host.route(
+    'get',
+    '/copy',
+    boxOnly(async (req, res) => {
+      await ready
+      res.json(await listening.copyStart(String(req.query?.path ?? '')))
+    }),
+  )
+
+  host.route(
+    'post',
+    '/copysync',
+    boxOnly((req, res) => res.json(listening.copyReport(req.body ?? {}))),
+  )
+
+  // ---- downloads in the app: a search, the books of the server to tick, the ones on the box to delete ----
+
+  let search = ''
+  const dlMessage = (kind) => DL[kind] ?? DL.server
+
+  /** The status block of the card "Herunterladen": the free room, what loads, what waits, how the last one ended. */
+  host.route(
+    'get',
+    '/dlstate',
+    (_req, res) => {
+      const rows = []
+      try {
+        const st = fs.statfsSync(host.paths?.media)
+        rows.push({ label: DLROW.free, value: sizeText(Number(st.bavail) * Number(st.bsize)) })
+      } catch {
+        // (not known)
+      }
+      const job = downloads.job
+      if (job) {
+        const percent = job.total ? Math.min(99, Math.floor((job.done / job.total) * 100)) : 0
+        rows.push({
+          label: DLROW.loading,
+          value: `${job.title} · ${percent} % · ${sizeText(job.done)} / ${sizeText(job.total)}`,
+          button: { label: DLROW.cancel, post: `/api/ext/${ID}/dlcancel`, confirm: DLROW.cancelAsk },
+        })
+      } else rows.push({ label: DLROW.loading, value: DLROW.idle })
+      const waiting = downloads.queue
+      if (waiting.length)
+        rows.push({
+          label: DLROW.waiting,
+          value: waiting.map((e) => e.title).join(' · '),
+          button: { label: DLROW.cancelAll, post: `/api/ext/${ID}/dlcancelall`, confirm: DLROW.cancelAllAsk },
+        })
+      const last = downloads.last
+      if (last) {
+        const parts = [last.title, dlMessage(last.kind)]
+        if (last.kind === 'forbidden') parts.push(HINT.forbidden)
+        if (last.kind === 'space' && last.need) {
+          parts.push(fill(HINT.need, sizeText(last.need)))
+          parts.push(fill(HINT.free, sizeText(last.free ?? 0)))
+        }
+        const tone =
+          last.kind === 'done' ? 'ok' : last.kind === 'cancelled' || last.kind === 'interrupted' ? 'warn' : 'error'
+        rows.push({ label: DLROW.last, value: parts.join(' · '), tone })
+      }
+      res.json({ rows })
+    },
+    { session: true },
+  )
+
+  host.route(
+    'post',
+    '/dlcancel',
+    (_req, res) => {
+      const job = downloads.job
+      if (!job) return res.json({ ok: false, message: DLROW.nothing })
+      downloads.cancel(job.id)
+      res.json({ ok: true, message: DLROW.cancelled })
+    },
+    { session: true },
+  )
+
+  host.route(
+    'post',
+    '/dlcancelall',
+    (_req, res) => {
+      for (const e of downloads.queue) downloads.cancel(e.id)
+      res.json({ ok: true, message: DLROW.cancelled })
+    },
+    { session: true },
+  )
+
+  /** The search above the list (a dialog in the card). */
+  host.route(
+    'get',
+    '/dlsearchform',
+    (_req, res) =>
+      res.json({
+        ok: true,
+        title: DLROW.searchTitle,
+        message: DLROW.searchText,
+        fields: [{ key: 'q', label: DLROW.searchField, type: 'text', value: search, maxLength: 100 }],
+        submit: DLROW.searchSubmit,
+        enter: true,
+      }),
+    { session: true },
+  )
+
+  const matching = () => {
+    const q = search.trim().toLocaleLowerCase('de')
+    return allBooks()
+      .filter((b) => !q || `${b.title} ${b.author}`.toLocaleLowerCase('de').includes(q))
+      .sort((a, b) => a.title.localeCompare(b.title, 'de', { numeric: true, sensitivity: 'base' }))
+  }
+
+  host.route(
+    'post',
+    '/dlsearch',
+    (req, res) => {
+      search = String(req.body?.values?.q ?? '').slice(0, 100)
+      res.json({ ok: true, message: fill(DLROW.found, String(matching().length)) })
+    },
+    { session: true },
+  )
+
+  /** The books of the server, ticked when they are on the box or load (a tick downloads; the sub line has no words: the app does not translate it). */
+  host.route(
+    'get',
+    '/dlchoices',
+    async (_req, res) => {
+      if (!(conn === 'connected' && authState() === 'ok')) return res.json({ rows: [] })
+      const names = await localNow()
+      const states = downloads.states()
+      const all = matching()
+      const rows = all.slice(0, MAX_ROWS).map((b) => {
+        const st = states[b.id]
+        const sub = [b.author, b.size ? sizeText(b.size) : '']
+        if (st?.state === 'loading') sub.push(`${st.percent} %`)
+        if (st?.state === 'queued') sub.push('…')
+        return {
+          id: b.id,
+          label: b.title,
+          sub: sub.filter(Boolean).join(' · '),
+          checked: !!st || names.has(nameKey(b.title)),
+        }
+      })
+      res.json({ ...(all.length > MAX_ROWS ? { title: `${MAX_ROWS} / ${all.length}` } : {}), rows })
+    },
+    { session: true },
+  )
+
+  host.route(
+    'post',
+    '/dlpick',
+    async (req, res) => {
+      await ready
+      const id = String(req.body?.id ?? '')
+      // (taking the tick off deletes nothing: that is a step of its own, with a question)
+      if (req.body?.checked !== true) return res.json({ ok: false, message: DLROW.keep })
+      const answer = await downloads.add(id, 'app')
+      res.json({ ok: answer.ok, message: dlMessage(answer.kind) })
+    },
+    { session: true },
+  )
+
+  /** A downloaded copy, by its folder: the entry and its place on the card (checked: below the audiobooks, no link). */
+  const downloadedAt = (rel) => {
+    const entry = copies.get(rel)
+    const root = host.paths?.media
+    if (!entry?.downloaded || !root || !rel.startsWith(`${CATEGORY}/`)) return null
+    if (rel.split('/').some((p) => !p || p === '.' || p === '..')) return null
+    const dir = path.join(root, rel)
+    try {
+      const real = fs.realpathSync(dir)
+      const top = fs.realpathSync(path.join(root, CATEGORY))
+      if (!real.startsWith(`${top}${path.sep}`) || fs.lstatSync(dir).isSymbolicLink()) return null
+    } catch {
+      return { entry, dir: null }
+    }
+    return { entry, dir }
+  }
+
+  /** The books downloaded to the box (FA-012: deleted here only, never at the server). */
+  host.route(
+    'get',
+    '/dllist',
+    (_req, res) => {
+      const items = copies
+        .list()
+        .filter((c) => c.downloaded)
+        .sort((a, b) => String(a.title).localeCompare(String(b.title), 'de', { numeric: true, sensitivity: 'base' }))
+        .map((c) => {
+          const at = downloadedAt(c.rel)
+          return {
+            id: c.rel,
+            title: c.title,
+            text: [c.author, sizeText(c.size), at?.dir ? DLROW.downloaded : DLROW.notThere].filter(Boolean),
+            image:
+              at?.dir && fs.existsSync(path.join(at.dir, 'cover.jpg'))
+                ? `/api/ext/${ID}/dlcover?rel=${encodeURIComponent(c.rel)}`
+                : '',
+            actions: [
+              { label: DLROW.remove, post: `/api/ext/${ID}/dldelete`, confirm: DLROW.removeAsk, icon: 'trash' },
+            ],
+          }
+        })
+      res.json({ items })
+    },
+    { session: true },
+  )
+
+  host.route(
+    'get',
+    '/dlcover',
+    (req, res) => {
+      const at = downloadedAt(String(req.query?.rel ?? ''))
+      if (!at?.dir) return res.status(404).json({ error: 'no cover' })
+      try {
+        const bytes = fs.readFileSync(path.join(at.dir, 'cover.jpg'))
+        res.set?.('Cache-Control', 'private, max-age=3600')
+        res.type('image/jpeg').send(bytes)
+      } catch {
+        res.status(404).json({ error: 'no cover' })
+      }
+    },
+    { session: true },
+  )
+
+  host.route(
+    'post',
+    '/dldelete',
+    (req, res) => {
+      const rel = String(req.body?.id ?? '')
+      const at = downloadedAt(rel)
+      if (!at) return res.json({ ok: false, message: DLROW.removeFailed })
+      if (at.dir) {
+        try {
+          fs.rmSync(at.dir, { recursive: true, force: true })
+          // (the folder of the author goes with its last book)
+          const parent = path.dirname(at.dir)
+          if (path.basename(path.dirname(parent)) === CATEGORY && fs.readdirSync(parent).length === 0)
+            fs.rmdirSync(parent)
+        } catch (error) {
+          log.warn(`[audiobookshelf] the copy "${rel}" could not be deleted: ${error.code ?? error.message}`)
+          return res.json({ ok: false, message: DLROW.removeFailed })
+        }
+      }
+      copies.remove(rel)
+      log.info(`[audiobookshelf] the copy "${rel}" was deleted on the box (the book stays on the server)`)
+      localChanged()
+      res.json({ ok: true, message: DLROW.removed })
+    },
+    { session: true },
+  )
+
   // ---- OIDC in the parents' browser (no login of the box here: the unguessable state is the key, and it is good for 10 minutes) ----
 
   host.route('get', '/oidcgo', (req, res) => {
@@ -686,12 +1059,15 @@ exports.activate = (host, deps = {}) => {
     stop: () => {
       clearInterval(timer)
       listening.close()
+      downloads.stopAll()
     },
     /** For the parts of the next milestones: the state, the client and requests with the account's token. */
     state: () => ({ conn, auth: authState() }),
     client: () => clientFor(),
     authorized: (fn) => account.authorized(clientFor(), fn),
     listening,
+    downloads,
+    copies,
     _pending: pending,
     _account: account,
   }
@@ -704,6 +1080,9 @@ const TEXTS = [
   ...Object.values(ROW),
   ...Object.values(FORM),
   ...Object.values(METHOD_TEXT),
+  ...Object.values(DLROW),
+  ...Object.values(DL),
+  ...Object.values(HINT),
 ]
 
 exports._forTests = { readSettings, originOf, TEXTS }

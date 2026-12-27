@@ -150,6 +150,41 @@ function createClient({ server, allowSelfSigned = false, requestFn = request, op
       return map
     },
 
+    /** An item with all it has (its audio files with their names, sizes and lengths): for a download and a copy on the box. */
+    async item(token, itemId) {
+      return getJson(`/api/items/${encodeURIComponent(itemId)}?expanded=1`, token, 'item', {
+        maxBytes: 16 * 1024 * 1024,
+        timeoutMs: 30000,
+      })
+    },
+
+    /** Where the account is in an item: { currentTime, finished }, null if it never began it. */
+    async mediaProgress(token, itemId) {
+      try {
+        const body = await getJson(`/api/me/progress/${encodeURIComponent(itemId)}`, token, 'progress')
+        return { currentTime: Number(body.currentTime) || 0, finished: body.isFinished === true }
+      } catch (error) {
+        if (error.kind === 'gone') return null
+        throw error
+      }
+    },
+
+    /**
+     * An audio file of an item to download, as it streams (`range`: "bytes=<from>-" to go on). The download route of the
+     * server checks the account's right to download (RB-021: 403 without it).
+     */
+    async download(token, itemId, ino, range) {
+      if (!base) throw absError('bad-url', 'no server address')
+      if (!/^[A-Za-z0-9_-]{1,80}$/.test(String(itemId)) || !/^[A-Za-z0-9_-]{1,80}$/.test(String(ino)))
+        throw absError('bad-url', 'not a file')
+      const headers = { Authorization: `Bearer ${token}`, Accept: '*/*', ...(range ? { Range: range } : {}) }
+      return openFn(`${base}/api/items/${encodeURIComponent(itemId)}/file/${encodeURIComponent(ino)}/download`, {
+        headers,
+        allowSelfSigned,
+        timeoutMs: 30000,
+      })
+    },
+
     /** The cover of an item as a JPEG (at most `width` pixels wide); null if it has none. */
     async cover(token, itemId, width = 400) {
       const q = new URLSearchParams({ width: String(width), format: 'jpeg' })

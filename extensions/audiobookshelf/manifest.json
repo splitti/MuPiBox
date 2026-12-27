@@ -1,7 +1,7 @@
 {
   "id": "audiobookshelf",
   "name": "Audiobookshelf",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Verbindet die Box mit deinem Audiobookshelf-Server, um seine Hörbücher auf der Box zu hören. Die Box spricht nur mit dem Server, dessen Adresse du einträgst (und bei OIDC dein Browser mit dessen Anmeldedienst).",
   "hostApi": 23,
   "api": "api.js",
@@ -126,6 +126,43 @@
         "key": "tagFilter",
         "label": "Nur Titel mit diesem Tag (leer = alle)",
         "help": "Den Tag vergibst du in Audiobookshelf an den Titeln. Groß- und Kleinschreibung ist egal. Heruntergeladene Hörbücher zeigt die Box immer."
+      },
+      {
+        "type": "heading",
+        "label": "Herunterladen",
+        "card": true,
+        "help": "Ein Haken lädt ein Hörbuch auf die Box. Es liegt dann unter Hörbücher › Autor › Titel, mit Cover, und spielt auch ohne Verbindung. Am Display geht das mit dem Pfeil am Cover. Die Box spielt mp3, flac, wav, wma, ogg, opus und m4a, kein m4b."
+      },
+      {
+        "type": "status",
+        "label": "Downloads",
+        "state": "/api/ext/audiobookshelf/dlstate"
+      },
+      {
+        "type": "form",
+        "label": "Hörbücher suchen",
+        "form": "/api/ext/audiobookshelf/dlsearchform",
+        "post": "/api/ext/audiobookshelf/dlsearch",
+        "inline": true
+      },
+      {
+        "type": "checklist",
+        "label": "Hörbücher am Server",
+        "state": "/api/ext/audiobookshelf/dlchoices",
+        "post": "/api/ext/audiobookshelf/dlpick",
+        "empty": "Keine Hörbücher. Ist die Box mit dem Server verbunden und angemeldet?"
+      },
+      {
+        "type": "heading",
+        "label": "Auf der Box",
+        "card": true,
+        "help": "Die heruntergeladenen Hörbücher. Löschen entfernt nur die Kopie auf der Box, am Server bleibt das Hörbuch."
+      },
+      {
+        "type": "list",
+        "label": "Heruntergeladene Hörbücher",
+        "list": "/api/ext/audiobookshelf/dllist",
+        "empty": "Noch nichts heruntergeladen."
       }
     ]
   }

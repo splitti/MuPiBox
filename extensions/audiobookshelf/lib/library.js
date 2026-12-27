@@ -41,6 +41,8 @@ function bookOf(item, progress) {
     title: String(meta.title ?? '').trim() || '?',
     author: String(meta.authorName ?? '').trim(),
     duration: Number(item?.media?.duration) || 0,
+    // (the size of its audio files: the room a download needs - D-01)
+    size: Number(item?.media?.size) || 0,
     cover: item?.media?.coverPath ? String(item.updatedAt ?? 0) : '',
     // (percent; 0 = not begun - a tiny share is shown as 1 so that begun stays visible)
     progress: finished ? 100 : share > 0 ? Math.max(1, Math.round(share * 100)) : 0,
