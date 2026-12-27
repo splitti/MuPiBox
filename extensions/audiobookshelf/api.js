@@ -6,6 +6,7 @@ const { precondition, createReporter } = require('./lib/connection.js')
 const { pkce, createPending, parseReturn } = require('./lib/oidc.js')
 const library = require('./lib/library.js')
 const { createCovers } = require('./lib/covers.js')
+const { createListening, fromBox } = require('./lib/listen.js')
 const path = require('node:path')
 
 const ID = 'audiobookshelf'
@@ -67,6 +68,8 @@ const ROW = {
   noBooks: 'Keine Hörbücher gefunden',
   noBooksHint: 'Kontorechte am Server und Tag-Filter prüfen',
   loading: 'Wird geladen',
+  pending: 'Fortschritt',
+  pendingValue: 'Wartet auf den Server: {}',
 }
 // The dialog "Anmelden"
 const FORM = {
@@ -141,7 +144,13 @@ exports.activate = (host, deps = {}) => {
   let libNote = ''
   const covers = deps.covers ?? createCovers(path.join(host.dataDir, 'covers'))
 
-  const clientFor = (s = settings) => createClient({ server: s.server, allowSelfSigned: s.allowSelfSigned, requestFn })
+  const clientFor = (s = settings) =>
+    createClient({
+      server: s.server,
+      allowSelfSigned: s.allowSelfSigned,
+      requestFn,
+      ...(deps.open ? { openFn: deps.open } : {}),
+    })
   /** For whom the libraries are: another server, account or filter shows other books. */
   const libKey = (s = settings) => {
     const a = account.current(s.server)
@@ -173,6 +182,34 @@ exports.activate = (host, deps = {}) => {
       else log.info(`[audiobookshelf] ${count} audiobooks in ${libraries.length} libraries`)
     }
   }
+
+  /** The tabs show a new place of a book at once (the next load of the libraries brings the server's). */
+  const changed = (itemId, share, done) => {
+    for (const lib of libs.list) {
+      let hit = false
+      for (const e of lib.entries) {
+        for (const b of e.type === 'series' ? e.books : [e]) {
+          if (b.id !== itemId) continue
+          hit = true
+          b.done = done
+          b.progress = done ? 100 : share > 0 ? Math.max(1, Math.min(99, Math.round(share * 100))) : 0
+        }
+      }
+      if (hit) lib.v = library.versionOf(lib.entries)
+    }
+  }
+
+  const listening = createListening({
+    ...(deps.retryMs ? { retryMs: deps.retryMs } : {}),
+    host,
+    log,
+    now,
+    account,
+    clientFor: () => clientFor(),
+    shown: () => shown(),
+    connected: () => conn === 'connected' && authState() === 'ok',
+    changed,
+  })
 
   const network = async () => {
     try {
@@ -206,8 +243,9 @@ exports.activate = (host, deps = {}) => {
           return
         }
         const client = clientFor(s)
+        let serverDate
         try {
-          await client.status()
+          serverDate = (await client.status()).date
         } catch (error) {
           conn = error.kind === 'cert' ? 'cert' : 'unreachable'
           reporter.report(
@@ -248,6 +286,8 @@ exports.activate = (host, deps = {}) => {
           }
         }
         reporter.report(authState() === 'relogin' ? 'relogin' : 'connected')
+        // (progress heard while the server was not reachable: W-03)
+        if (authState() === 'ok' && listening.pending) await listening.flush(serverDate).catch(() => undefined)
       })()
         .catch((error) => log.warn(`[audiobookshelf] check failed: ${error?.message ?? error}`))
         .finally(() => {
@@ -263,7 +303,11 @@ exports.activate = (host, deps = {}) => {
     whoAt = 0
     libStale = true
     // (the libraries of the server before are not shown any more; the covers go when the new one is loaded)
-    if (before.server !== settings.server) libs = { key: '', at: 0, list: [], seen: 0 }
+    if (before.server !== settings.server) {
+      libs = { key: '', at: 0, list: [], seen: 0 }
+      // (what was heard for the server before is not sent to another one)
+      if (before.server) listening.forget()
+    }
     return check(true)
   }
 
@@ -358,6 +402,8 @@ exports.activate = (host, deps = {}) => {
             rows.push({ label: ROW.libraries, value: libs.list.map((l) => l.name).join(' · ') })
           }
         }
+        if (auth === 'ok' && listening.pending)
+          rows.push({ label: ROW.pending, value: fill(ROW.pendingValue, String(listening.pending)) })
       }
       if (settings.homeWifi) {
         rows.push({ label: ROW.home, value: settings.homeWifi })
@@ -507,6 +553,9 @@ exports.activate = (host, deps = {}) => {
       libs = { key: '', at: 0, list: [], seen: 0 }
       libNote = ''
       covers.clear?.()
+      if (listening.pending)
+        log.info(`[audiobookshelf] ${listening.pending} progress not sent to the server is dropped`)
+      listening.forget()
       log.info('[audiobookshelf] signed out')
       void check()
       res.json({ ok: true, message: MSG.signedOut })
@@ -560,6 +609,39 @@ exports.activate = (host, deps = {}) => {
     }
   })
 
+  // ---- listening (lib/listen.js): the tap of the display, and the player part with mpv (the box itself only) ----
+
+  host.route('get', '/play', async (req, res) => {
+    await ready
+    res.json(await listening.choose(String(req.query?.id ?? '')))
+  })
+
+  host.route('get', '/notice', (_req, res) => res.json(listening.notice()))
+
+  const boxOnly = (handler) => (req, res) =>
+    fromBox(req) ? handler(req, res) : res.status(403).json({ error: 'box only' })
+
+  host.route(
+    'get',
+    '/now',
+    boxOnly(async (_req, res) => {
+      await ready
+      res.json(await listening.start())
+    }),
+  )
+
+  host.route(
+    'post',
+    '/sync',
+    boxOnly(async (req, res) => res.json(await listening.report(req.body ?? {}))),
+  )
+
+  host.route(
+    'get',
+    '/broken',
+    boxOnly((req, res) => res.json({ broken: listening.broke(String(req.query?.sid ?? '')) })),
+  )
+
   // ---- OIDC in the parents' browser (no login of the box here: the unguessable state is the key, and it is good for 10 minutes) ----
 
   host.route('get', '/oidcgo', (req, res) => {
@@ -601,11 +683,15 @@ exports.activate = (host, deps = {}) => {
     ready,
     check,
     apply,
-    stop: () => clearInterval(timer),
+    stop: () => {
+      clearInterval(timer)
+      listening.close()
+    },
     /** For the parts of the next milestones: the state, the client and requests with the account's token. */
     state: () => ({ conn, auth: authState() }),
     client: () => clientFor(),
     authorized: (fn) => account.authorized(clientFor(), fn),
+    listening,
     _pending: pending,
     _account: account,
   }

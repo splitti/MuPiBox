@@ -4,7 +4,7 @@
 
 This extension connects the box to your own [Audiobookshelf](https://www.audiobookshelf.org) server. The box only talks to the server whose address you enter. With OIDC, your browser also talks to the server's sign-in service.
 
-> Status: version 0.2.0 (connection, sign-in and the view on the display). Playback comes with the next version. This guide grows with it.
+> Status: version 0.3.0 (connection, sign-in, the view on the display, listening and progress). Downloading to the box comes with a later version. This guide grows with it.
 
 ## Before you start
 
@@ -73,6 +73,37 @@ This is the easiest way if you don't want to register a redirect address for OID
 - If the server can't be reached, the box isn't in the home network or the sign-in has expired, the tabs are hidden. They come back by themselves, usually within one or two minutes. Audiobooks stored on the box stay in the box's audiobook area as always.
 - The box keeps the covers on the SD card (at most 1000), so it doesn't have to fetch them every time. It deletes them when you sign out.
 
+## Listening
+
+- **Tapping a book plays it.** The box opens the player page as for any album: title, cover, chapters, back and next.
+- **Chapters are the tracks.** Every chapter of the book on the server is a track in the track list. "Back", "next" and a tap in the list start at the beginning of a chapter. If a book has no chapters, its audio files are the tracks.
+- **It goes on where the account left off**, also when someone last listened on the phone. A finished book starts from the beginning.
+- **The box's playing time and quiet hours apply as for any album.** When the playing time is used up or it is quiet time, a tap starts nothing. The time listened counts towards the playing time.
+- Books from the server are not listed under the box's "Resume". The progress lives only on the server.
+- The box fetches the audio files through a small service of its own that can only be reached on the box itself. The sign-in stays on the box; the player never sees it.
+
+### Progress
+
+- Every 30 seconds, on pause, on stop and at the end, the box tells the server where the book is. On the server, the listening shows up as a session of the device "MuPiBox".
+- **Without a connection** the box keeps the progress and sends it as soon as the server can be reached again. The status line "Progress: Waiting for the server: n" shows how many are still waiting.
+- **Whoever listened last wins.** If someone with the same account listened on the phone later, the progress the box sends afterwards does not overwrite it.
+- If the box's clock is off by more than 2 minutes (for example after a restart without internet), the box waits with sending until the clock is right.
+- **When you sign out or switch to another server, the box drops progress that is still waiting.**
+
+### Audiobooks that are on the box
+
+If a book is also on the box, the box plays its own copy, not the stream from the server. A copy is a folder below `media/audiobook` (subfolders too) named exactly like the title. Upper and lower case don't matter. File types as on the box: mp3, flac, wav, wma, ogg, opus, m4a. mp3 or flac work best; they are the box's standard. **The box does not play m4b**: a folder with only m4b files does not count as a copy, and the book then comes from the server.
+
+The copy plays like any audiobook of the box. In this version its progress does not go to the server.
+
+### Notes on the display
+
+| Note | Meaning |
+|---|---|
+| "Connection lost" | The stream broke off and did not come back after three new tries (about 17 seconds). The box stops and keeps the place. It bridges short dropouts without anything to hear. |
+| "The file cannot be played" | The copy on the box is empty or broken. |
+| "Server not reachable" | The server does not answer when a book is tapped. |
+
 ## Status on the page
 
 | Line | Meaning |
@@ -85,12 +116,13 @@ This is the easiest way if you don't want to register a redirect address for OID
 | Sign-in: Sign in again | The server no longer accepts the sign-in. Sign in again. |
 | Audiobooks: a number, Libraries: names | The display shows this many audiobooks in these libraries. |
 | Audiobooks: No audiobooks found | The account sees no audiobook library, or no title has the filter's tag. |
+| Progress: Waiting for the server: n | The box has not yet sent this many progress entries to the server. The line only shows when something is waiting. |
 
 Every minute the box checks whether the server can be reached, and every 10 minutes whether the account is still valid. "Sign in again" can therefore show up to 10 minutes late. When you save the settings, the box checks right away.
 
 ## Signing out and removing
 
-- **Sign out** (button in the "Sign-in" line) ends the session on the server and deletes the sign-in on the box.
+- **Sign out** (button in the "Sign-in" line) ends the session on the server and deletes the sign-in on the box. Progress still waiting for the server is lost.
 - **Please sign out before you remove the extension.** When you remove it, the box keeps the extension's settings and data for a later reinstall, including the encrypted sign-in. Sign out before you pass the box on.
 - The sign-in is not part of the box's backup. After restoring a backup you have to sign in again.
 
@@ -107,3 +139,9 @@ Every minute the box checks whether the server can be reached, and every 10 minu
 | OIDC cancelled or too late (V-07) | "Please sign in again" | Open the dialog again and finish within 10 minutes. |
 | Certificate invalid (V-08) | "Certificate invalid" | Set up a valid certificate, or switch on self-signed certificates. |
 | No audiobooks (V-09) | No tab; in the app "No audiobooks found · Check the account's permissions on the server and the tag filter" | Check the account's libraries and tags on the server, and check or clear the tag filter. |
+| Connection gone while listening (W-01) | "Connection lost", the box stops | Check the connection and tap the book again. The place is kept. |
+| Playing time used up or quiet time (W-02) | As for any album of the box | As on the box (playing time in the app). |
+| Progress cannot be sent to the server (W-03) | "Progress: Waiting for the server: n" | Nothing. The box sends it once the server can be reached. |
+| Progress of box and server differ (W-04) | Nothing | Nothing. The progress heard last counts. |
+| Clock of the box wrong (W-05) | Progress waits longer | Check the box's internet or time server. The box sends once the clock is right. |
+| Copy on the box broken (W-06) | "The file cannot be played" | Replace or delete the copy on the box. The box does not fall back to the server; its own copy comes first. |

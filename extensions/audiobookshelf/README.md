@@ -4,7 +4,7 @@
 
 Die Erweiterung verbindet die Box mit deinem eigenen [Audiobookshelf](https://www.audiobookshelf.org)-Server. Die Box spricht nur mit dem Server, dessen Adresse du einträgst. Bei OIDC spricht außerdem dein Browser mit dem Anmeldedienst des Servers.
 
-> Stand: Version 0.2.0 (Verbindung, Anmeldung und Anzeige am Display). Abspielen kommt mit der nächsten Version. Die Anleitung wächst mit.
+> Stand: Version 0.3.0 (Verbindung, Anmeldung, Anzeige am Display, Hören und Fortschritt). Herunterladen auf die Box kommt mit einer späteren Version. Die Anleitung wächst mit.
 
 ## Bevor du anfängst
 
@@ -73,6 +73,37 @@ Das ist der einfachste Weg, wenn du für OIDC keine Rücksprungadresse am Server
 - Ist der Server nicht erreichbar, die Box nicht im Heimnetz oder die Anmeldung abgelaufen, sind die Reiter ausgeblendet. Sie kommen von selbst wieder, meist innerhalb von ein bis zwei Minuten. Hörbücher, die auf der Box liegen, bleiben wie immer im Hörbuch-Bereich der Box.
 - Die Cover legt die Box auf der SD-Karte ab (höchstens 1000), damit sie nicht jedes Mal neu geladen werden. Beim Abmelden löscht sie sie.
 
+## Hören
+
+- **Ein Tipp auf ein Buch spielt es ab.** Die Box öffnet die Player-Seite wie bei jedem Album: Titel, Cover, Kapitel, Zurück und Weiter.
+- **Kapitel sind die Titel.** Jedes Kapitel des Buchs am Server ist ein Titel in der Titelliste. „Zurück“, „Weiter“ und ein Tipp in der Liste beginnen am Anfang eines Kapitels. Hat ein Buch keine Kapitel, sind die Audiodateien die Titel.
+- **Es geht dort weiter, wo das Konto aufgehört hat**, auch wenn zuletzt am Handy gehört wurde. Ein fertig gehörtes Buch beginnt von vorn.
+- **Spielzeit und Ruhezeiten der Box gelten wie bei jedem Album.** Ist die Spielzeit aufgebraucht oder Ruhezeit, startet ein Tipp nichts. Die gehörte Zeit zählt zur Spielzeit.
+- Bücher vom Server stehen nicht unter „Fortsetzen“ der Box. Der Hörstand liegt nur am Server.
+- Die Box holt die Audiodateien über einen eigenen kleinen Dienst, der nur auf der Box selbst erreichbar ist. Die Anmeldung bleibt auf der Box, der Player sieht sie nicht.
+
+### Fortschritt
+
+- Die Box meldet dem Server alle 30 Sekunden, beim Pausieren, beim Stoppen und am Ende, wo das Buch steht. Am Server erscheint das Hören als Sitzung des Geräts „MuPiBox“.
+- **Ohne Verbindung** merkt sich die Box den Stand und schickt ihn nach, sobald der Server wieder erreichbar ist. Die Statuszeile „Fortschritt: Wartet auf den Server: n“ zeigt, wie viele Stände noch warten.
+- **Wer zuletzt gehört hat, gewinnt.** Hat jemand mit demselben Konto später am Handy weitergehört, überschreibt der nachgereichte Stand der Box das nicht.
+- Geht die Uhr der Box um mehr als 2 Minuten falsch (zum Beispiel nach einem Neustart ohne Internet), wartet die Box mit dem Nachreichen, bis die Uhr stimmt.
+- **Beim Abmelden oder beim Wechsel auf einen anderen Server verwirft die Box Stände, die noch warten.**
+
+### Hörbücher, die auf der Box liegen
+
+Liegt ein Buch auch auf der Box, spielt die Box die eigene Kopie und nicht den Stream vom Server. Als Kopie gilt ein Ordner unter `media/audiobook` (auch in Unterordnern), der genau wie der Titel heißt. Groß- und Kleinschreibung ist egal. Dateitypen wie bei der Box: mp3, flac, wav, wma, ogg, opus, m4a. Am besten mp3 oder flac, das ist der Standard der Box. **m4b spielt die Box nicht ab**, ein Ordner mit nur m4b-Dateien gilt nicht als Kopie, dann kommt das Buch vom Server.
+
+Die Kopie spielt wie ein Hörbuch der Box. Ihr Hörstand geht in dieser Version nicht an den Server.
+
+### Hinweise am Display
+
+| Hinweis | Bedeutung |
+|---|---|
+| „Verbindung verloren“ | Der Stream ist abgebrochen und kam auch nach drei neuen Versuchen (etwa 17 Sekunden) nicht wieder. Die Box hält an und merkt sich den Stand. Kurze Aussetzer überbrückt sie, ohne dass man etwas hört. |
+| „Datei kann nicht abgespielt werden“ | Die Kopie auf der Box ist leer oder kaputt. |
+| „Server nicht erreichbar“ | Beim Tipp auf ein Buch antwortet der Server nicht. |
+
 ## Status auf der Seite
 
 | Zeile | Bedeutung |
@@ -85,12 +116,13 @@ Das ist der einfachste Weg, wenn du für OIDC keine Rücksprungadresse am Server
 | Anmeldung: Neu anmelden | Der Server nimmt die Anmeldung nicht mehr an. Neu anmelden. |
 | Hörbücher: Zahl, Bibliotheken: Namen | So viele Hörbücher in diesen Bibliotheken zeigt das Display. |
 | Hörbücher: Keine Hörbücher gefunden | Das Konto sieht keine Hörbuch-Bibliothek, oder kein Titel hat den Tag des Filters. |
+| Fortschritt: Wartet auf den Server: n | So viele Hörstände hat die Box noch nicht an den Server geschickt. Die Zeile erscheint nur, wenn etwas wartet. |
 
 Die Box prüft jede Minute, ob der Server erreichbar ist, und alle 10 Minuten, ob das Konto noch gilt. „Neu anmelden“ kann deshalb bis zu 10 Minuten später erscheinen. Beim Speichern der Einstellungen prüft die Box sofort.
 
 ## Abmelden und Entfernen
 
-- **Abmelden** (Knopf in der Zeile „Anmeldung“) beendet die Sitzung am Server und löscht die Anmeldung auf der Box.
+- **Abmelden** (Knopf in der Zeile „Anmeldung“) beendet die Sitzung am Server und löscht die Anmeldung auf der Box. Hörstände, die noch auf den Server warten, gehen dabei verloren.
 - **Vor dem Entfernen der Erweiterung bitte abmelden.** Die Box behält beim Entfernen Einstellungen und Daten der Erweiterung für eine spätere Neuinstallation, also auch die verschlüsselte Anmeldung. Wer die Box weitergibt, meldet vorher ab.
 - Die Anmeldung kommt nicht in das Backup der Box. Nach dem Einspielen eines Backups ist eine neue Anmeldung nötig.
 
@@ -107,3 +139,9 @@ Die Box prüft jede Minute, ob der Server erreichbar ist, und alle 10 Minuten, o
 | OIDC abgebrochen oder zu spät (V-07) | „Bitte erneut anmelden“ | Dialog neu öffnen und innerhalb von 10 Minuten abschließen. |
 | Zertifikat ungültig (V-08) | „Zertifikat ungültig“ | Gültiges Zertifikat einrichten oder den Schalter für selbst signierte Zertifikate einschalten. |
 | Keine Hörbücher (V-09) | Kein Reiter, in der App „Keine Hörbücher gefunden · Kontorechte am Server und Tag-Filter prüfen“ | Am Server die Bibliotheken und Tags des Kontos prüfen, den Tag-Filter prüfen oder leeren. |
+| Verbindung beim Hören weg (W-01) | „Verbindung verloren“, die Box hält an | Verbindung prüfen und das Buch neu antippen. Der Stand ist gemerkt. |
+| Spielzeit aufgebraucht oder Ruhezeit (W-02) | Wie bei jedem Album der Box | Wie bei der Box (Spielzeit in der App). |
+| Stand lässt sich nicht an den Server schicken (W-03) | „Fortschritt: Wartet auf den Server: n“ | Nichts. Die Box schickt nach, sobald der Server erreichbar ist. |
+| Stand von Box und Server weichen ab (W-04) | Nichts | Nichts. Der zuletzt gehörte Stand gilt. |
+| Uhr der Box falsch (W-05) | Stände warten länger | Internet oder Zeitserver der Box prüfen. Die Box schickt nach, sobald die Uhr stimmt. |
+| Kopie auf der Box kaputt (W-06) | „Datei kann nicht abgespielt werden“ | Die Kopie auf der Box ersetzen oder löschen. Die Box weicht nicht auf den Server aus, die eigene Kopie hat Vorrang. |

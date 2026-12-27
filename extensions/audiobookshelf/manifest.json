@@ -1,11 +1,12 @@
 {
   "id": "audiobookshelf",
   "name": "Audiobookshelf",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Verbindet die Box mit deinem Audiobookshelf-Server, um seine Hörbücher auf der Box zu hören. Die Box spricht nur mit dem Server, dessen Adresse du einträgst (und bei OIDC dein Browser mit dessen Anmeldedienst).",
   "hostApi": 23,
   "api": "api.js",
   "display": "display.js",
+  "player": "player.js",
   "icon": "icon.svg",
   "resources": {},
   "settings": {

@@ -1,4 +1,4 @@
-const { request, cookiesOf } = require('./http.js')
+const { request, open, cookiesOf } = require('./http.js')
 
 function absError(kind, message, status) {
   const error = new Error(message)
@@ -31,7 +31,7 @@ function userOf(body) {
   }
 }
 
-function createClient({ server, allowSelfSigned = false, requestFn = request }) {
+function createClient({ server, allowSelfSigned = false, requestFn = request, openFn = open }) {
   const base = normalizeServer(server)
   const call = (path, options = {}) => {
     if (!base) return Promise.reject(absError('bad-url', 'no server address'))
@@ -59,6 +59,8 @@ function createClient({ server, allowSelfSigned = false, requestFn = request }) 
       return {
         version: String(body.serverVersion ?? ''),
         authMethods: Array.isArray(body.authMethods) ? body.authMethods : [],
+        // (the server's clock, to check the box's before progress heard offline is sent: W-05)
+        date: res.headers?.date,
       }
     },
 
@@ -160,6 +162,89 @@ function createClient({ server, allowSelfSigned = false, requestFn = request }) 
       if (res.status === 404) return null
       if (res.status !== 200) throw unexpected(res, 'cover')
       return { type: String(res.headers['content-type'] ?? 'image/jpeg').split(';')[0], bytes: res.bytes }
+    },
+
+    /**
+     * Opens a playback session of the server for an item (FA-016: the box is a device of the account, its listening shows in
+     * the statistics). The files are played as they are (direct play: mpv plays every format the server has).
+     * The answer: the session as the box keeps it, the audio files and the chapters; `startTime` is where the account got to
+     * (0 for a finished book: the server starts it anew).
+     */
+    async play(token, itemId, deviceInfo) {
+      const res = await call(`/api/items/${encodeURIComponent(itemId)}/play`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+        body: { deviceInfo, forceDirectPlay: true, mediaPlayer: 'mpv', supportedMimeTypes: [] },
+        maxBytes: 16 * 1024 * 1024,
+        timeoutMs: 30000,
+      })
+      if (res.status === 401 || res.status === 403) throw absError('auth', 'play: not allowed', res.status)
+      if (res.status === 404) throw absError('gone', 'play: not found', 404)
+      const body = res.json()
+      if (res.status !== 200 || !body?.id) throw unexpected(res, 'play')
+      return {
+        session: {
+          id: String(body.id),
+          userId: String(body.userId ?? ''),
+          libraryId: String(body.libraryId ?? ''),
+          libraryItemId: String(body.libraryItemId ?? itemId),
+          bookId: String(body.bookId ?? ''),
+          episodeId: null,
+          mediaType: 'book',
+          displayTitle: String(body.displayTitle ?? ''),
+          displayAuthor: String(body.displayAuthor ?? ''),
+          duration: Number(body.duration) || 0,
+          playMethod: Number(body.playMethod) || 0,
+          mediaPlayer: 'mpv',
+          startTime: Number(body.startTime ?? body.currentTime) || 0,
+          startedAt: Number(body.startedAt) || Date.now(),
+        },
+        audioTracks: Array.isArray(body.audioTracks) ? body.audioTracks : [],
+        chapters: Array.isArray(body.chapters) ? body.chapters : [],
+        date: res.headers.date,
+      }
+    },
+
+    /**
+     * Tells an open session of the server where the box is (`currentTime` in the book) and how long it listened since the last
+     * time (`timeListened`). `close`: the session ends. A session the server no longer knows (it restarted) is 'gone'.
+     */
+    async sync(token, sessionId, data, close = false) {
+      const res = await call(`/api/session/${encodeURIComponent(sessionId)}/${close ? 'close' : 'sync'}`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+        body: data,
+      })
+      if (res.status === 401 || res.status === 403) throw absError('auth', 'sync: not allowed', res.status)
+      if (res.status === 404) throw absError('gone', 'sync: session not open', 404)
+      if (res.status !== 200) throw unexpected(res, 'sync')
+      return { date: res.headers.date }
+    },
+
+    /**
+     * A session the box heard without the server (W-03): the server takes its place in the book only if nothing was heard
+     * later on another device (`updatedAt`, FA-024).
+     */
+    async syncLocal(token, session, deviceInfo) {
+      const res = await call('/api/session/local', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+        body: { ...session, deviceInfo },
+      })
+      if (res.status === 401) throw absError('auth', 'local session: not allowed', res.status)
+      // (the item is gone or the account may no longer see it: nothing to keep)
+      if (res.status === 403 || res.status === 404) throw absError('gone', 'local session: item not there', res.status)
+      if (res.status !== 200) throw unexpected(res, 'local session')
+      return true
+    },
+
+    /** An audio file of a session as it streams (`range`: the Range header of the player); the answer is passed on. */
+    async file(token, contentUrl, range) {
+      if (!base) throw absError('bad-url', 'no server address')
+      if (!/^\/api\/items\/[A-Za-z0-9_-]+\/file\/[A-Za-z0-9_-]+$/.test(contentUrl))
+        throw absError('bad-url', 'not a file')
+      const headers = { Authorization: `Bearer ${token}`, Accept: '*/*', ...(range ? { Range: range } : {}) }
+      return openFn(`${base}${contentUrl}`, { headers, allowSelfSigned })
     },
 
     async logout(refreshToken) {

@@ -56,6 +56,8 @@
   "Keine Hörbücher gefunden": "No audiobooks found",
   "Kontorechte am Server und Tag-Filter prüfen": "Check the account's permissions on the server and the tag filter",
   "Wird geladen": "Loading",
+  "Fortschritt": "Progress",
+  "Wartet auf den Server: {}": "Waiting for the server: {}",
 
   "Bei Audiobookshelf anmelden": "Sign in to Audiobookshelf",
   "Das Passwort wird nur für die Anmeldung verwendet und nicht gespeichert. Eine neue Anmeldung ersetzt die bisherige.": "The password is only used to sign in and is not saved. A new sign-in replaces the one before.",

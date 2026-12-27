@@ -583,11 +583,22 @@ test('OIDC: cancelled at the provider or too late -> "Bitte erneut anmelden" (V-
   assert.equal((await box.call('get', '/oidcgo', { query: { s: new URL(link2).searchParams.get('s') } })).status, 410)
 })
 
-test('routes: everything for the app needs the login of the parents; only the two OIDC addresses for the browser and the three for the display do not', async (t) => {
+test('routes: everything for the app needs the login of the parents; only the two OIDC addresses for the browser, the five for the display and the three for the box itself (each checks) do not', async (t) => {
   const { box } = await setup(t)
   const open = Object.entries(box.routes)
     .filter(([, r]) => !r.session)
     .map(([k]) => k)
     .sort()
-  assert.deepEqual(open, ['get /cover', 'get /library', 'get /oidc', 'get /oidcgo', 'get /tabs'])
+  assert.deepEqual(open, [
+    'get /broken',
+    'get /cover',
+    'get /library',
+    'get /notice',
+    'get /now',
+    'get /oidc',
+    'get /oidcgo',
+    'get /play',
+    'get /tabs',
+    'post /sync',
+  ])
 })

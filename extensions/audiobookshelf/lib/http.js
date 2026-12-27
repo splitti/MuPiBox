@@ -100,10 +100,46 @@ function request(url, options = {}) {
   })
 }
 
+/**
+ * open(url, { headers, timeoutMs, allowSelfSigned }) -> the answer as it streams (http.IncomingMessage), for an audio file passed
+ * on as it comes. `timeoutMs`: until the answer starts and between two pieces of it. `abort()` on the answer ends the request.
+ */
+function open(url, options = {}) {
+  let target
+  try {
+    target = new URL(url)
+  } catch {
+    return Promise.reject(failure('bad-url', 'not an address'))
+  }
+  if (target.protocol !== 'http:' && target.protocol !== 'https:')
+    return Promise.reject(failure('bad-url', 'not an http(s) address'))
+  const lib = target.protocol === 'https:' ? https : http
+  const headers = { 'User-Agent': 'MuPiBox-Audiobookshelf', ...(options.headers ?? {}) }
+  return new Promise((resolve, reject) => {
+    const req = lib.request(
+      target,
+      {
+        method: 'GET',
+        headers,
+        ...(target.protocol === 'https:' ? { rejectUnauthorized: options.allowSelfSigned !== true } : {}),
+      },
+      (res) => {
+        // (no time limit once it streams: a paused player stops reading for as long as it is paused)
+        req.setTimeout(0)
+        res.abort = () => req.destroy()
+        resolve(res)
+      },
+    )
+    req.setTimeout(options.timeoutMs ?? 20000, () => req.destroy(failure('unreachable', 'timeout', 'ETIMEDOUT')))
+    req.on('error', (error) => reject(error.kind ? error : failure(classify(error), error.message, error.code)))
+    req.end()
+  })
+}
+
 /** The cookies a response sets, as "name=value" pairs (attributes dropped) - for the OIDC session of the server. */
 function cookiesOf(res) {
   const set = res.headers['set-cookie'] ?? []
   return (Array.isArray(set) ? set : [set]).map((c) => String(c).split(';')[0].trim()).filter((c) => c.includes('='))
 }
 
-module.exports = { request, cookiesOf, classify }
+module.exports = { request, open, cookiesOf, classify }

@@ -3,10 +3,33 @@
 // as folders (FA-014), what was begun with its progress and what was finished with a tick (FA-006). The tabs are there only
 // while the API part shows libraries - away from home, offline, the server gone or the sign-in no longer accepted they go,
 // and they come back by themselves (FA-022).
-// Playing a book comes with the next version: a tap on a book does nothing yet.
+// A tap on a book plays it in the player page of the box: the copy on the box if it has one (FA-017), else from the server
+// (FA-009, player.js). What goes wrong is said in a short note at the bottom (W-01, W-06).
 
 const ASK_EVERY_MS = 15000
+const NOTICE_EVERY_MS = 3000
+const NOTE_MS = 6000
 const STYLE_ID = 'mpx-audiobookshelf-style'
+
+/** The notes of the display (its language; English when it is not German). */
+const TEXTS = {
+  de: {
+    lost: 'Verbindung verloren',
+    broken: 'Datei kann nicht abgespielt werden',
+    unreachable: 'Server nicht erreichbar',
+  },
+  en: {
+    lost: 'Connection lost',
+    broken: 'The file cannot be played',
+    unreachable: 'Server not reachable',
+  },
+}
+export const textsFor = (lang) =>
+  TEXTS[
+    String(lang ?? '')
+      .slice(0, 2)
+      .toLowerCase()
+  ] ?? TEXTS.en
 
 // (the colours of the box's card for a missing cover, src/frontend-box/src/app/no-cover.ts: the same name gets the same colour)
 const COLORS = [
@@ -220,6 +243,9 @@ const CSS = `
 .abs-progress i{display:block;height:100%;border-radius:4px;background:var(--ion-color-primary,#56b6ea)}
 .abs-done{position:absolute;right:8px;bottom:8px;width:32px;height:32px;box-sizing:border-box;border-radius:50%;background:#2f9e5b;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.45);color:#fff;display:grid;place-items:center;z-index:3}
 .abs-done svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.abs-book{cursor:pointer}
+.abs-book.abs-busy{opacity:.55}
+.abs-note{position:fixed;left:50%;bottom:34px;transform:translateX(-50%);max-width:80vw;padding:14px 26px;border-radius:26px;background:rgba(20,20,20,.92);color:#fff;font-size:1.15rem;line-height:1.3;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.45);z-index:100000;pointer-events:none}
 .abs-name{margin-top:8px;font-size:1rem;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 `
 
@@ -248,11 +274,68 @@ export function activate(api) {
     document.head.append(style)
   }
 
+  // (a book of the server is no folder of the box: "Fortsetzen" of the box does not keep it - its place is at the server)
+  api.player.noResumeFolder('_audiobookshelf_')
+
+  let language = ''
+  const loadLanguage = async () => {
+    try {
+      const config = await (await fetch(`${api.apiUrl}/config`)).json()
+      language = typeof config?.displayLanguage === 'string' ? config.displayLanguage : ''
+    } catch {
+      // (the last language stays)
+    }
+  }
+  void loadLanguage()
+
+  /** A short note at the bottom of the display (one at a time). */
+  let noteTimer = null
+  const showNote = (key) => {
+    const text = textsFor(language)[key]
+    if (!text) return
+    document.querySelector('.abs-note')?.remove()
+    const box = el('div', 'abs-note', text)
+    box.setAttribute('role', 'status')
+    document.body.append(box)
+    clearTimeout(noteTimer)
+    noteTimer = setTimeout(() => box.remove(), NOTE_MS)
+  }
+
+  // the notes of the API part (a stream that broke off while the player page is open): each once
+  let noticeSeen = -1
+  api.every(NOTICE_EVERY_MS, async () => {
+    const answer = await api.fetchApi('/notice')
+    if (!answer || typeof answer.n !== 'number') return
+    if (noticeSeen >= 0 && answer.n > noticeSeen && answer.text) showNote(answer.text)
+    noticeSeen = answer.n
+  })
+
+  /** A tap on a book: the API part says what plays (the copy on the box, or the stream) and the player page opens. */
+  let starting = false
+  const playBook = async (book, node) => {
+    if (starting) return
+    starting = true
+    node.classList.add('abs-busy')
+    try {
+      const answer = await api.fetchApi(`/play?id=${encodeURIComponent(book.id)}`)
+      if (!answer?.ok || !answer.media) return showNote(answer?.notice ?? 'unreachable')
+      const media = answer.local
+        ? answer.media
+        : { ...answer.media, cover: book.cover ? coverUrl(book.id, book.cover) : undefined }
+      // (the page of the library lies over everything: it goes, the player page of the box shows)
+      api.overlay.close()
+      api.player.open(media)
+    } finally {
+      starting = false
+      node.classList.remove('abs-busy')
+    }
+  }
+
   /** A tile: the cover (or the box's card with the name), a folder's stack and sign, progress or tick, the name below. */
   const tile = (entry) => {
     const folder = entry.type === 'series'
     const name = folder ? entry.name : entry.title
-    const node = el('div', `abs-tile${folder ? ' abs-folder' : ''}`)
+    const node = el('div', `abs-tile ${folder ? 'abs-folder' : 'abs-book'}`)
     node.dataset.id = entry.id
     const card = el('div', 'abs-card')
     if (folder) card.append(el('span', 'abs-stack'), el('span', 'abs-stack'))
@@ -330,7 +413,11 @@ export function activate(api) {
               scroll.scrollTop = libraryScroll
             }
             head.append(up, el('div', 'abs-title', shownSeries.name))
-            for (const book of shownSeries.books) grid.append(tile(book))
+            for (const book of shownSeries.books) {
+              const t = tile(book)
+              t.onclick = () => void playBook(book, t)
+              grid.append(t)
+            }
           } else {
             head.append(el('div', 'abs-title', data.name))
             for (const entry of data.entries) {
@@ -342,6 +429,7 @@ export function activate(api) {
                   render(false)
                   scroll.scrollTop = 0
                 }
+              else t.onclick = () => void playBook(entry, t)
               grid.append(t)
             }
           }

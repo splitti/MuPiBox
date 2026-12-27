@@ -51,6 +51,42 @@ function sampleLibraries() {
   ]
 }
 
+/** The audio of the test books: Robinson one file with 3 chapters, the collection two files with one chapter each... and a chapter across both. */
+function sampleMedia() {
+  const bytes = (n, c) => Buffer.alloc(n, c)
+  return {
+    'en-r': {
+      title: 'The Tale of Little Pig Robinson',
+      duration: 300,
+      files: [{ ino: '7001', start: 0, duration: 300, title: 'robinson.m4b', bytes: bytes(3000, 1) }],
+      chapters: [
+        { id: 0, start: 0, end: 100, title: 'Chapter I' },
+        { id: 1, start: 100, end: 200, title: 'Chapter II' },
+        { id: 2, start: 200, end: 300, title: 'Chapter III' },
+      ],
+    },
+    'en-c': {
+      title: 'Collection of Beatrix Potter Stories',
+      duration: 200,
+      files: [
+        { ino: '7101', start: 0, duration: 120, title: '01 First.mp3', bytes: bytes(1200, 2) },
+        { ino: '7102', start: 120, duration: 80, title: '02 Second.mp3', bytes: bytes(800, 3) },
+      ],
+      // (one chapter goes on into the second file: the files are the tracks)
+      chapters: [
+        { id: 0, start: 0, end: 150, title: 'Part one' },
+        { id: 1, start: 150, end: 200, title: 'Part two' },
+      ],
+    },
+    'en-1': {
+      title: 'The Tale of Peter Rabbit',
+      duration: 100,
+      files: [{ ino: '7201', start: 0, duration: 100, title: 'peter.mp3', bytes: bytes(1000, 4) }],
+      chapters: [],
+    },
+  }
+}
+
 function createFakeAbs(options = {}) {
   const users = {
     mupibox: { id: 'u1', username: 'mupibox', password: 'right-password', permissions: { download: true } },
@@ -73,6 +109,16 @@ function createFakeAbs(options = {}) {
       'en-r': { progress: 0.42, isFinished: false },
     },
     covers: [],
+    // what plays: libraryItemId -> { title, duration, files: [{ ino, start, duration, title, bytes }], chapters }
+    media: options.media ?? sampleMedia(),
+    sessions: new Map(),
+    sessionCount: 0,
+    syncs: [],
+    localSessions: [],
+    fileCalls: [],
+    breakFiles: false,
+    // the server's clock runs this far from the box's (W-05)
+    clockOffsetMs: 0,
   }
   let counter = 0
   const tokensFor = (name) => {
@@ -110,6 +156,7 @@ function createFakeAbs(options = {}) {
       const send = (status, data, headers = {}) => {
         res.writeHead(status, {
           'Content-Type': typeof data === 'string' ? 'text/plain' : 'application/json',
+          ...(state.clockOffsetMs ? { Date: new Date(Date.now() + state.clockOffsetMs).toUTCString() } : {}),
           ...headers,
         })
         res.end(typeof data === 'string' ? data : JSON.stringify(data))
@@ -216,6 +263,103 @@ function createFakeAbs(options = {}) {
             const results = limit ? all.slice(page * limit, page * limit + limit) : []
             return send(200, { results, total: all.length, limit, page })
           }
+          const play = /^\/api\/items\/([^/]+)\/play$/.exec(url.pathname)
+          if (play) {
+            if (!signedIn) return send(401, 'Unauthorized')
+            const id = decodeURIComponent(play[1])
+            const media = state.media[id]
+            if (!media) return send(404, 'Not found')
+            const p = state.progress[id]
+            const sid = `ses-${++state.sessionCount}`
+            const startTime = p && !p.isFinished ? (p.currentTime ?? p.progress * media.duration) : 0
+            state.sessions.set(sid, { itemId: id, currentTime: startTime, timeListening: 0, open: true })
+            state.deviceInfo = JSON.parse(body || '{}').deviceInfo
+            return send(200, {
+              id: sid,
+              userId: 'u1',
+              libraryId: 'lib-en',
+              libraryItemId: id,
+              bookId: `book-${id}`,
+              displayTitle: media.title,
+              displayAuthor: 'Beatrix Potter',
+              duration: media.duration,
+              playMethod: 0,
+              startTime,
+              currentTime: startTime,
+              startedAt: Date.now(),
+              audioTracks: media.files.map((f, i) => ({
+                index: i + 1,
+                startOffset: f.start,
+                duration: f.duration,
+                title: f.title,
+                contentUrl: `/api/items/${id}/file/${f.ino}`,
+                mimeType: 'audio/mpeg',
+              })),
+              chapters: media.chapters,
+            })
+          }
+          const session = /^\/api\/session\/([^/]+)\/(sync|close)$/.exec(url.pathname)
+          if (session) {
+            if (!signedIn) return send(401, 'Unauthorized')
+            const s = state.sessions.get(session[1])
+            if (!s?.open) return send(404, 'Not found')
+            const data = JSON.parse(body || '{}')
+            state.syncs.push({ id: session[1], kind: session[2], ...data })
+            s.currentTime = data.currentTime
+            s.timeListening += Number(data.timeListened) || 0
+            if (session[2] === 'close') s.open = false
+            const duration = state.media[s.itemId].duration
+            state.progress[s.itemId] = {
+              progress: Math.min(1, data.currentTime / duration),
+              currentTime: data.currentTime,
+              isFinished: data.currentTime >= duration - 1,
+              lastUpdate: Date.now(),
+            }
+            return send(200, 'OK')
+          }
+          if (url.pathname === '/api/session/local' && req.method === 'POST') {
+            if (!signedIn) return send(401, 'Unauthorized')
+            const data = JSON.parse(body || '{}')
+            state.localSessions.push(data)
+            const media = state.media[data.libraryItemId]
+            if (!media) return send(404, 'Media item not found')
+            const p = state.progress[data.libraryItemId]
+            // (as the server does it: a place heard later on another device stays - FA-024)
+            if (!p?.lastUpdate || p.lastUpdate <= data.updatedAt)
+              state.progress[data.libraryItemId] = {
+                progress: Math.min(1, data.currentTime / media.duration),
+                currentTime: data.currentTime,
+                isFinished: data.currentTime >= media.duration - 1,
+                lastUpdate: data.updatedAt,
+              }
+            return send(200, 'OK')
+          }
+          const file = /^\/api\/items\/([^/]+)\/file\/([^/]+)$/.exec(url.pathname)
+          if (file) {
+            if (!signedIn) return send(401, 'Unauthorized')
+            const media = state.media[decodeURIComponent(file[1])]
+            const f = media?.files.find((x) => x.ino === file[2])
+            if (!f) return send(404, 'Not found')
+            state.fileCalls.push({ ino: f.ino, range: req.headers.range ?? '' })
+            const bytes = f.bytes
+            const m = /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.range ?? ''))
+            const from = m?.[1] ? Number(m[1]) : 0
+            const to = m?.[2] ? Math.min(Number(m[2]), bytes.length - 1) : bytes.length - 1
+            const part = bytes.subarray(from, to + 1)
+            res.writeHead(m ? 206 : 200, {
+              'Content-Type': 'audio/mpeg',
+              'Accept-Ranges': 'bytes',
+              'Content-Length': part.length,
+              ...(m ? { 'Content-Range': `bytes ${from}-${to}/${bytes.length}` } : {}),
+            })
+            // (a number: so many answers break off in the middle, then they come whole)
+            if (state.breakFiles) {
+              if (typeof state.breakFiles === 'number') state.breakFiles--
+              res.write(part.subarray(0, Math.floor(part.length / 2)))
+              return setTimeout(() => req.socket.destroy(), 20)
+            }
+            return res.end(part)
+          }
           const cover = /^\/api\/items\/([^/]+)\/cover$/.exec(url.pathname)
           if (cover) {
             if (!signedIn) return send(401, 'Unauthorized')
@@ -247,4 +391,4 @@ function createFakeAbs(options = {}) {
   }
 }
 
-module.exports = { createFakeAbs, jwt, item, sampleLibraries }
+module.exports = { createFakeAbs, jwt, item, sampleLibraries, sampleMedia }
