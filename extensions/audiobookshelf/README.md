@@ -117,7 +117,7 @@ Die Box prüft jede Minute, ob der Server erreichbar ist, und alle 10 Minuten, o
 
 - **Abmelden** (Knopf in der Zeile „Anmeldung“) beendet die Sitzung am Server und löscht die Anmeldung auf der Box. Hörstände, die noch auf den Server warten, bleiben auf der Box: Meldest du dich danach mit **demselben Konto am selben Server** wieder an, schickt die Box sie hin, egal über welchen Anmeldeweg. Meldest du dich mit einem anderen Konto oder an einem anderen Server an, verwirft sie sie (ein Hinweis steht im Log). Laufende Downloads brechen ab, heruntergeladene Hörbücher bleiben auf der Box.
 - **Heruntergeladene Hörbücher bleiben auch nach dem Entfernen der Erweiterung** auf der Box. Sie sind dann gewöhnliche Hörbücher der Box; ihr Hörstand geht nicht mehr an den Server.
-- **Vor dem Entfernen der Erweiterung bitte abmelden.** Die Box behält beim Entfernen Einstellungen und Daten der Erweiterung für eine spätere Neuinstallation, also auch die verschlüsselte Anmeldung. Wer die Box weitergibt, meldet vorher ab.
+- **Vor dem Entfernen der Erweiterung „Alle Daten löschen“ tippen** (ganz unten auf der Seite, unter „Daten der Erweiterung“). Die Box behält beim Entfernen sonst Einstellungen und Daten der Erweiterung für eine spätere Neuinstallation, also auch die verschlüsselte Anmeldung. Der Knopf meldet die Box ab (die Sitzung am Server endet), löscht Anmeldung, Cover, gemerkte Hörstände (auch solche, die noch auf den Server warten) und alle Einstellungen der Erweiterung und bricht laufende Downloads ab. Heruntergeladene Hörbücher bleiben auf der Box. Danach die Erweiterung entfernen. Auch wer die Box weitergibt, tippt vorher darauf.
 - Die Anmeldung kommt nicht in das Backup der Box. Nach dem Einspielen eines Backups ist eine neue Anmeldung nötig.
 
 ## Am Display der Box
@@ -133,7 +133,7 @@ Am Display gibt es keine Einstellungen. Kinder sehen die Bücher, hören sie und
 - **Nach dem Hören** führt der Zurück-Pfeil der Player-Seite wieder in die Bibliothek, zum selben Buch.
 - Findet die Erweiterung die Kopfzeile der Box nicht (etwa nach einem großen Update der Box), zeigt sie die Bibliothek als einfaches Raster mit einer eigenen Kopfzeile: „‹ Name der Bibliothek“ führt aus einer Serie zurück, der runde Pfeil schließt die Bibliothek.
 - **Begonnene** Bücher haben einen blauen Balken mit dem Fortschritt, **fertig gehörte** einen grünen Haken. Der Stand kommt vom Server, auch wenn am Handy gehört wurde. Die Box holt ihn alle 5 Minuten und beim Öffnen eines Reiters, wenn der letzte Abruf länger als eine Minute her ist.
-- Ist der Server nicht erreichbar, die Box nicht im Heimnetz oder die Anmeldung abgelaufen, sind die Reiter ausgeblendet. Sie kommen von selbst wieder, meist innerhalb von ein bis zwei Minuten. Hörbücher, die auf der Box liegen, bleiben wie immer im Hörbuch-Bereich der Box.
+- Ist der Server nicht erreichbar, die Box nicht im Heimnetz oder die Anmeldung abgelaufen, sind die Reiter ausgeblendet. Sie kommen von selbst wieder. Ist der Server weg, während die Box im WLAN ist, fragt sie ihn zehn Minuten lang alle 15 Sekunden, die Reiter sind dann meist nach 15 bis 30 Sekunden wieder da. Danach, und ohne WLAN, prüft sie nur einmal pro Minute (das schont den Akku). Hörbücher, die auf der Box liegen, bleiben wie immer im Hörbuch-Bereich der Box.
 - Die Cover legt die Box auf der SD-Karte ab (höchstens 1000), damit sie nicht jedes Mal neu geladen werden. Beim Abmelden löscht sie sie.
 
 ### Hören
@@ -155,7 +155,7 @@ Am Display gibt es keine Einstellungen. Kinder sehen die Bücher, hören sie und
 
 #### Hörbücher, die auf der Box liegen
 
-Liegt ein Buch auch auf der Box, spielt die Box die eigene Kopie und nicht den Stream vom Server. Als Kopie gilt ein Ordner unter `media/audiobook` (auch in Unterordnern), der genau wie der Titel heißt. Groß- und Kleinschreibung ist egal. Dateitypen wie bei der Box: mp3, flac, wav, wma, ogg, opus, m4a. Am besten mp3 oder flac, das ist der Standard der Box. **m4b spielt die Box nicht ab**, ein Ordner mit nur m4b-Dateien gilt nicht als Kopie, dann kommt das Buch vom Server.
+Liegt ein Buch auch auf der Box, spielt die Box die eigene Kopie und nicht den Stream vom Server. Als Kopie gilt ein Ordner unter `media/audiobook` (auch in Unterordnern), der genau wie der Titel heißt, auch mit der Nummer der Serie davor (`02 - Titel`, so legt die Box ihre Downloads ab). Groß- und Kleinschreibung ist egal. Dateitypen wie bei der Box: mp3, flac, wav, wma, ogg, opus, m4a. Am besten mp3 oder flac, das ist der Standard der Box. **m4b spielt die Box nicht ab**, ein Ordner mit nur m4b-Dateien gilt nicht als Kopie, dann kommt das Buch vom Server.
 
 Die Kopie spielt wie ein Hörbuch der Box, auch ohne Verbindung. Dazu gilt:
 
@@ -185,7 +185,7 @@ Ein Audiobookshelf-Buch spielt über den Player der Box. Alles, was den Player s
 
 - **Anzeige beim Streamen:** Buch, Kapitel als Titel, Nummer des Kapitels und Zahl der Kapitel, Position und Länge des Kapitels.
 - **Befehle:** Wiedergabe, Pause, Stopp, Weiter, Zurück, Springen im Kapitel und Lautstärke wirken wie am Display. Über MQTT gibt es nur Wiedergabe, Pause und Lautstärke. Bei Pause und Stopp geht der Hörstand an den Server.
-- **Heruntergeladene Bücher** erscheinen in Home Assistant als lokale Titel der Box, mit Autor. Aus Home Assistant gestartet, spielen sie an der zuletzt gehörten Stelle weiter, siehe [Hörbücher, die auf der Box liegen](#hörbücher-die-auf-der-box-liegen).
+- **Heruntergeladene Bücher** erscheinen in Home Assistant als lokale Titel der Box, unter dem Namen ihrer Serie (ohne Serie unter ihrem Titel), denn die Box nennt dort den Ordner über dem Buch. Aus Home Assistant gestartet, spielen sie an der zuletzt gehörten Stelle weiter, siehe [Hörbücher, die auf der Box liegen](#hörbücher-die-auf-der-box-liegen).
 
 Grenzen, ohne Änderung an der MuPiBox selbst:
 
@@ -195,7 +195,7 @@ Grenzen, ohne Änderung an der MuPiBox selbst:
 
 ## Herunterladen: was die Box beachtet
 
-Ein heruntergeladenes Hörbuch liegt danach wie jedes andere Hörbuch der Box unter `media/audiobook/<Autor>/<Titel>`, mit seinem Cover als `cover.jpg`. Es spielt ohne Verbindung und bleibt auch ohne die Erweiterung in der Bibliothek der Box. Zeichen, die ein Ordnername nicht haben darf (zum Beispiel `/` oder `:`), werden durch Leerzeichen ersetzt.
+Ein heruntergeladenes Hörbuch liegt danach wie jedes andere Hörbuch der Box unter `media/audiobook/<Serie>/<Nummer> - <Titel>`, zum Beispiel `Peter Rabbit/02 - The Tale of Benjamin Bunny`, mit seinem Cover als `cover.jpg`. Die Nummer (zweistellig) sorgt dafür, dass die Box die Bände in der richtigen Reihenfolge zeigt. Ein Buch ohne Serie liegt unter `media/audiobook/<Titel>/<Titel>`, ein Buch ohne Nummer in der Serie unter `<Serie>/<Titel>`. Steht ein Buch in mehreren Serien, zählt die erste. Bücher, die eine ältere Version der Erweiterung unter `<Autor>/<Titel>` abgelegt hat, bleiben dort und spielen weiter wie bisher. Es spielt ohne Verbindung und bleibt auch ohne die Erweiterung in der Bibliothek der Box. Zeichen, die ein Ordnername nicht haben darf (zum Beispiel `/` oder `:`), werden durch Leerzeichen ersetzt.
 
 - **Es lädt immer nur ein Buch.** Weitere warten in einer Reihe („Wird als Nächstes geladen“), dasselbe Buch nur einmal.
 - **Nur Formate, die die Box abspielt:** mp3, flac, wav, wma, ogg, opus, m4a. Ein Buch als m4b lädt die Box nicht herunter („Format wird nicht unterstützt“), streamen geht weiter.

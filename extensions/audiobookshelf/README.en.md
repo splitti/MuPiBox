@@ -117,7 +117,7 @@ Every minute the box checks whether the server can be reached, and every 10 minu
 
 - **Sign out** (button in the "Sign-in" line) ends the session on the server and deletes the sign-in on the box. Progress still waiting for the server stays on the box: if you then sign in again with **the same account on the same server**, the box sends it, whatever the sign-in method. If you sign in with another account or on another server, it drops it (the log says so). Running downloads are cancelled; downloaded audiobooks stay on the box.
 - **Downloaded audiobooks stay on the box after the extension is removed.** They are then ordinary audiobooks of the box; their progress no longer goes to the server.
-- **Please sign out before you remove the extension.** When you remove it, the box keeps the extension's settings and data for a later reinstall, including the encrypted sign-in. Sign out before you pass the box on.
+- **Tap "Delete all data" before you remove the extension** (at the very bottom of the page, under "Data of the extension"). Otherwise the box keeps the extension's settings and data for a later reinstall, including the encrypted sign-in. The button signs the box out (the session on the server ends), deletes the sign-in, covers, kept progress (also progress still waiting for the server) and all settings of the extension, and cancels running downloads. Downloaded audiobooks stay on the box. Then remove the extension. Tap it as well before you pass the box on.
 - The sign-in is not part of the box's backup. After restoring a backup you have to sign in again.
 
 ## On the box's display
@@ -133,7 +133,7 @@ There are no settings on the display. Children see the books, listen to them and
 - **After listening**, the back arrow of the player page leads back into the library, to the same book.
 - If the extension cannot find the box's header (for example after a big update of the box), it shows the library as a simple grid with a header of its own: "‹ library name" goes back from a series, and the round arrow closes the library.
 - **Started** books have a blue progress bar, **finished** ones a green tick. The progress comes from the server, also if you listened on your phone. The box fetches it every 5 minutes, and when you open a tab if the last fetch was more than a minute ago.
-- If the server can't be reached, the box isn't in the home network or the sign-in has expired, the tabs are hidden. They come back by themselves, usually within one or two minutes. Audiobooks stored on the box stay in the box's audiobook area as always.
+- If the server can't be reached, the box isn't in the home network or the sign-in has expired, the tabs are hidden. They come back by themselves. If the server goes away while the box is on WiFi, the box asks it every 15 seconds for ten minutes, so the tabs are usually back within 15 to 30 seconds. After that, and without WiFi, it checks only once a minute (to save the battery). Audiobooks stored on the box stay in the box's audiobook area as always.
 - The box keeps the covers on the SD card (at most 1000), so it doesn't have to fetch them every time. It deletes them when you sign out.
 
 ### Listening
@@ -155,7 +155,7 @@ There are no settings on the display. Children see the books, listen to them and
 
 #### Audiobooks that are on the box
 
-If a book is also on the box, the box plays its own copy, not the stream from the server. A copy is a folder below `media/audiobook` (subfolders too) named exactly like the title. Upper and lower case don't matter. File types as on the box: mp3, flac, wav, wma, ogg, opus, m4a. mp3 or flac work best; they are the box's standard. **The box does not play m4b**: a folder with only m4b files does not count as a copy, and the book then comes from the server.
+If a book is also on the box, the box plays its own copy, not the stream from the server. A copy is a folder below `media/audiobook` (subfolders too) named exactly like the title, also with the series number before it (`02 - Title`, which is how the box stores its downloads). Upper and lower case don't matter. File types as on the box: mp3, flac, wav, wma, ogg, opus, m4a. mp3 or flac work best; they are the box's standard. **The box does not play m4b**: a folder with only m4b files does not count as a copy, and the book then comes from the server.
 
 The copy plays like any audiobook of the box, also without a connection. Also:
 
@@ -185,7 +185,7 @@ An Audiobookshelf book plays through the box's player. So everything that contro
 
 - **Shown while streaming:** the book, the chapter as the title, the chapter's number and the number of chapters, the position and length of the chapter.
 - **Commands:** play, pause, stop, next, previous, seeking within the chapter and volume work as on the display. MQTT only has play, pause and volume. On pause and stop the progress goes to the server.
-- **Downloaded books** show in Home Assistant as local titles of the box, with their author. Started from Home Assistant, they go on at the place heard last, see [Audiobooks that are on the box](#audiobooks-that-are-on-the-box).
+- **Downloaded books** show in Home Assistant as local titles of the box, under the name of their series (without a series, under their title), because the box names the folder above the book there. Started from Home Assistant, they go on at the place heard last, see [Audiobooks that are on the box](#audiobooks-that-are-on-the-box).
 
 Limits, without a change to MuPiBox itself:
 
@@ -195,7 +195,7 @@ Limits, without a change to MuPiBox itself:
 
 ## Downloading: how the box handles it
 
-A downloaded audiobook then lies like any other audiobook of the box under `media/audiobook/<author>/<title>`, with its cover as `cover.jpg`. It plays without a connection and stays in the box's library even without the extension. Characters a folder name cannot have (such as `/` or `:`) become spaces.
+A downloaded audiobook then lies like any other audiobook of the box under `media/audiobook/<series>/<number> - <title>`, for example `Peter Rabbit/02 - The Tale of Benjamin Bunny`, with its cover as `cover.jpg`. The two-digit number makes the box show the volumes in the right order. A book without a series lies under `media/audiobook/<title>/<title>`, a book without a number in its series under `<series>/<title>`. If a book is in several series, the first one counts. Books that an older version of the extension stored under `<author>/<title>` stay there and keep playing as before. It plays without a connection and stays in the box's library even without the extension. Characters a folder name cannot have (such as `/` or `:`) become spaces.
 
 - **Only one book loads at a time.** Others wait in a row ("Loads next"), the same book only once.
 - **Only formats the box plays:** mp3, flac, wav, wma, ogg, opus, m4a. The box does not download a book as m4b ("Format not supported"); streaming still works.

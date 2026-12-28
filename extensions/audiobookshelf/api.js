@@ -6,6 +6,7 @@ const { precondition, createReporter } = require('./lib/connection.js')
 const { pkce, createPending, parseReturn } = require('./lib/oidc.js')
 const library = require('./lib/library.js')
 const { createCovers } = require('./lib/covers.js')
+const { issueToken, emptyDataDir } = require('./lib/wipe.js')
 const { createListening, fromBox } = require('./lib/listen.js')
 const { createCopies } = require('./lib/copies.js')
 const { createDownloads, sizeText, DL, HINT } = require('./lib/download.js')
@@ -15,6 +16,11 @@ const path = require('node:path')
 
 const ID = 'audiobookshelf'
 const CHECK_EVERY_MS = 60 * 1000
+// the server went away while the WiFi is there: checked this often for QUICK_FOR_MS, so the tabs come back soon after it
+// (with no WiFi, or away from home, nothing is asked at the server: the box stays at CHECK_EVERY_MS - the battery)
+const QUICK_EVERY_MS = 15 * 1000
+const QUICK_FOR_MS = 10 * 60 * 1000
+const QUICK_TIMEOUT_MS = 5000
 const WHO_EVERY_MS = 10 * 60 * 1000
 // the libraries are loaded anew this often, and when the display opens one that is older than LIBRARY_FRESH_MS
 const LIBRARY_EVERY_MS = 5 * 60 * 1000
@@ -45,6 +51,8 @@ const MSG = {
     'Diese Rücksprungadresse am Audiobookshelf-Server eintragen (Einstellungen › Authentifizierung › Erlaubte Mobile-Redirect-URIs): {}',
   signedIn: 'Angemeldet als {}',
   signedOut: 'Abgemeldet',
+  wiped: 'Alle Daten der Erweiterung gelöscht',
+  wipedNotSettings: 'Daten gelöscht, die Einstellungen konnten nicht zurückgesetzt werden',
   missing: 'Bitte alle Felder ausfüllen.',
 }
 
@@ -179,6 +187,11 @@ exports.activate = (host, deps = {}) => {
   let conn = 'checking' // unconfigured | away | offline | unreachable | cert | connected | checking
   let version = ''
   let wifi = ''
+  let wifiOn = false
+  // when the server stopped answering (0: it answers): the quick checks after it (QUICK_FOR_MS)
+  let lostAt = 0
+  /** Checked often now: the server does not answer, the WiFi is there, and it went away a short while ago. */
+  const quick = () => conn === 'unreachable' && wifiOn && lostAt > 0 && now() - lostAt < QUICK_FOR_MS
   let whoAt = 0
   let running = null
   // The libraries as last loaded, for whom: server, account and tag filter (`key`); `at` = when; `seen` = book and podcast
@@ -338,6 +351,7 @@ exports.activate = (host, deps = {}) => {
         const s = settings
         const net = await network()
         wifi = String(net?.wifi ?? '').trim()
+        wifiOn = wifi !== ''
         const pre = precondition(s, net)
         if (pre !== 'check') {
           conn = pre
@@ -347,11 +361,12 @@ exports.activate = (host, deps = {}) => {
         const client = clientFor(s)
         let serverDate
         try {
-          const status = await client.status()
+          const status = await client.status(quick() ? QUICK_TIMEOUT_MS : undefined)
           serverDate = status.date
           version = status.version ?? ''
         } catch (error) {
           conn = error.kind === 'cert' ? 'cert' : 'unreachable'
+          if (conn === 'unreachable' && !lostAt) lostAt = now()
           reporter.report(
             conn,
             error.kind === 'server' ? 'no Audiobookshelf server at this address' : (error.code ?? error.message),
@@ -359,6 +374,7 @@ exports.activate = (host, deps = {}) => {
           return
         }
         conn = 'connected'
+        lostAt = 0
         const a = account.current(s.server)
         if (a && !a.invalid && now() - whoAt > WHO_EVERY_MS) {
           try {
@@ -396,6 +412,8 @@ exports.activate = (host, deps = {}) => {
         .catch((error) => log.warn(`[audiobookshelf] check failed: ${error?.message ?? error}`))
         .finally(() => {
           running = null
+          // (after every check, also one the settings or the app started: the next one, soon or in a minute)
+          schedule()
         })
     }
     return running
@@ -424,8 +442,19 @@ exports.activate = (host, deps = {}) => {
     return check(true)
   }
 
-  const timer = setInterval(() => check(), deps.checkEveryMs ?? CHECK_EVERY_MS)
-  timer.unref?.()
+  // (the next check: soon while the server is away and the WiFi is there - for QUICK_FOR_MS after it went - else every minute)
+  let timer
+  let stopped = false
+  const schedule = () => {
+    if (stopped) return
+    clearTimeout(timer)
+    timer = setTimeout(
+      () => void check(),
+      quick() ? (deps.quickEveryMs ?? QUICK_EVERY_MS) : (deps.checkEveryMs ?? CHECK_EVERY_MS),
+    )
+    timer.unref?.()
+  }
+  schedule()
   if (typeof host.onSettings === 'function') host.onSettings(apply)
   const ready = Promise.resolve(host.settings()).then(apply)
 
@@ -725,6 +754,47 @@ exports.activate = (host, deps = {}) => {
     )
   }
 
+  /**
+   * "Alle Daten löschen" (NFA-008): signed out, everything the extension keeps on the box forgotten - the data folder and the
+   * settings (by the player part, lib/wipe.js). The books downloaded stay: they are audiobooks of the box (FA-011).
+   */
+  host.route(
+    'post',
+    '/wipe',
+    async (_req, res) => {
+      await ready
+      try {
+        await account.clear(clientFor())
+      } catch {
+        // (the server not there: the sign-in on the box goes all the same)
+      }
+      store.clear()
+      libs = { key: '', at: 0, list: [], seen: 0 }
+      libNote = ''
+      downloads.forget()
+      listening.forget()
+      copies.clear()
+      covers.clear?.()
+      let reset = false
+      try {
+        const token = issueToken(host.dataDir)
+        const answer = await requestFn(`${host.playerUrl ?? 'http://127.0.0.1:5005'}/ext/${ID}/wipe`, {
+          method: 'POST',
+          headers: { 'x-abs-wipe': token },
+          timeoutMs: 5000,
+        })
+        reset = answer.status === 200
+      } catch {
+        // (the player not there: said in the answer)
+      }
+      emptyDataDir(host.dataDir)
+      await apply(await host.settings())
+      log.info(`[audiobookshelf] all data of the extension deleted${reset ? '' : ' - the settings could not be reset'}`)
+      res.json({ ok: reset, message: reset ? MSG.wiped : MSG.wipedNotSettings })
+    },
+    { session: true },
+  )
+
   host.route(
     'post',
     '/logout',
@@ -757,7 +827,8 @@ exports.activate = (host, deps = {}) => {
   }
 
   host.route('get', '/tabs', (_req, res) => {
-    res.json({ tabs: shown().map((l) => ({ id: l.id, name: l.name, letter: l.letter, v: l.v })) })
+    // (`soon`: the server is checked often now - the display asks often too, the tabs come back quickly)
+    res.json({ tabs: shown().map((l) => ({ id: l.id, name: l.name, letter: l.letter, v: l.v })), soon: quick() })
   })
 
   host.route('get', '/library', (req, res) => {
@@ -1142,7 +1213,8 @@ exports.activate = (host, deps = {}) => {
     check,
     apply,
     stop: () => {
-      clearInterval(timer)
+      stopped = true
+      clearTimeout(timer)
       listening.close()
       downloads.stopAll()
     },

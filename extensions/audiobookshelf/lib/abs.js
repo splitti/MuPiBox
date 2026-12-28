@@ -51,8 +51,9 @@ function createClient({ server, allowSelfSigned = false, requestFn = request, op
   return {
     base,
 
-    async status() {
-      const res = await call('/status')
+    /** `timeoutMs`: how long to wait for the answer (the quick checks after the server went away wait less). */
+    async status(timeoutMs) {
+      const res = await call('/status', timeoutMs ? { timeoutMs } : {})
       const body = res.json()
       if (res.status !== 200 || body?.app !== 'audiobookshelf')
         throw absError('server', 'not an Audiobookshelf server', res.status)

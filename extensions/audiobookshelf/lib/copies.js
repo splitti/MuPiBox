@@ -42,6 +42,11 @@ function createCopies(file) {
       delete copies[rel]
       save()
     },
+    /** Every copy forgotten ("Alle Daten löschen"; the folders on the box stay). */
+    clear() {
+      copies = {}
+      save()
+    },
     /** Every copy: [{ rel, ...entry }]. */
     list: () => Object.entries(copies).map(([rel, e]) => ({ rel, ...e })),
   }

@@ -20,7 +20,16 @@ const item = (
     size,
     tags,
     // (the genres - "Kategorien" in the German web app - are another field than the tags, "Schlagwörter")
-    metadata: { title, authorName: author, seriesName: series, genres },
+    // (series as the real server gives an item with ?expanded=1: the list and the text "Name #3")
+    metadata: {
+      title,
+      authorName: author,
+      seriesName: series,
+      series: series
+        ? [{ id: `ser-${id}`, name: series.replace(/\s+#\S+$/, ''), sequence: /#(\S+)$/.exec(series)?.[1] ?? '' }]
+        : [],
+      genres,
+    },
   },
 })
 
@@ -360,7 +369,12 @@ function createFakeAbs(options = {}) {
               media: {
                 id: `book-${id}`,
                 duration: media.duration,
-                metadata: { title: media.title, authorName: listed.media.metadata.authorName },
+                metadata: {
+                  title: media.title,
+                  authorName: listed.media.metadata.authorName,
+                  seriesName: listed.media.metadata.seriesName,
+                  series: listed.media.metadata.series,
+                },
                 chapters: media.chapters,
                 audioFiles: media.files.map((f, i) => ({
                   index: i + 1,

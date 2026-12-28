@@ -16,6 +16,8 @@
 import { createCarousel, look } from './carousel.js'
 
 const ASK_EVERY_MS = 15000
+// while the API part checks the server often (it went away, the WiFi is there): the tabs are asked for this often
+const ASK_SOON_MS = 5000
 // back from the player page to the list: the page of the library opens again at the book (FA-036) if it was left this lately
 const BACK_MS = 6 * 60 * 60 * 1000
 const NOTICE_EVERY_MS = 3000
@@ -908,10 +910,15 @@ export function activate(api) {
   }
 
   // The tabs: asked from the API part; a tab is set only when it changed
-  api.every(ASK_EVERY_MS, async () => {
+  let askedAt = 0
+  let soon = false
+  api.every(ASK_SOON_MS, async () => {
+    if (Date.now() - askedAt < (soon ? ASK_SOON_MS : ASK_EVERY_MS) - 500) return
+    askedAt = Date.now()
     const answer = await api.fetchApi('/tabs')
     // (no answer for a moment - the server restarts: no change)
     if (!answer || !Array.isArray(answer.tabs)) return
+    soon = answer.soon === true
     // (the order of the libraries is the one set at the server: another order sets the tabs anew, in the new one)
     // (the tabs there are must be the start of the new order, else a new one or a moved one would stand in the wrong place)
     const wanted = answer.tabs.map((t) => t.id)

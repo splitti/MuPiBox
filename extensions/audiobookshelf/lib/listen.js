@@ -714,6 +714,15 @@ function createListening({
       wish = null
       copyPlays.clear()
     },
+    /** Everything forgotten ("Alle Daten löschen"): what plays, the places kept, the id of the box at the server (a new one). */
+    forget() {
+      selected = null
+      current = null
+      wish = null
+      copyPlays.clear()
+      queue.clear()
+      device.deviceId = crypto.randomUUID()
+    },
     /** A sign-in at `server` as `userId`: the places kept for this account stay (and go to the server), those of another
      *  account or server are dropped. Compared are the server and the account, not the way of the sign-in. Gives how many went. */
     adopt(server, userId) {

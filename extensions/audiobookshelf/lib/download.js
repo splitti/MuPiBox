@@ -1,11 +1,11 @@
-// Downloads (FA-010, FA-011, FA-029): a book of the server goes to the box's audiobooks, audiobook/<author>/<title>, with its
-// cover as cover.jpg - a folder like any other of the box, there also without the extension. The files are written to a hidden
+// Downloads (FA-010, FA-011, FA-029): a book of the server goes to the box's audiobooks, audiobook/<series>/<nn> - <title> (a
+// book in no series: audiobook/<title>/<title>), with its cover as cover.jpg - a folder like any other of the box, there also without the extension. The files are written to a hidden
 // folder first (PARTIAL, on the same card) and moved to their place only when every one is complete: a download that fails, is
 // cancelled or is cut by a power loss leaves nothing half in the library (D-02 to D-05, D-14). One download at a time, the
 // others wait in a row (D-13). Started at the display of the box or in the app: the same (FA-010).
 const fs = require('node:fs')
 const path = require('node:path')
-const { findLocal, safeName, AUDIO, CATEGORY } = require('./local.js')
+const { findLocal, placeOf, safeName, AUDIO, CATEGORY } = require('./local.js')
 
 // the hidden folder of the download that runs (in the media folder, next to the categories: the box does not list it)
 const PARTIAL = '.audiobookshelf-partial'
@@ -107,6 +107,7 @@ function createDownloads(deps) {
   let queue = [] // [{ id, title, author, size, from }]
   let job = null // { id, title, author, from, total, done, abort }
   let last = null // { id, title, kind, need?, free?, at }
+  let forgotten = false // "Alle Daten löschen": a download cut by it is not "the last one"
 
   // (a download that ran when the box went off: its half files go, it is not started again - D-05)
   try {
@@ -250,10 +251,10 @@ function createDownloads(deps) {
     const meta = item.media?.metadata ?? {}
     const title = String(meta.title ?? '').trim() || entry.title
     const author = String(meta.authorName ?? '').trim() || entry.author
-    const titleDir = safeName(title)
-    if (!titleDir) throw dlError('write', { why: 'no name for the folder' })
-    const authorDir = safeName(author) || 'Audiobookshelf'
-    const rel = `${CATEGORY}/${authorDir}/${titleDir}`
+    // (FA-011: <series>/<nn> - <title>, a book in no series <title>/<title> - the author is not part of it)
+    const place = placeOf(meta, title)
+    if (!place) throw dlError('write', { why: 'no name for the folder' })
+    const rel = `${CATEGORY}/${place.folder}/${place.album}`
     if (await findLocal(media(), title)) throw dlError('exists')
     const total = files.reduce((n, f) => n + f.size, 0)
     job.total = total
@@ -334,7 +335,7 @@ function createDownloads(deps) {
       deps.changedLibrary?.()
     } catch (error) {
       const kind = controller.signal.aborted ? 'cancelled' : error.dl && DL[error.dl] ? error.dl : 'server'
-      last = { id: entry.id, title: entry.title, kind, need: error.need, free: error.free, at: now() }
+      if (!forgotten) last = { id: entry.id, title: entry.title, kind, need: error.need, free: error.free, at: now() }
       const why = error.why ?? error.code ?? error.status ?? ''
       if (kind === 'cancelled') log.info(`[audiobookshelf] download of "${entry.title}" cancelled`)
       else
@@ -355,6 +356,7 @@ function createDownloads(deps) {
         // (left for the next start of the box)
       }
       job = null
+      forgotten = false
       kick()
     }
   }
@@ -403,6 +405,14 @@ function createDownloads(deps) {
     stopAll() {
       queue = []
       job?.abort()
+    },
+    /** Everything stopped and forgotten, also the last download ("Alle Daten löschen"). */
+    forget() {
+      forgotten = true
+      queue = []
+      last = null
+      if (job) job.abort()
+      else forgotten = false
     },
     /** Where the download of each book is: id -> { state: 'loading' | 'queued', percent }. */
     states() {

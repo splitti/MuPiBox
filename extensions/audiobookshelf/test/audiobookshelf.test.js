@@ -5,6 +5,7 @@ const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
 const { execFileSync } = require('node:child_process')
+const http = require('node:http')
 const https = require('node:https')
 
 const { activate, _forTests } = require('../api.js')
@@ -83,7 +84,13 @@ function createHost({ settings, apiUrl, dataDir }) {
     current = { ...current, ...patch }
     for (const fn of listeners) await fn(current)
   }
-  return { host, routes, lines, call, change }
+  /** A setting written as the player part does (host.settings.set): undefined takes it away. */
+  const set = (key, value) => {
+    current = { ...current }
+    if (value === undefined) delete current[key]
+    else current[key] = value
+  }
+  return { host, routes, lines, call, change, set }
 }
 
 async function setup(t, settings = {}, options = {}) {
@@ -94,7 +101,7 @@ async function setup(t, settings = {}, options = {}) {
     apiUrl: url,
     dataDir: options.dataDir,
   })
-  const ext = activate(box.host, { checkEveryMs: 3600000, now: options.now })
+  const ext = activate(box.host, { checkEveryMs: 3600000, now: options.now, ...(options.ext ?? {}) })
   await ext.ready
   t.after(async () => {
     ext.stop()
@@ -172,7 +179,8 @@ test('NFA-007: no special way for one plugin - the code asks no Home Assistant, 
   }
   const player = fs.readFileSync(path.join(root, 'player.js'), 'utf8')
   const used = new Set([...player.matchAll(/host\.([a-zA-Z]+)/g)].map((m) => m[1]))
-  assert.deepEqual([...used].sort(), ['albums', 'engine', 'meta', 'playback'])
+  // (the settings and a route: for "Alle Daten löschen" only, NFA-008)
+  assert.deepEqual([...used].sort(), ['albums', 'dataDir', 'engine', 'meta', 'playback', 'route', 'settings'])
 })
 
 test('i18n: every German text of the manifest and of the API part has an English one', () => {
@@ -180,6 +188,7 @@ test('i18n: every German text of the manifest and of the API part has an English
   for (const item of manifest.ui.items) {
     texts.push(item.label)
     if (item.help) texts.push(item.help)
+    if (item.confirm) texts.push(item.confirm)
     for (const c of item.choices ?? []) texts.push(c.label)
   }
   texts.push(..._forTests.TEXTS)
@@ -585,6 +594,145 @@ test('no home network: offline is only info; online but the server is gone is an
   abs.state.down = false
   await ext.check()
   assert.equal((await rows(box)).Verbindung.value, 'Verbunden')
+})
+
+test('FA-022: the server gone while the WiFi is there - checked every 15 s for 10 minutes, then every minute again; no WiFi: not often', async (t) => {
+  const clock = { t: 1_000_000 }
+  const { abs, box, ext } = await setup(t, {}, { now: () => clock.t, ext: { quickEveryMs: 25 } })
+  const statusCalls = () => abs.state.calls.filter((c) => c === '/status').length
+  const soon = async () => (await box.call('get', '/tabs')).body.soon
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+  assert.equal(await soon(), false)
+  // (the server goes, the WiFi is there: checked often, the display is told to ask often)
+  abs.state.network = { onlinestate: 'online', wifi: 'Home' }
+  abs.state.down = true
+  await ext.check()
+  assert.equal(await soon(), true)
+  let before = statusCalls()
+  await wait(200)
+  assert.ok(statusCalls() >= before + 2, 'quick checks')
+  // (it comes back: the next quick check finds it, then every minute again)
+  abs.state.down = false
+  await wait(200)
+  assert.equal((await rows(box)).Verbindung.value, 'Verbunden')
+  assert.equal(await soon(), false)
+  before = statusCalls()
+  await wait(150)
+  assert.equal(statusCalls(), before)
+  // (gone for more than 10 minutes: every minute again)
+  abs.state.down = true
+  await ext.check()
+  assert.equal(await soon(), true)
+  clock.t += 10 * 60 * 1000 + 1
+  assert.equal(await soon(), false)
+  await wait(100)
+  before = statusCalls()
+  await wait(150)
+  assert.equal(statusCalls(), before)
+  // (no WiFi - a cable or nothing: never often, the battery)
+  clock.t += 1000
+  abs.state.network = { onlinestate: 'online', wifi: '' }
+  await ext.check()
+  abs.state.down = false
+  await ext.check()
+  abs.state.down = true
+  await ext.check()
+  assert.equal(await soon(), false)
+})
+
+// ---- NFA-008: "Alle Daten löschen" before the extension is removed ----
+
+/** The player part's route of "Alle Daten löschen" on a port of its own, writing the settings of `box` (as host.settings.set). */
+async function fakePlayer(t, box) {
+  const { _forTests: playerPart } = require('../player.js')
+  const handler = playerPart.wipeHandler({ dataDir: box.host.dataDir, settings: { set: box.set } })
+  const server = http.createServer((req, res) => {
+    const out = {
+      status(code) {
+        res.statusCode = code
+        return out
+      },
+      json(data) {
+        res.setHeader('content-type', 'application/json')
+        res.end(JSON.stringify(data))
+      },
+    }
+    if (req.method === 'POST' && req.url === '/ext/audiobookshelf/wipe') handler(req, out)
+    else out.status(404).json({})
+  })
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+  t.after(() => server.close())
+  return `http://127.0.0.1:${server.address().port}`
+}
+
+test('NFA-008: "Alle Daten löschen" signs out at the server and leaves nothing of the extension: data folder empty, settings gone', async (t) => {
+  const { abs, box, ext } = await setup(t)
+  box.host.playerUrl = await fakePlayer(t, box)
+  await box.call('post', '/loginlocal', { body: { values: { username: 'mupibox', password: 'right-password' } } })
+  await ext.check()
+  assert.ok(fs.readdirSync(box.host.dataDir).includes('account.enc'))
+  // (only with the parents' login, and asked first in the app)
+  assert.equal(box.routes['post /wipe'].session, true)
+  const action = manifest.ui.items.find((i) => i.post === '/api/ext/audiobookshelf/wipe')
+  assert.equal(action.type, 'action')
+  assert.ok(
+    action.confirm.length >= 1 && action.confirm.length <= 160,
+    'the app takes a question of up to 160 characters',
+  )
+  abs.state.calls.length = 0
+  const wiped = await box.call('post', '/wipe')
+  assert.deepEqual(wiped.body, { ok: true, message: 'Alle Daten der Erweiterung gelöscht' })
+  assert.ok(abs.state.calls.includes('/logout'), 'the session at the server ends')
+  assert.deepEqual(fs.readdirSync(box.host.dataDir), [])
+  const left = await box.host.settings()
+  for (const key of ['server', 'homeWifi', 'authMethod', 'oidcRedirect', 'tagFilter', 'allowSelfSigned'])
+    assert.ok(!(key in left), key)
+  const r = await rows(box)
+  assert.equal(r.Anmeldung.value, 'Nicht angemeldet')
+  assert.ok(box.lines.some(([level, l]) => level === 'info' && /all data of the extension deleted$/.test(l)))
+  assert.deepEqual((await box.call('get', '/tabs')).body.tabs, [])
+  assert.equal(ext.downloads.last, null)
+})
+
+test('NFA-008: the player part resets the settings only with the key the API part left, once; without the player the data still go', async (t) => {
+  const { box } = await setup(t)
+  const { _forTests: playerPart } = require('../player.js')
+  const { issueToken } = require('../lib/wipe.js')
+  const handler = playerPart.wipeHandler({ dataDir: box.host.dataDir, settings: { set: box.set } })
+  const answer = (token) => {
+    const out = { status: 200 }
+    const res = {
+      status(code) {
+        out.status = code
+        return res
+      },
+      json(data) {
+        out.body = data
+      },
+    }
+    handler({ headers: token === undefined ? {} : { 'x-abs-wipe': token } }, res)
+    return out.status
+  }
+  assert.equal(answer('guessed'), 403)
+  assert.ok('server' in (await box.host.settings()))
+  const token = issueToken(box.host.dataDir)
+  assert.equal(answer(`${token.slice(0, -1)}x`), 403)
+  // (a wrong try takes the key: the right one is not taken after it)
+  assert.equal(answer(token), 403)
+  const again = issueToken(box.host.dataDir)
+  assert.equal(answer(again), 200)
+  assert.ok(!('server' in (await box.host.settings())))
+  assert.equal(answer(again), 403)
+  // (no player: the data go all the same, the app says the settings stayed)
+  const other = await setup(t)
+  other.box.host.playerUrl = 'http://127.0.0.1:1'
+  fs.writeFileSync(path.join(other.box.host.dataDir, 'copies.json'), '{}')
+  const wiped = await other.box.call('post', '/wipe')
+  assert.deepEqual(wiped.body, {
+    ok: false,
+    message: 'Daten gelöscht, die Einstellungen konnten nicht zurückgesetzt werden',
+  })
+  assert.deepEqual(fs.readdirSync(other.box.host.dataDir), [])
 })
 
 test('a changed server address: the account of the old server does not count, its tokens are not sent there', async (t) => {

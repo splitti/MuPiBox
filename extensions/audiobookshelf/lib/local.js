@@ -1,6 +1,7 @@
 // A book of the server that lies on the box already (downloaded, or put there by hand): it plays from the card, not from the
 // server (FA-017), and it is not downloaded again (FA-026). It is found by the name of its folder below the audiobooks of the
-// box: the same as the title, without regard to upper and lower case; characters a folder cannot have (/ : * ? ...) do not count.
+// box: the same as the title, without regard to upper and lower case; characters a folder cannot have (/ : * ? ...) do not count,
+// and neither does the number in a series before it ("01 - Title", the folders of the downloads - FA-011).
 const fs = require('node:fs')
 const path = require('node:path')
 
@@ -38,6 +39,43 @@ function safeName(s) {
 
 /** What a title and a folder are compared by: a title "Teil 1: Anfang" is the folder "Teil 1 Anfang". */
 const nameKey = (s) => sameName(safeName(s))
+
+// the number of a book in its series as the downloads put it before the title: "01 - ", "2.5 - ", "3a - "
+const SEQUENCE = /^\d+(?:[.,]\d+)?[a-z]?$/i
+const NUMBERED = /^\d+(?:[.,]\d+)?[a-z]?\s+-\s+/i
+
+/** The keys a folder answers to: its name, and its name without a number in a series before it. */
+function folderKeys(name) {
+  const whole = nameKey(name)
+  const bare = nameKey(String(name ?? '').replace(NUMBERED, ''))
+  return bare && bare !== whole ? [whole, bare] : [whole]
+}
+
+/** A number in a series as it goes before the title: "3" -> "03" (so the box shows the books in order); none -> "". */
+function seriesNumber(sequence) {
+  const s = String(sequence ?? '').trim()
+  if (!SEQUENCE.test(s)) return ''
+  const m = /^(\d+)(.*)$/.exec(s)
+  return `${m[1].padStart(2, '0')}${m[2]}`
+}
+
+/**
+ * Where a download goes below the box's audiobooks (FA-011): the series and in it the book with its number,
+ * "<series>/<nn> - <title>"; a book in no series is a series of its own, "<title>/<title>". Of several series the first.
+ * `meta`: the metadata of the item (series [{ name, sequence }], else seriesName "Name #3"). -> { folder, album } or null.
+ */
+function placeOf(meta, title) {
+  const titleDir = safeName(title)
+  if (!titleDir) return null
+  let series = Array.isArray(meta?.series) ? meta.series.find((s) => String(s?.name ?? '').trim()) : null
+  if (!series && String(meta?.seriesName ?? '').trim()) {
+    const m = /^(.*?)(?:\s+#(\S+))?$/.exec(String(meta.seriesName).split(', ')[0].trim())
+    series = { name: m[1], sequence: m[2] ?? '' }
+  }
+  const folder = safeName(series?.name) || titleDir
+  const number = series ? seriesNumber(series.sequence) : ''
+  return { folder, album: (number && safeName(`${number} - ${title}`)) || titleDir }
+}
 
 /** The audio files of a folder, in the order the player plays them. */
 async function audioFiles(dir) {
@@ -86,7 +124,7 @@ async function findLocal(mediaRoot, title) {
   if (!want) return null
   let found = null
   await walk(mediaRoot, async (sub) => {
-    if (nameKey(sub.name) !== want) return false
+    if (!folderKeys(sub.name).includes(want)) return false
     const files = await audioFiles(sub.dir)
     if (!files.length) return false
     found = { rel: sub.rel, dir: sub.dir, files }
@@ -99,7 +137,7 @@ async function findLocal(mediaRoot, title) {
 async function localNames(mediaRoot) {
   const names = new Set()
   await walk(mediaRoot, async (sub) => {
-    if ((await audioFiles(sub.dir)).length) names.add(nameKey(sub.name))
+    if ((await audioFiles(sub.dir)).length) for (const key of folderKeys(sub.name)) names.add(key)
     return false
   })
   return names
@@ -123,4 +161,17 @@ async function playable(found) {
   return true
 }
 
-module.exports = { findLocal, localNames, audioFiles, playable, sameName, safeName, nameKey, AUDIO, CATEGORY }
+module.exports = {
+  findLocal,
+  localNames,
+  audioFiles,
+  playable,
+  sameName,
+  safeName,
+  nameKey,
+  folderKeys,
+  seriesNumber,
+  placeOf,
+  AUDIO,
+  CATEGORY,
+}

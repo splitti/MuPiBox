@@ -12,6 +12,9 @@
 // on itself (its "Fortsetzen"), it stays there. Until then nothing is reported: the start of the book never overwrites the place
 // at the server (FA-039).
 
+const { takeToken } = require('./lib/wipe.js')
+const { settings: SETTINGS } = require('./manifest.json')
+
 const FOLDER = '_audiobookshelf_'
 const API = 'http://127.0.0.1:8200/api/ext/audiobookshelf'
 const PLAYER = 'http://127.0.0.1:5005'
@@ -273,8 +276,21 @@ function createCopyWatch(io) {
   return { tick, _state: () => cur }
 }
 
+/** "Alle Daten löschen" (NFA-008): the settings back to nothing - asked by the API part, with the key it left (lib/wipe.js). */
+function wipeHandler(host) {
+  return (req, res) => {
+    if (!takeToken(host.dataDir, req.headers?.['x-abs-wipe'])) return res.status(403).json({ ok: false })
+    // (a value set to nothing leaves the file: the default of the manifest counts again)
+    for (const key of Object.keys(SETTINGS)) host.settings.set(key, undefined)
+    res.json({ ok: true })
+  }
+}
+
 exports.activate = (host) => {
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+  host.route('post', '/wipe', wipeHandler(host))
+
   const logic = createPlayback({
     ask,
     stop: () => host.playback.stop(),
@@ -353,4 +369,4 @@ exports.activate = (host) => {
   watch.unref?.()
 }
 
-exports._forTests = { createPlayback, createCopyWatch, FOLDER }
+exports._forTests = { createPlayback, createCopyWatch, wipeHandler, FOLDER }

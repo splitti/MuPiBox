@@ -9,12 +9,14 @@ const path = require('node:path')
 
 const { signedIn, settle } = require('./box.js')
 const { fileNames, audioFilesOf } = require('../lib/download.js')
-const { safeName, nameKey } = require('../lib/local.js')
+const { safeName, nameKey, folderKeys, seriesNumber, placeOf, findLocal } = require('../lib/local.js')
 const { placeIn, timeIn } = require('../lib/copies.js')
 const { _forTests: player } = require('../player.js')
 
 const BIG = { bavail: 1e9, bsize: 4096 }
-const COLLECTION = 'audiobook/Beatrix Potter/Collection of Beatrix Potter Stories'
+// (where the downloads go - FA-011: a book in no series is a series of its own, the books of a series have their number)
+const COLLECTION = 'audiobook/Collection of Beatrix Potter Stories/Collection of Beatrix Potter Stories'
+const PETER = ['audiobook', 'Peter Rabbit', '01 - The Tale of Peter Rabbit']
 
 /** A box signed in, downloads with short waits; `statfs` as the card says it. */
 async function box(t, { statfs = () => BIG, media, ...options } = {}) {
@@ -100,14 +102,16 @@ test('names: a title as a folder (forbidden characters as spaces), compared the 
 
 // ---- FA-010, FA-011: the download ----
 
-test('FA-010, FA-011: a tick in the app loads the book to audiobook/<author>/<title> - its files whole, its cover, nothing half left; the box lists it', async (t) => {
+test('FA-010, FA-011: a tick in the app loads the book to audiobook/<series>/<nn> - <title> - its files whole, its cover, nothing half left; the box lists it', async (t) => {
   const b = await box(t)
   const before = b.box.host.changes ?? 0
   const picked = await call(b, 'post', '/dlpick', { body: { id: 'en-1', checked: true } })
   assert.deepEqual(picked.body, { ok: true, message: 'Download gestartet' })
   await done(b)
-  const dir = path.join(b.media, 'audiobook', 'Autor', 'The Tale of Peter Rabbit')
+  const dir = path.join(b.media, 'audiobook', 'Peter Rabbit', '01 - The Tale of Peter Rabbit')
   assert.deepEqual(filesIn(dir), ['cover.jpg', 'peter.mp3'])
+  // (the author is not part of the path)
+  assert.equal(fs.existsSync(path.join(b.media, 'audiobook', 'Autor')), false)
   assert.equal(fs.readFileSync(path.join(dir, 'peter.mp3')).length, 1000)
   assert.equal(fs.readFileSync(path.join(dir, 'cover.jpg'), 'utf8'), 'JPEG-en-1')
   assert.deepEqual(partialLeft(b.media), [])
@@ -122,7 +126,7 @@ test('FA-010, FA-011: a tick in the app loads the book to audiobook/<author>/<ti
   // (the list "Auf der Box" has it, with a button to delete)
   const list = (await call(b, 'get', '/dllist')).body.items
   assert.equal(list.length, 1)
-  assert.equal(list[0].id, 'audiobook/Autor/The Tale of Peter Rabbit')
+  assert.equal(list[0].id, 'audiobook/Peter Rabbit/01 - The Tale of Peter Rabbit')
   assert.deepEqual(
     list[0].actions.map((a) => a.label),
     ['Löschen'],
@@ -152,7 +156,7 @@ test('D-13: a second download waits in a row, the same book only once; both come
   assert.equal(states['en-1'].state, 'queued')
   await done(b)
   assert.ok(fs.existsSync(path.join(b.media, COLLECTION)))
-  assert.ok(fs.existsSync(path.join(b.media, 'audiobook', 'Autor', 'The Tale of Peter Rabbit')))
+  assert.ok(fs.existsSync(path.join(b.media, ...PETER)))
   // (the display asked while they loaded: it sees them on the box at once now, not 20 s later)
   const local = (await call(b, 'get', '/downloads', { query: { lib: 'lib-en' } })).body.local
   assert.deepEqual(local.sort(), ['en-1', 'en-c'])
@@ -175,6 +179,64 @@ test('D-06, FA-026: a book on the box already (by its title, also put there by h
   const off = await call(b, 'post', '/dlpick', { body: { id: 'en-1', checked: false } })
   assert.equal(off.body.ok, false)
   assert.ok(fs.existsSync(own))
+})
+
+test('FA-011: the place of a download - the series and the number in it, no author; a book in no series is its own', () => {
+  const peter = { series: [{ name: 'Peter Rabbit', sequence: '3' }], authorName: 'Beatrix Potter' }
+  assert.deepEqual(placeOf(peter, 'The Tale of the Flopsy Bunnies'), {
+    folder: 'Peter Rabbit',
+    album: '03 - The Tale of the Flopsy Bunnies',
+  })
+  assert.deepEqual(placeOf({ authorName: 'Heinrich Hoffmann' }, 'Der Struwwelpeter'), {
+    folder: 'Der Struwwelpeter',
+    album: 'Der Struwwelpeter',
+  })
+  // (only the text of the server: "Name #3"; of several series the first)
+  assert.deepEqual(placeOf({ seriesName: 'Peter Rabbit #12, Sammlung #2' }, 'X'), {
+    folder: 'Peter Rabbit',
+    album: '12 - X',
+  })
+  // (no number, or one that is not a number: the title alone)
+  assert.deepEqual(placeOf({ series: [{ name: 'Reihe', sequence: '' }] }, 'X'), { folder: 'Reihe', album: 'X' })
+  assert.deepEqual(placeOf({ series: [{ name: 'Reihe', sequence: 'Band A' }] }, 'X'), { folder: 'Reihe', album: 'X' })
+  // (what a folder cannot have; a series without a name is none)
+  assert.deepEqual(placeOf({ series: [{ name: 'A/B: C', sequence: '1.5' }] }, 'Teil 1: Anfang'), {
+    folder: 'A B C',
+    album: '01.5 - Teil 1 Anfang',
+  })
+  assert.deepEqual(placeOf({ series: [{ name: ' ', sequence: '1' }] }, 'X'), { folder: 'X', album: 'X' })
+  assert.equal(placeOf({}, ' / '), null)
+  assert.equal(seriesNumber('7'), '07')
+  assert.equal(seriesNumber('123'), '123')
+  assert.equal(seriesNumber('2a'), '02a')
+  assert.equal(seriesNumber('x'), '')
+})
+
+test('FA-017, FA-026: a folder with the number of the series before the title is the book (also one put there by hand)', async () => {
+  assert.deepEqual(folderKeys('03 - The Tale'), ['03 - the tale', 'the tale'])
+  assert.deepEqual(folderKeys('The Tale'), ['the tale'])
+  const media = fs.mkdtempSync(path.join(os.tmpdir(), 'abs-media-'))
+  const own = path.join(media, 'audiobook', 'Peter Rabbit', '02 - The Tale of Benjamin Bunny')
+  fs.mkdirSync(own, { recursive: true })
+  fs.writeFileSync(path.join(own, '1.mp3'), Buffer.alloc(64, 1))
+  assert.equal(
+    (await findLocal(media, 'the tale of benjamin bunny')).rel,
+    'audiobook/Peter Rabbit/02 - The Tale of Benjamin Bunny',
+  )
+  assert.equal(await findLocal(media, 'Benjamin Bunny'), null)
+  fs.rmSync(media, { recursive: true, force: true })
+})
+
+test('NFA-008: "Alle Daten löschen" stops a download and the waiting ones; nothing half is left and nothing is "the last one"', async (t) => {
+  const b = await box(t)
+  assert.equal((await b.box.ask('/download?id=en-c')).kind, 'started')
+  assert.equal((await b.box.ask('/download?id=en-1')).kind, 'queued')
+  b.ext.downloads.forget()
+  await done(b)
+  assert.equal(b.ext.downloads.last, null)
+  assert.deepEqual(b.ext.downloads.queue, [])
+  assert.deepEqual(partialLeft(b.media), [])
+  assert.equal(fs.existsSync(path.join(b.media, ...PETER)), false)
 })
 
 test('D-15: a book the box cannot play from a folder (m4b) is not loaded: "Format wird nicht unterstützt", a note at the display', async (t) => {
@@ -242,10 +304,7 @@ test('D-10: a file of the wrong size is fetched anew; again and again: "Download
   await b.box.ask('/download?id=en-1')
   await done(b)
   assert.equal(b.ext.downloads.last.kind, 'done')
-  assert.equal(
-    fs.statSync(path.join(b.media, 'audiobook', 'Autor', 'The Tale of Peter Rabbit', 'peter.mp3')).size,
-    1000,
-  )
+  assert.equal(fs.statSync(path.join(b.media, ...PETER, 'peter.mp3')).size, 1000)
   const again = await box(t)
   again.abs.state.shortDownloads = 99
   await again.box.ask('/download?id=en-1')
@@ -361,17 +420,17 @@ test('the box away from home or offline: a download does not start ("Server nich
 
 // ---- FA-012: delete in the app only ----
 
-test('FA-012: "Löschen" in the app deletes the copy on the box (and the empty folder of the author), never the book at the server', async (t) => {
+test('FA-012: "Löschen" in the app deletes the copy on the box (and the empty folder of the series), never the book at the server', async (t) => {
   const b = await box(t)
   await b.box.ask('/download?id=en-1')
   await done(b)
-  const rel = 'audiobook/Autor/The Tale of Peter Rabbit'
+  const rel = 'audiobook/Peter Rabbit/01 - The Tale of Peter Rabbit'
   const cover = await call(b, 'get', '/dlcover', { query: { rel } })
   assert.equal(String(cover.body), 'JPEG-en-1')
   const calls = b.abs.state.calls.length
   const removed = await call(b, 'post', '/dldelete', { body: { id: rel } })
   assert.deepEqual(removed.body, { ok: true, message: 'Gelöscht' })
-  assert.equal(fs.existsSync(path.join(b.media, 'audiobook', 'Autor')), false)
+  assert.equal(fs.existsSync(path.join(b.media, 'audiobook', 'Peter Rabbit')), false)
   assert.ok(fs.existsSync(path.join(b.media, 'audiobook')))
   assert.equal(b.ext.copies.get(rel), null)
   assert.deepEqual((await call(b, 'get', '/dllist')).body.items, [])
