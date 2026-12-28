@@ -1,5 +1,6 @@
 // Audiobookshelf on the display: a tab per audiobook library of the server (FA-007, FA-025), with the first letter of its
-// name in the picture. A tap opens the library full screen: covers as tiles in the look of the box's own lists, the series
+// name in the picture. A tap opens the library full screen: the covers in the box's own carousel (FA-036, carousel.js; a plain
+// grid of tiles where that cannot be drawn), the series
 // as folders (FA-014), what was begun with its progress and what was finished with a tick (FA-006). The tabs are there only
 // while the API part shows libraries - away from home, offline, the server gone or the sign-in no longer accepted they go,
 // and they come back by themselves (FA-022).
