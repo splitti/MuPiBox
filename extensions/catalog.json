@@ -1,5 +1,23 @@
 [
   {
+    "id": "audiobookshelf",
+    "name": "Audiobookshelf",
+    "version": "1.4.0",
+    "description": "Verbindet die Box mit deinem Audiobookshelf-Server, um seine Hörbücher auf der Box zu hören. Die Box spricht nur mit dem Server, dessen Adresse du einträgst (und bei OIDC dein Browser mit dessen Anmeldedienst).",
+    "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLXdpZHRoPSIzMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNOTYgMzA0di00OGExNjAgMTYwIDAgMCAxIDMyMCAwdjQ4Ii8+PHJlY3QgeD0iNzIiIHk9IjI5NiIgd2lkdGg9IjgwIiBoZWlnaHQ9IjEyOCIgcng9IjI0Ii8+PHJlY3QgeD0iMzYwIiB5PSIyOTYiIHdpZHRoPSI4MCIgaGVpZ2h0PSIxMjgiIHJ4PSIyNCIvPjxwYXRoIGQ9Ik0yMDAgMTc2aDExMk0yMDAgMjMyaDExMiIvPjwvc3ZnPgo=",
+    "hostApi": 23,
+    "url": "https://raw.githubusercontent.com/wowa1990/MuPiBox/upstream-v5.1-pr/extensions/dist/audiobookshelf-1.4.0.mpx",
+    "sha256": "4d1bf2856a2417e5348a62056ff355862864a0f6691071d1791d5a0b5b1440fa",
+    "size": 87277,
+    "resources": {},
+    "system": {
+      "udev": 0,
+      "units": [],
+      "groups": [],
+      "packages": []
+    }
+  },
+  {
     "id": "buttons",
     "name": "Buttons & GPIO Input",
     "version": "1.9.0",
