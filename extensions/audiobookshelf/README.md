@@ -206,6 +206,7 @@ Ein heruntergeladenes Hörbuch liegt danach wie jedes andere Hörbuch der Box un
 - **Nichts Halbes:** Die Box lädt in einen versteckten Ordner und schiebt das Buch erst an seinen Platz, wenn alle Dateien vollständig sind. Bei einem Abbruch, auch durch Stromausfall, löscht sie die halben Dateien. Ein unterbrochener Download startet nicht von selbst neu.
 - **Abbrüche:** Bricht die Verbindung ab oder antwortet der Server 30 Sekunden lang nicht, versucht die Box es dreimal neu, an der Stelle, an der sie war. Danach gibt sie auf.
 - Abmelden oder ein anderer Server bricht laufende und wartende Downloads ab. Die heruntergeladenen Bücher bleiben auf der Box.
+- **Die Box bleibt beim Herunterladen an.** Ist in der App eine automatische Abschaltung nach Leerlauf eingestellt, schaltet die Box nicht ab, solange ein Download lädt oder einer wartet. Danach zählt die Leerlaufzeit von vorn, frühestens etwa zweieinhalb Minuten nach dem letzten Download. Ein fehlgeschlagener oder abgebrochener Download hält die Box nicht weiter wach. Ausschalten von Hand, Schlaftimer und leerer Akku wirken wie immer (dann gilt „Nichts Halbes“). Bis zu einer eigenen Funktion im Kern der Box nutzt die Erweiterung dafür das Signal, mit dem auch die Fotos am Display die Box wach halten.
 
 ## Fehler und was du tun kannst
 

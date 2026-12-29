@@ -331,6 +331,90 @@ test('D-14: cancelled in the app - it stops at once, its files go; the waiting o
   assert.equal(filesIn(path.join(b.media, 'audiobook')), null)
 })
 
+// ---- FA-040: the box stays on while a download loads (the transitional way, lib/awake.js - NFA-009) ----
+
+/** A box whose "not idle" file lies in a folder of the test, touched every `everyMs`. */
+async function awakeBox(t, everyMs = 40) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'abs-awake-'))
+  const file = path.join(dir, 'mupibox-photos-awake')
+  const b = await box(t, { ext: { awake: { file, everyMs } } })
+  const touched = () => (fs.existsSync(file) ? fs.statSync(file).mtimeMs : 0)
+  return { ...b, file, touched }
+}
+const pause = (ms) => new Promise((r) => setTimeout(r, ms))
+
+test('FA-040: while a download loads or waits the box stays on - the file is touched; after the last one it is not any more', async (t) => {
+  const b = await awakeBox(t)
+  // (signed in, checked, nothing loads: never touched)
+  await b.ext.check()
+  await pause(120)
+  assert.equal(fs.existsSync(b.file), false)
+  b.abs.state.hangDownloads = true
+  await b.box.ask('/download?id=en-c')
+  await b.box.ask('/download?id=en-1')
+  assert.ok(fs.existsSync(b.file), 'touched at once')
+  // (it keeps being touched while the first hangs and the second waits)
+  let before = b.touched()
+  await pause(150)
+  assert.ok(b.touched() > before, 'touched again while it loads')
+  assert.ok(b.box.lines.some(([, l]) => /a download runs: the box stays on/.test(l)))
+  // (the first cancelled: the second still waits - still on)
+  b.ext.downloads.cancel('en-c')
+  await settle()
+  before = b.touched()
+  await pause(150)
+  assert.ok(b.touched() > before, 'the next one keeps it on')
+  b.abs.state.hangDownloads = false
+  b.ext.downloads.cancel()
+  await done(b)
+  await pause(100)
+  // (nothing loads or waits: not touched any more - the idle time of the box begins anew)
+  before = b.touched()
+  await pause(150)
+  assert.equal(b.touched(), before)
+  assert.ok(b.box.lines.some(([, l]) => /no download any more: the idle shutdown counts again/.test(l)))
+})
+
+test('FA-040: a failed download or the extension switched off - the box may switch off again; repeated failures do not keep it on', async (t) => {
+  const b = await awakeBox(t)
+  b.abs.state.down = true
+  // (the server gone: the download fails after its tries)
+  await b.box.ask('/download?id=en-1')
+  await done(b)
+  await pause(100)
+  let before = b.touched()
+  await pause(150)
+  assert.equal(b.touched(), before)
+  b.abs.state.down = false
+  b.abs.state.hangDownloads = true
+  await b.box.ask('/download?id=en-c')
+  b.ext.stop()
+  await pause(60)
+  before = b.touched()
+  await pause(150)
+  assert.equal(b.touched(), before)
+})
+
+test('FA-040, NFA-009: the core still reads the file - idle_shutdown.sh counts /tmp/mupibox-photos-awake younger than 150 s', () => {
+  const root = path.join(__dirname, '..', '..', '..')
+  const script = fs.readFileSync(path.join(root, 'scripts', 'mupibox', 'idle_shutdown.sh'), 'utf8')
+  const { AWAKE_FILE } = require('../lib/awake.js')
+  assert.ok(script.includes(`PHOTOS_AWAKE="${AWAKE_FILE}"`), 'idle_shutdown.sh names the file')
+  assert.match(script, /stat -c %Y "\$\{PHOTOS_AWAKE\}".*< 150/)
+  // (the only place of the extension that knows it: lib/awake.js - the exchange in 1.6.0 stays small)
+  const own = (dir) =>
+    fs
+      .readdirSync(dir, { withFileTypes: true })
+      .flatMap((e) =>
+        e.isDirectory() ? (e.name === 'test' ? [] : own(path.join(dir, e.name))) : [path.join(dir, e.name)],
+      )
+  const users = own(path.join(__dirname, '..'))
+    .filter((f) => f.endsWith('.js'))
+    .filter((f) => fs.readFileSync(f, 'utf8').includes('photos-awake'))
+    .map((f) => path.relative(path.join(__dirname, '..'), f))
+  assert.deepEqual(users, [path.join('lib', 'awake.js')])
+})
+
 test('D-05: a download cut by a power loss - at the next start its half files go, it does not start again, the app says so', () => {
   const media = fs.mkdtempSync(path.join(os.tmpdir(), 'abs-media-'))
   const half = path.join(media, '.audiobookshelf-partial', 'en-c')

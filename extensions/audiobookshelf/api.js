@@ -8,6 +8,7 @@ const library = require('./lib/library.js')
 const { createCovers } = require('./lib/covers.js')
 const { issueToken, emptyDataDir } = require('./lib/wipe.js')
 const { createSelection, MAX_TAGS } = require('./lib/selection.js')
+const { createAwake } = require('./lib/awake.js')
 const { createListening, fromBox } = require('./lib/listen.js')
 const { createCopies } = require('./lib/copies.js')
 const { createDownloads, sizeText, DL, HINT } = require('./lib/download.js')
@@ -343,8 +344,15 @@ exports.activate = (host, deps = {}) => {
         libStale = true
         void check()
       },
+      onStart: () => awake.poke(),
       ...(deps.downloadDeps ?? {}),
     })
+  // (FA-040: the box stays on while a download loads or waits - the transitional way of lib/awake.js, NFA-009)
+  const awake = createAwake({
+    busy: () => downloads.job !== null || downloads.queue.length > 0,
+    log,
+    ...(deps.awake ?? {}),
+  })
 
   const network = async () => {
     try {
@@ -1297,6 +1305,7 @@ exports.activate = (host, deps = {}) => {
       clearTimeout(timer)
       listening.close()
       downloads.stopAll()
+      awake.stop()
     },
     /** For the parts of the next milestones: the state, the client and requests with the account's token. */
     state: () => ({ conn, auth: authState() }),

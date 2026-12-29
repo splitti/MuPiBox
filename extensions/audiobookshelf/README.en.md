@@ -206,6 +206,7 @@ A downloaded audiobook then lies like any other audiobook of the box under `medi
 - **Nothing half:** the box loads into a hidden folder and moves the book to its place only when all files are complete. On a break, also by a power loss, it deletes the half files. An interrupted download does not start again by itself.
 - **Breaks:** if the connection breaks off or the server does not answer for 30 seconds, the box tries three more times from where it got to. Then it gives up.
 - Signing out or another server cancels running and waiting downloads. The downloaded books stay on the box.
+- **The box stays on while downloading.** If an idle shutdown is set in the app, the box does not switch off while a download loads or waits. After that the idle time counts from the start, at the earliest about two and a half minutes after the last download. A failed or cancelled download does not keep the box awake. Switching off by hand, the sleep timer and an empty battery work as always (then "Nothing half" applies). Until the box's core has a function of its own for this, the extension uses the signal with which the photos on the display keep the box awake as well.
 
 ## Errors and what you can do
 

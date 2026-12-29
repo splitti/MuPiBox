@@ -128,6 +128,8 @@ function createDownloads(deps) {
     if (job || !queue.length) return
     const next = queue.shift()
     void run(next)
+    // (FA-040: a download runs - the box stays on while it and the ones waiting load, lib/awake.js)
+    deps.onStart?.()
   }
 
   /** One file to `target`, from the byte `have` on; resolves when the server's answer ended (complete or not). */
