@@ -804,6 +804,41 @@ test('OIDC way 2 succeeds with the right code', async (t) => {
   assert.deepEqual(ok.body, { ok: true, message: 'Angemeldet als mupibox' })
 })
 
+test('FA-042: an account without the right to download signs in on all three ways, with a warning; with the right there is none', async (t) => {
+  const way = {
+    local: (box) =>
+      box.call('post', '/loginlocal', { body: { values: { username: 'mupibox', password: 'right-password' } } }),
+    apikey: (box) => box.call('post', '/loginkey', { body: { values: { apiKey: 'valid-api-key' } } }),
+    oidc: async (box) => {
+      const link = (await box.call('get', '/loginoidc')).body.fields.find((f) => f.key === 'link').value
+      const state = new URL(link).searchParams.get('s')
+      return box.call('post', '/loginoidc', {
+        body: { values: { link, returned: `audiobookshelf://oauth?code=good-code&state=${state}` } },
+      })
+    },
+  }
+  for (const method of ['local', 'apikey', 'oidc']) {
+    for (const may of [false, true]) {
+      const { abs, box, ext } = await setup(t, { authMethod: method, oidcRedirect: 'audiobookshelf://oauth' })
+      abs.users.mupibox.permissions.download = may
+      const answer = await way[method](box)
+      assert.deepEqual(answer.body, { ok: true, message: 'Angemeldet als mupibox' }, method)
+      await ext.check()
+      const r = await rows(box)
+      assert.equal(r.Anmeldung.value, 'Angemeldet als mupibox', method)
+      if (may) assert.equal(r.Herunterladen, undefined, method)
+      else
+        assert.deepEqual(r.Herunterladen, {
+          label: 'Herunterladen',
+          value: 'Das Recht zum Herunterladen fehlt',
+          tone: 'warn',
+        })
+      // (streaming does not need it: the books are there)
+      assert.ok(Number(r.Hörbücher.value) > 0, method)
+    }
+  }
+})
+
 test('OIDC: cancelled at the provider or too late -> "Bitte erneut anmelden" (V-07)', async (t) => {
   let clock = 1000
   const { box } = await setup(t, { authMethod: 'oidc', oidcRedirect: 'audiobookshelf://oauth' }, { now: () => clock })

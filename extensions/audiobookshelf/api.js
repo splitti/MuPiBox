@@ -77,7 +77,7 @@ const ROW = {
   relogin: 'Neu anmelden',
   method: 'Anmeldeweg',
   download: 'Herunterladen',
-  noDownload: 'Für dieses Konto nicht erlaubt',
+  noDownload: 'Das Recht zum Herunterladen fehlt',
   home: 'Heimnetz',
   wifi: 'WLAN der Box',
   noWifi: 'Kein WLAN',
@@ -378,7 +378,11 @@ exports.activate = (host, deps = {}) => {
         const a = account.current(s.server)
         if (a && !a.invalid && now() - whoAt > WHO_EVERY_MS) {
           try {
-            await account.authorized(client, (token) => client.me(token))
+            const user = await account.authorized(client, (token) => client.me(token))
+            const could = a.user.canDownload
+            // (the right to download may change at the server: the arrows at the display follow - FA-043)
+            if (account.updateUser(s.server, user) && could !== user.canDownload)
+              log.info(`[audiobookshelf] the account may ${user.canDownload ? 'now' : 'no longer'} download`)
             whoAt = now()
           } catch (error) {
             if (error.kind === 'cert' || error.kind === 'unreachable') {
@@ -555,6 +559,7 @@ exports.activate = (host, deps = {}) => {
             button,
           })
         rows.push({ label: ROW.method, value: METHOD_TEXT[a.method] ?? a.method })
+        // (FA-042: signed in all the same - streaming and progress work without the right; only downloads need it)
         if (auth === 'ok' && a.user.canDownload === false)
           rows.push({ label: ROW.download, value: ROW.noDownload, tone: 'warn' })
         if (auth === 'ok' && conn === 'connected') {
@@ -906,7 +911,9 @@ exports.activate = (host, deps = {}) => {
     const states = downloads.states()
     const jobs = {}
     for (const b of books) if (states[b.id]) jobs[b.id] = states[b.id]
-    res.json({ local: books.filter((b) => names.has(nameKey(b.title))).map((b) => b.id), jobs })
+    // (FA-043: without the right to download no arrow at the display; a download already running still shows how far it is)
+    const can = account.current(settings.server)?.user?.canDownload !== false
+    res.json({ local: books.filter((b) => names.has(nameKey(b.title))).map((b) => b.id), jobs, can })
   })
 
   host.route(

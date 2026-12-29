@@ -719,12 +719,14 @@ export function activate(api) {
           if (data && carousel && look(config).key !== carouselKey.split('|').slice(0, 9).join('|')) render(true)
         })
         relook.observe(document.body, { attributes: true, attributeFilter: ['class'] })
-        let dl = null // what /downloads said last: { local: [ids], jobs: { id: { state, percent } } }
+        let dl = null // what /downloads said last: { local: [ids], jobs: { id: { state, percent } }, can }
 
         /** The arrows of the books shown, as the API part says. */
         const paint = () => {
           if (!dl) return
-          const here = new Set(dl.local)
+          const local = new Set(dl.local)
+          // (FA-043: the account may not download - no arrow, as for a book on the box; a running download keeps its ring)
+          const here = { has: (bookId) => !dl.can || local.has(bookId) }
           for (const node of scroll.querySelectorAll('.abs-book')) {
             const button = node.querySelector('.abs-dl')
             if (button) showState(button, here.has(node.dataset.id), dl.jobs[node.dataset.id])
@@ -744,13 +746,13 @@ export function activate(api) {
           a.innerHTML = DOWN_SVG
           if (!arrows.has(item.id)) arrows.set(item.id, new Set())
           arrows.get(item.id).add(a)
-          if (dl) showState(a, new Set(dl.local).has(item.id), dl.jobs[item.id])
+          if (dl) showState(a, !dl.can || new Set(dl.local).has(item.id), dl.jobs[item.id])
           return a
         }
         const askDownloads = async () => {
           const next = await api.fetchApi(`/downloads?lib=${encodeURIComponent(id)}`)
           if (closed || !next || !Array.isArray(next.local)) return
-          dl = { local: next.local, jobs: next.jobs ?? {} }
+          dl = { local: next.local, jobs: next.jobs ?? {}, can: next.can !== false }
           paint()
         }
         /** A book's tile: a tap plays it, a tap on its arrow downloads it. */

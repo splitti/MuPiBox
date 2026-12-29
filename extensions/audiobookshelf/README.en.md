@@ -11,7 +11,7 @@ This guide has two parts: [In the parents' app](#in-the-parents-app) (setup, dow
 ## Before you start
 
 - **A separate account for the box:** Create a separate account for the box on the Audiobookshelf server. Otherwise the box's listening progress and your own overwrite each other.
-- **"Download" permission:** The box's account needs the "Download" permission on the server. The box only sees the libraries that account is allowed to see.
+- **"Download" permission:** The box's account needs the "Download" permission on the server only for downloads. Streaming and progress work without it. Without it the sign-in still works; the app then warns "The right to download is missing" and the display shows no download arrows. The box only sees the libraries that account is allowed to see.
 - **New sign-in after 30 days:** With user name and password or with OIDC, you have to sign in again if the box had no connection to the server for 30 days. This is the Audiobookshelf default.
 - **API key only from the admin:** Only an admin of the Audiobookshelf server can create an API key. It stays valid until it expires or is deleted on the server.
 - **OIDC redirect address without a port:** OIDC needs a redirect address registered on the server. Audiobookshelf doesn't allow a port in it, see [OIDC](#oidc).
@@ -106,6 +106,7 @@ The page has two blocks: **Result of the check** under the address (server, conn
 | Connection: Server not reachable | The box may connect, but the server doesn't answer. |
 | Connection: Certificate invalid | The server's `https` certificate isn't valid (see the switch for self-signed certificates). |
 | Sign-in: Sign in again | The server no longer accepts the sign-in. Sign in again. |
+| Download: The right to download is missing | The account may not download on the server. Streaming works; the display shows no download arrows. Give it the "Download" permission on the server; the arrows come back with the next check of the account (up to 10 minutes). |
 | Audiobooks: a number, Libraries: names | The display shows this many audiobooks in these libraries. |
 | Audiobooks: No audiobooks found | The account sees no audiobook library, or no title has the tag of the filter. |
 | Downloads: Free storage, Loading, Waiting, Last | See [Downloading and deleting in the app](#downloading-and-deleting-in-the-app). |
@@ -231,7 +232,7 @@ A downloaded audiobook then lies like any other audiobook of the box under `medi
 | Server does not answer (D-04) | "The server does not answer" | Check the server, load again later. |
 | Box goes off while loading (D-05) | In the app "The download was interrupted" | Load again. Half files are deleted. |
 | Book is on the box already (D-06) | "The audiobook is on the box already" | Nothing. To load it anew, delete the copy first. |
-| Account may not download (D-07) | "No permission to download", in the app with a hint about the permission | Give the box's account the "Download" permission on the server. |
+| Account may not download (D-07) | In the app "The right to download is missing", no download arrows on the display. If the permission is taken away during a download: "No permission to download" | Give the box's account the "Download" permission on the server. |
 | Sign-in expired (D-08) | "Please sign in again in the admin app" | Sign in again. |
 | Book deleted on the server (D-09) | "The audiobook is no longer available" | Nothing. The box reloads the list. |
 | File incomplete (D-10) | "Download faulty" (only after three new tries) | Load again later, else check the file on the server. |

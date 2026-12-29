@@ -40,7 +40,6 @@
   "Nicht angemeldet": "Not signed in",
   "Neu anmelden": "Sign in again",
   "Herunterladen": "Download",
-  "Für dieses Konto nicht erlaubt": "Not allowed for this account",
   "Heimnetz": "Home network",
   "WLAN der Box": "WiFi of the box",
   "Kein WLAN": "No WiFi",
@@ -136,5 +135,6 @@
   "Alle Daten der Erweiterung gelöscht": "All data of the extension deleted",
   "Daten gelöscht, die Einstellungen konnten nicht zurückgesetzt werden": "Data deleted, the settings could not be reset",
   "Ein Haken lädt ein Hörbuch auf die Box. Es liegt dann unter Hörbücher › Serie › Nummer und Titel (ohne Serie: Hörbücher › Titel › Titel), mit Cover, und spielt auch ohne Verbindung. Am Display geht das mit dem Pfeil am Cover. Die Box spielt mp3, flac, wav, wma, ogg, opus und m4a, kein m4b.": "A tick loads an audiobook to the box. It then lies under Audiobooks › series › number and title (no series: Audiobooks › title › title), with its cover, and plays without a connection too. On the display, the arrow at the cover does it. The box plays mp3, flac, wav, wma, ogg, opus and m4a, no m4b.",
-  "Alle Daten der Erweiterung löschen? Die Box meldet sich ab und vergisst Einstellungen und wartende Hörstände. Heruntergeladene Hörbücher bleiben.": "Delete all data of the extension? The box signs out and forgets the settings and waiting progress. Downloaded audiobooks stay."
+  "Alle Daten der Erweiterung löschen? Die Box meldet sich ab und vergisst Einstellungen und wartende Hörstände. Heruntergeladene Hörbücher bleiben.": "Delete all data of the extension? The box signs out and forgets the settings and waiting progress. Downloaded audiobooks stay.",
+  "Das Recht zum Herunterladen fehlt": "The right to download is missing"
 }

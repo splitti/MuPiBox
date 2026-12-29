@@ -103,6 +103,16 @@ function createAccount({ store, log, now = () => Date.now() }) {
       }
     },
 
+    /** What the server says of the user now (the check every 10 minutes): kept when it changed, e.g. the right to download (FA-043). */
+    updateUser(server, user) {
+      const a = this.current(server)
+      if (!a || !user || String(user.id) !== String(a.user?.id)) return false
+      const next = { ...a.user, ...user }
+      if (Object.keys(next).every((k) => next[k] === a.user[k])) return false
+      save({ ...a, user: next })
+      return true
+    },
+
     /** Signs out: ends the session at the server (if it answers) and forgets the account. */
     async clear(client) {
       const before = account

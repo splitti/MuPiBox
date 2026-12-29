@@ -11,7 +11,7 @@ Die Anleitung hat zwei Teile: [In der App der Eltern](#in-der-app-der-eltern) (E
 ## Bevor du anfängst
 
 - **Eigenes Konto für die Box:** Lege am Audiobookshelf-Server ein eigenes Konto für die Box an. Sonst überschreiben sich die Hörstände der Box und deine eigenen gegenseitig.
-- **Recht „Herunterladen“:** Das Konto der Box braucht am Server das Recht „Herunterladen“. Die Box sieht nur die Bibliotheken, die das Konto sehen darf.
+- **Recht „Herunterladen“:** Nur zum Herunterladen braucht das Konto der Box am Server das Recht „Herunterladen“. Streamen und Hörstände gehen auch ohne. Fehlt das Recht, klappt die Anmeldung trotzdem, die App warnt dann „Das Recht zum Herunterladen fehlt“ und das Display zeigt keine Download-Pfeile. Die Box sieht nur die Bibliotheken, die das Konto sehen darf.
 - **Neue Anmeldung nach 30 Tagen:** Mit Benutzername und Passwort oder mit OIDC ist eine neue Anmeldung nötig, wenn die Box 30 Tage lang keine Verbindung zum Server hatte. Das ist die Voreinstellung von Audiobookshelf.
 - **API-Key nur vom Admin:** Einen API-Key kann nur ein Admin des Audiobookshelf-Servers anlegen. Er gilt, bis er am Server abläuft oder gelöscht wird.
 - **OIDC-Rücksprungadresse ohne Port:** Für OIDC muss am Server eine Rücksprungadresse eingetragen werden. Audiobookshelf erlaubt darin keinen Port, siehe [OIDC](#oidc).
@@ -106,6 +106,7 @@ Die Seite hat zwei Blöcke: **Ergebnis der Prüfung** unter der Adresse (Server,
 | Verbindung: Server nicht erreichbar | Die Box dürfte sich verbinden, aber der Server antwortet nicht. |
 | Verbindung: Zertifikat ungültig | Das `https`-Zertifikat des Servers ist nicht gültig (siehe Schalter für selbst signierte Zertifikate). |
 | Anmeldung: Neu anmelden | Der Server nimmt die Anmeldung nicht mehr an. Neu anmelden. |
+| Herunterladen: Das Recht zum Herunterladen fehlt | Das Konto darf am Server nicht herunterladen. Streamen geht, das Display zeigt keine Download-Pfeile. Am Server das Recht „Herunterladen“ geben, dann kommen die Pfeile mit der nächsten Prüfung des Kontos (bis zu 10 Minuten) wieder. |
 | Hörbücher: Zahl, Bibliotheken: Namen | So viele Hörbücher in diesen Bibliotheken zeigt das Display. |
 | Hörbücher: Keine Hörbücher gefunden | Das Konto sieht keine Hörbuch-Bibliothek, oder kein Titel hat das Schlagwort des Filters. |
 | Downloads: Speicher frei, Lädt, Wartet, Zuletzt | Siehe [Herunterladen und Löschen in der App](#herunterladen-und-löschen-in-der-app). |
@@ -231,7 +232,7 @@ Ein heruntergeladenes Hörbuch liegt danach wie jedes andere Hörbuch der Box un
 | Server antwortet nicht (D-04) | „Server antwortet nicht“ | Server prüfen, später neu laden. |
 | Box geht während des Ladens aus (D-05) | In der App „Download wurde unterbrochen“ | Neu laden. Halbe Dateien sind gelöscht. |
 | Buch liegt schon auf der Box (D-06) | „Hörbuch ist schon auf der Box“ | Nichts. Zum neu Laden erst die Kopie löschen. |
-| Konto darf nicht herunterladen (D-07) | „Keine Berechtigung zum Herunterladen“, in der App mit dem Hinweis auf das Recht | Am Server dem Konto der Box das Recht „Herunterladen“ geben. |
+| Konto darf nicht herunterladen (D-07) | In der App „Das Recht zum Herunterladen fehlt“, am Display keine Download-Pfeile. Wird das Recht erst während eines Downloads entzogen: „Keine Berechtigung zum Herunterladen“ | Am Server dem Konto der Box das Recht „Herunterladen“ geben. |
 | Anmeldung abgelaufen (D-08) | „Bitte in der Admin-Oberfläche neu anmelden“ | Neu anmelden. |
 | Buch am Server gelöscht (D-09) | „Hörbuch nicht mehr verfügbar“ | Nichts. Die Box lädt die Liste neu. |
 | Datei unvollständig (D-10) | „Download fehlerhaft“ (erst nach drei neuen Versuchen) | Später neu laden, sonst die Datei am Server prüfen. |

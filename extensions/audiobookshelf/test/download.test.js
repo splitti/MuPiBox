@@ -19,12 +19,13 @@ const COLLECTION = 'audiobook/Collection of Beatrix Potter Stories/Collection of
 const PETER = ['audiobook', 'Peter Rabbit', '01 - The Tale of Peter Rabbit']
 
 /** A box signed in, downloads with short waits; `statfs` as the card says it. */
-async function box(t, { statfs = () => BIG, media, ...options } = {}) {
+async function box(t, { statfs = () => BIG, media, ext = {}, ...options } = {}) {
   const dir = media ?? fs.mkdtempSync(path.join(os.tmpdir(), 'abs-media-'))
   const got = await signedIn(t, {
     ...options,
     media: dir,
     ext: {
+      ...ext,
       downloadDeps: {
         statfs,
         retryMs: [20, 20, 20],
@@ -374,6 +375,28 @@ test('D-07: the account may not download - it does not start ("Keine Berechtigun
   // (known before: not even started)
   b.ext._account.raw.user.canDownload = false
   assert.deepEqual(await b.box.ask('/download?id=en-1'), { ok: false, kind: 'forbidden' })
+})
+
+test('FA-043: without the right to download the display shows no arrow; the check of the account (every 10 minutes) follows the server', async (t) => {
+  const clock = { t: 1_000_000 }
+  const b = await box(t, { ext: { now: () => clock.t } })
+  const shown = async () => (await call(b, 'get', '/downloads', { query: { lib: 'lib-en' } })).body
+  assert.equal((await shown()).can, true)
+  // (taken away at the server: the box knows it with the next check of the account, not before)
+  b.abs.users.mupibox.permissions.download = false
+  await b.ext.check()
+  assert.equal((await shown()).can, true)
+  clock.t += 10 * 60 * 1000 + 1
+  await b.ext.check()
+  assert.equal((await shown()).can, false)
+  assert.ok(b.box.lines.some(([, l]) => /the account may no longer download/.test(l)))
+  assert.deepEqual(await b.box.ask('/download?id=en-1'), { ok: false, kind: 'forbidden' })
+  // (given again: the arrows come back with the next check)
+  b.abs.users.mupibox.permissions.download = true
+  clock.t += 10 * 60 * 1000 + 1
+  await b.ext.check()
+  assert.equal((await shown()).can, true)
+  assert.ok(b.box.lines.some(([, l]) => /the account may now download/.test(l)))
 })
 
 test('D-08: the sign-in is no longer accepted - renewed once, else given up: "Bitte in der Admin-Oberfläche neu anmelden"', async (t) => {
