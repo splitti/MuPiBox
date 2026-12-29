@@ -127,7 +127,6 @@
   "Beispiel: audiobookshelf://oauth?code=…&state=… Nur nötig, wenn der Browser nicht von selbst zur Box zurückkehrt.": "Example: audiobookshelf://oauth?code=…&state=… Only needed if the browser does not come back to the box by itself.",
   "Als Anmeldeweg OIDC wählen.": "Choose OIDC as the way to sign in.",
   "Daten der Erweiterung": "Data of the extension",
-  "Vor dem Entfernen der Erweiterung: „Alle Daten löschen“ meldet die Box ab und löscht Anmeldung, Einstellungen, Cover und gemerkte Hörstände von der Box. Die Box behält sie sonst nach dem Entfernen für eine spätere Neuinstallation. Heruntergeladene Hörbücher bleiben auf der Box.": "Before removing the extension: \"Delete all data\" signs the box out and deletes the sign-in, settings, covers and kept progress from the box. Otherwise the box keeps them after the removal, for a later new install. Downloaded audiobooks stay on the box.",
   "Alle Daten löschen": "Delete all data",
   "Alle Daten der Erweiterung gelöscht": "All data of the extension deleted",
   "Daten gelöscht, die Einstellungen konnten nicht zurückgesetzt werden": "Data deleted, the settings could not be reset",
@@ -138,5 +137,8 @@
   "Noch keine Schlagwörter. Ist die Box verbunden und angemeldet?": "No tags yet. Is the box connected and signed in?",
   "Am Server nicht mehr vergeben": "No longer used on the server",
   "Kontorechte am Server und gewählte Schlagwörter prüfen": "Check the account's permissions on the server and the tags chosen",
-  "Schlagwörter": "Tags"
+  "Schlagwörter": "Tags",
+  "Vor dem Entfernen der Erweiterung: „Alle Daten löschen“ meldet die Box ab und löscht Anmeldung, Einstellungen, gewählte Schlagwörter, Cover und gemerkte Hörstände von der Box. Die Box behält sie sonst nach dem Entfernen für eine spätere Neuinstallation. Heruntergeladene Hörbücher bleiben auf der Box.": "Before removing the extension: \"Delete all data\" signs the box out and deletes the sign-in, settings, tags chosen, covers and kept progress from the box. Otherwise the box keeps them after removal for a later reinstall. Downloaded audiobooks stay on the box.",
+  "Automatisch herunterladen": "Download automatically",
+  "Hörbücher mit mindestens einem der angekreuzten Schlagwörter lädt die Box von selbst herunter, eines nach dem anderen, auch später am Server neu markierte. Nichts angekreuzt: aus. Unabhängig von den Schlagwörtern der Anzeige. Ein unten gelöschtes Hörbuch lädt sie nicht wieder von selbst.": "The box downloads audiobooks with at least one of the tags ticked by itself, one after the other, also ones tagged on the server later. Nothing ticked: off. Independent of the tags of the display. An audiobook deleted below is not downloaded again by itself."
 }

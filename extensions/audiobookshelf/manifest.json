@@ -177,6 +177,14 @@
         "state": "/api/ext/audiobookshelf/dlstate"
       },
       {
+        "type": "checklist",
+        "label": "Automatisch herunterladen",
+        "state": "/api/ext/audiobookshelf/autotags",
+        "post": "/api/ext/audiobookshelf/autopick",
+        "empty": "Noch keine Schlagwörter. Ist die Box verbunden und angemeldet?",
+        "help": "Hörbücher mit mindestens einem der angekreuzten Schlagwörter lädt die Box von selbst herunter, eines nach dem anderen, auch später am Server neu markierte. Nichts angekreuzt: aus. Unabhängig von den Schlagwörtern der Anzeige. Ein unten gelöschtes Hörbuch lädt sie nicht wieder von selbst."
+      },
+      {
         "type": "form",
         "label": "Hörbücher suchen",
         "form": "/api/ext/audiobookshelf/dlsearchform",
@@ -206,7 +214,7 @@
         "type": "heading",
         "label": "Daten der Erweiterung",
         "card": true,
-        "help": "Vor dem Entfernen der Erweiterung: „Alle Daten löschen“ meldet die Box ab und löscht Anmeldung, Einstellungen, Cover und gemerkte Hörstände von der Box. Die Box behält sie sonst nach dem Entfernen für eine spätere Neuinstallation. Heruntergeladene Hörbücher bleiben auf der Box."
+        "help": "Vor dem Entfernen der Erweiterung: „Alle Daten löschen“ meldet die Box ab und löscht Anmeldung, Einstellungen, gewählte Schlagwörter, Cover und gemerkte Hörstände von der Box. Die Box behält sie sonst nach dem Entfernen für eine spätere Neuinstallation. Heruntergeladene Hörbücher bleiben auf der Box."
       },
       {
         "type": "action",

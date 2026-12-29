@@ -85,9 +85,14 @@ The address under "Sign-in page" is good for 10 minutes. After that, tap **Reset
 
 ### Downloading and deleting in the app
 
-The card "Download" has four parts:
+The card "Download" has five parts:
 
 - **Downloads** shows the free storage, what is loading (with percent and "Cancel"), what is waiting and how the last download ended, with the cause of an error.
+- **Download automatically:** the same tags as for the display, but a choice of its own. The box downloads audiobooks with at least one of the tags ticked here by itself, one after the other, also those that get the tag on the server later (the box sees that at the next load of the library, after about 5 minutes at the latest). This also works for audiobooks the display hides right now. Nothing ticked: off, waiting automatic downloads leave the row. A download by hand comes before the automatic ones.
+  - An audiobook you delete under "On the box" is not downloaded again by itself, not even after a restart or an update. If you download it by hand, it is a normal book again.
+  - If a book is on the box already or has a format the box doesn't play (m4b), the box skips it without a message. A cancelled or failed automatic download only comes again after a restart or a changed choice. If the storage is full, "Last" says so and the auto-download pauses just as long.
+  - If the account lacks the "Download" permission, nothing is downloaded automatically.
+  - If switching off interrupts an automatic download, it starts from the beginning after the next start.
 - **Search:** enter a title or author and tap "Search". The list below shows at most 300 books. With more books, the list says for example "300 / 1200"; then the search helps.
 - **Audiobooks on the server:** a tick downloads the book. Books on the box are ticked already. Taking the tick off deletes nothing.
 - **On the box:** the downloaded books. The bin deletes the copy on the box, after a question. The book stays on the server. The list loads when the page opens; a download that just finished shows after reloading the page. Copies you put there yourself are not in the list; delete them in the box's library as usual.

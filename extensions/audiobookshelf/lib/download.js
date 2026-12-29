@@ -104,7 +104,7 @@ function createDownloads(deps) {
   const media = () => host.paths?.media ?? ''
   const marker = path.join(host.dataDir, 'download.json')
 
-  let queue = [] // [{ id, title, author, size, from }]
+  let queue = [] // [{ id, title, author, size, from }] - from: 'box', 'app' or 'auto' (FA-044)
   let job = null // { id, title, author, from, total, done, abort }
   let last = null // { id, title, kind, need?, free?, at }
   let forgotten = false // "Alle Daten löschen": a download cut by it is not "the last one"
@@ -330,16 +330,22 @@ function createDownloads(deps) {
       // (the card is read-only: writing the files finds out)
     }
     const partial = path.join(media(), PARTIAL, safeName(entry.id) || 'book')
+    let ended = 'done'
     try {
       const rel = await fetchBook(entry, partial, controller.signal)
       last = { id: entry.id, title: entry.title, kind: 'done', at: now() }
-      log.info(`[audiobookshelf] downloaded: ${rel}`)
+      log.info(`[audiobookshelf] downloaded${entry.from === 'auto' ? ' (auto)' : ''}: ${rel}`)
       deps.changedLibrary?.()
     } catch (error) {
       const kind = controller.signal.aborted ? 'cancelled' : error.dl && DL[error.dl] ? error.dl : 'server'
-      if (!forgotten) last = { id: entry.id, title: entry.title, kind, need: error.need, free: error.free, at: now() }
+      ended = kind
+      // (FA-044: an automatic one the box cannot play or that is there already is left out without a word - D-15, D-06)
+      const quiet = entry.from === 'auto' && (kind === 'format' || kind === 'exists')
+      if (!forgotten && !quiet)
+        last = { id: entry.id, title: entry.title, kind, need: error.need, free: error.free, at: now() }
       const why = error.why ?? error.code ?? error.status ?? ''
       if (kind === 'cancelled') log.info(`[audiobookshelf] download of "${entry.title}" cancelled`)
+      else if (quiet) log.info(`[audiobookshelf] auto-download of "${entry.title}" left out: ${kind}`)
       else
         (log.error ?? log.warn)(
           `[audiobookshelf] download of "${entry.title}" failed: ${kind}${why ? ` (${why})` : ''}`,
@@ -359,6 +365,7 @@ function createDownloads(deps) {
       }
       job = null
       forgotten = false
+      deps.onEnd?.(entry, ended)
       kick()
     }
   }
@@ -384,7 +391,11 @@ function createDownloads(deps) {
       } catch {
         // (not known)
       }
-      queue.push({ id, title: book.title, author: book.author, size: book.size || 0, from })
+      const entry = { id, title: book.title, author: book.author, size: book.size || 0, from }
+      // (FA-044: one wished for by hand comes before the automatic ones)
+      const firstAuto = from === 'auto' ? -1 : queue.findIndex((e) => e.from === 'auto')
+      if (firstAuto < 0) queue.push(entry)
+      else queue.splice(firstAuto, 0, entry)
       const waiting = !!job
       kick()
       return { ok: true, kind: waiting ? 'queued' : 'started' }
@@ -395,13 +406,19 @@ function createDownloads(deps) {
         job.abort()
         return true
       }
-      const before = queue.length
-      queue = queue.filter((e) => id !== undefined && e.id !== id)
-      if (queue.length !== before) {
+      const gone = queue.filter((e) => id === undefined || e.id === id)
+      queue = queue.filter((e) => !gone.includes(e))
+      if (gone.length) {
         log.info('[audiobookshelf] waiting downloads cancelled')
+        // (FA-044: cancelled by hand - the auto-download leaves them out from now on)
+        for (const e of gone) deps.onEnd?.(e, 'cancelled')
         return true
       }
       return false
+    },
+    /** The automatic ones that wait leave the row (FA-044: switched off, or the card is full). */
+    dropAuto() {
+      queue = queue.filter((e) => e.from !== 'auto')
     },
     /** Everything is stopped (signed out, another server, the extension stops). */
     stopAll() {

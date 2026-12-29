@@ -85,9 +85,14 @@ Die Adresse unter „Anmeldeseite“ gilt 10 Minuten. Danach auf **Zurücksetzen
 
 ### Herunterladen und Löschen in der App
 
-Die Karte „Herunterladen“ hat vier Teile:
+Die Karte „Herunterladen“ hat fünf Teile:
 
 - **Downloads** zeigt den freien Speicher, was gerade lädt (mit Prozent und „Abbrechen“), was wartet und wie der letzte Download ausging, bei einem Fehler mit der Ursache.
+- **Automatisch herunterladen:** dieselben Schlagwörter wie bei der Anzeige, aber eine eigene Auswahl. Hörbücher mit mindestens einem der hier angekreuzten Schlagwörter lädt die Box von selbst, eines nach dem anderen, auch solche, die am Server erst später das Schlagwort bekommen (die Box sieht das beim nächsten Laden der Bibliothek, spätestens nach etwa 5 Minuten). Das geht auch für Hörbücher, die die Anzeige gerade ausblendet. Nichts angekreuzt: aus, wartende automatische Downloads fallen aus der Reihe. Ein Download von Hand kommt vor den automatischen dran.
+  - Ein Hörbuch, das du unter „Auf der Box“ löschst, lädt die Box nicht wieder von selbst, auch nicht nach einem Neustart oder Update. Lädst du es von Hand, gilt es wieder als normales Buch.
+  - Liegt ein Buch schon auf der Box oder hat es ein Format, das die Box nicht spielt (m4b), überspringt die Box es ohne Meldung. Ein abgebrochener oder fehlgeschlagener automatischer Download kommt erst nach einem Neustart oder einer geänderten Auswahl wieder dran. Ist der Speicher voll, steht das unter „Zuletzt“ und der Auto-Download pausiert ebenso lange.
+  - Fehlt dem Konto das Recht „Herunterladen“, lädt nichts automatisch.
+  - Unterbricht das Ausschalten einen automatischen Download, beginnt er nach dem nächsten Start von vorn.
 - **Suche:** Titel oder Autor eingeben und „Suchen“ tippen. Die Liste darunter zeigt höchstens 300 Bücher. Bei mehr Büchern steht über der Liste zum Beispiel „300 / 1200“, dann hilft die Suche.
 - **Hörbücher am Server:** Ein Haken lädt das Buch herunter. Bücher auf der Box haben schon einen Haken. Den Haken wegnehmen löscht nichts.
 - **Auf der Box:** die heruntergeladenen Bücher. Der Papierkorb löscht die Kopie auf der Box, nach einer Rückfrage. Am Server bleibt das Buch. Die Liste lädt beim Öffnen der Seite; ein eben fertig gewordener Download erscheint nach dem Neuladen der Seite. Selbst abgelegte Kopien stehen nicht in der Liste, die löschst du wie gewohnt in der Bibliothek der Box.

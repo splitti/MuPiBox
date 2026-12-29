@@ -331,6 +331,170 @@ test('D-14: cancelled in the app - it stops at once, its files go; the waiting o
   assert.equal(filesIn(path.join(b.media, 'audiobook')), null)
 })
 
+// ---- FA-044: the auto-download - the books with a tag chosen for it, one after the other ----
+
+/** A box with a clock (the libraries load again after 5 minutes) and tags at the server: id -> tags. */
+async function autoBox(t, tags, options = {}) {
+  const clock = { t: 1_000_000 }
+  const b = await box(t, { ...options, ext: { now: () => clock.t, ...(options.ext ?? {}) } })
+  // (the second and third Peter Rabbit get audio of their own: the fake has it only for the first)
+  const peter = b.abs.state.media['en-1']
+  for (const [id, title, ino] of [
+    ['en-2', 'The Tale of Benjamin Bunny', '7202'],
+    ['en-3', 'The Tale of the Flopsy Bunnies', '7203'],
+  ])
+    b.abs.state.media[id] = { ...peter, title, files: peter.files.map((f) => ({ ...f, ino })) }
+  setTags(b, tags)
+  await reloadLibraries(b, clock)
+  return { ...b, clock }
+}
+function setTags(b, tags) {
+  for (const lib of b.abs.state.libraries)
+    for (const item of lib.items) if (Object.hasOwn(tags, item.id)) item.media.tags = tags[item.id]
+}
+async function reloadLibraries(b, clock) {
+  clock.t += 5 * 60 * 1000 + 1
+  await b.ext.check()
+  await settle()
+}
+const autoTick = async (b, id, checked = true) => (await call(b, 'post', '/autopick', { body: { id, checked } })).body
+const filterTick = async (b, id, checked = true) =>
+  (await call(b, 'post', '/filterpick', { body: { id, checked } })).body
+
+test('FA-044: the books with a tag chosen are loaded one after the other, also those the tabs hide; one tagged later comes by itself', async (t) => {
+  const b = await autoBox(t, { 'en-c': ['Gute Nacht'], 'en-1': ['gute nacht'], 'de-1': ['Kinder'] })
+  // (the tabs show only "Kinder": the auto-download has its own choice)
+  assert.deepEqual(await filterTick(b, 'kinder'), { ok: true })
+  const list = (await call(b, 'get', '/autotags')).body.rows
+  assert.deepEqual(
+    list.map((r) => [r.id, r.checked]),
+    [
+      ['gute nacht', false],
+      ['kinder', false],
+      ['klassiker', false],
+    ],
+  )
+  const asked = b.abs.state.calls.filter((c) => /\/api\/libraries/.test(c)).length
+  assert.deepEqual(await autoTick(b, 'gute nacht'), { ok: true })
+  await done(b)
+  // (no load of its own at the server: what was loaded is enough)
+  assert.equal(b.abs.state.calls.filter((c) => /\/api\/libraries/.test(c)).length, asked)
+  assert.equal(fs.existsSync(path.join(b.media, COLLECTION)), true)
+  assert.equal(fs.existsSync(path.join(b.media, ...PETER)), true)
+  assert.equal(b.ext.downloads.last.kind, 'done')
+  assert.ok(b.box.lines.some(([, l]) => /auto-download: 2 audiobooks in the row/.test(l)))
+  assert.ok(b.box.lines.some(([, l]) => /downloaded \(auto\): audiobook\/Peter Rabbit/.test(l)))
+  // (tagged at the server later: the next load of the libraries brings it)
+  setTags(b, { 'en-2': ['Gute Nacht'] })
+  await reloadLibraries(b, b.clock)
+  await done(b)
+  assert.equal(fs.existsSync(path.join(b.media, 'audiobook', 'Peter Rabbit', '02 - The Tale of Benjamin Bunny')), true)
+  // (on the box already: nothing again, nothing said)
+  const last = b.ext.downloads.last
+  await reloadLibraries(b, b.clock)
+  await done(b)
+  assert.equal(b.ext.downloads.last, last)
+  // (nothing ticked: off)
+  assert.deepEqual(await autoTick(b, 'gute nacht', false), { ok: true })
+  setTags(b, { 'en-3': ['Gute Nacht'] })
+  await reloadLibraries(b, b.clock)
+  await done(b)
+  assert.equal(
+    fs.existsSync(path.join(b.media, 'audiobook', 'Peter Rabbit', '03 - The Tale of the Flopsy Bunnies')),
+    false,
+  )
+})
+
+test('FA-044, F-045: a book deleted in the app stays deleted - also after a restart; loaded by hand it is a normal book again', async (t) => {
+  const b = await autoBox(t, { 'en-c': ['Auto'] })
+  await autoTick(b, 'auto')
+  await done(b)
+  const rel = COLLECTION
+  assert.equal((await call(b, 'post', '/dldelete', { body: { id: rel } })).body.ok, true)
+  await reloadLibraries(b, b.clock)
+  await done(b)
+  assert.equal(fs.existsSync(path.join(b.media, rel)), false)
+  const kept = JSON.parse(fs.readFileSync(path.join(b.box.host.dataDir, 'selection.json'), 'utf8'))
+  assert.deepEqual(kept, { filter: [], auto: ['Auto'], deleted: ['en-c'] })
+  // (by hand: it loads, and it is off the list)
+  assert.equal((await call(b, 'post', '/dlpick', { body: { id: 'en-c', checked: true } })).body.ok, true)
+  await done(b)
+  assert.equal(fs.existsSync(path.join(b.media, rel)), true)
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(b.box.host.dataDir, 'selection.json'), 'utf8')).deleted, [])
+})
+
+test('FA-044: one wished for by hand comes before the automatic ones; cancelled ones are not loaded again', async (t) => {
+  const b = await autoBox(t, { 'en-c': ['Auto'], 'en-1': ['Auto'], 'en-2': ['Auto'] })
+  b.abs.state.hangDownloads = true
+  await autoTick(b, 'auto')
+  await settle()
+  assert.equal(b.ext.downloads.job.id, 'en-c')
+  assert.deepEqual(
+    b.ext.downloads.queue.map((e) => e.id),
+    ['en-1', 'en-2'],
+  )
+  assert.equal((await b.box.ask('/download?id=en-3')).kind, 'queued')
+  assert.deepEqual(
+    b.ext.downloads.queue.map((e) => e.id),
+    ['en-3', 'en-1', 'en-2'],
+  )
+  // (cancelled in the app: the next loads leave them out)
+  b.ext.downloads.cancel('en-1')
+  b.abs.state.hangDownloads = false
+  b.ext.downloads.cancel('en-c')
+  await done(b)
+  await reloadLibraries(b, b.clock)
+  await done(b)
+  assert.equal(fs.existsSync(path.join(b.media, ...PETER)), false)
+  assert.equal(fs.existsSync(path.join(b.media, COLLECTION)), false)
+  assert.equal(fs.existsSync(path.join(b.media, 'audiobook', 'Peter Rabbit', '02 - The Tale of Benjamin Bunny')), true)
+})
+
+test('FA-044: the card full - one message in the app, no new try at every load; m4b and the account without the right: nothing, without a word', async (t) => {
+  const full = await autoBox(t, { 'en-c': ['Auto'], 'en-1': ['Auto'] }, { statfs: () => ({ bavail: 1, bsize: 1500 }) })
+  await autoTick(full, 'auto')
+  await done(full)
+  assert.equal(full.ext.downloads.last.kind, 'space')
+  assert.equal(full.box.lines.filter(([, l]) => /auto-download paused: the card is full/.test(l)).length, 1)
+  const at = full.ext.downloads.last.at
+  await reloadLibraries(full, full.clock)
+  await done(full)
+  assert.equal(full.ext.downloads.last.at, at)
+  assert.equal(full.abs.state.downloadCalls.length, 0)
+  // (D-15: an m4b book is left out, the last download stays what it was)
+  const m4b = await autoBox(t, { 'en-r': ['Auto'] })
+  await autoTick(m4b, 'auto')
+  await done(m4b)
+  assert.equal(m4b.ext.downloads.last, null)
+  assert.ok(
+    m4b.box.lines.some(([, l]) => /auto-download of "The Tale of Little Pig Robinson" left out: format/.test(l)),
+  )
+  await reloadLibraries(m4b, m4b.clock)
+  await done(m4b)
+  assert.equal(m4b.box.lines.filter(([, l]) => /left out: format/.test(l)).length, 1)
+  // (no right to download: nothing automatic - the warning of FA-042 says it)
+  const no = await autoBox(t, { 'en-c': ['Auto'] })
+  no.ext._account.raw.user.canDownload = false
+  await autoTick(no, 'auto')
+  await done(no)
+  assert.equal(no.ext.downloads.last, null)
+  assert.deepEqual(no.ext.downloads.queue, [])
+})
+
+test('FA-044: switched off, the waiting ones leave the row; the list is only for the parents', async (t) => {
+  const b = await autoBox(t, { 'en-c': ['Auto'], 'en-1': ['Auto'], 'en-2': ['Auto'] })
+  b.abs.state.hangDownloads = true
+  await autoTick(b, 'auto')
+  await settle()
+  assert.equal(b.ext.downloads.queue.length, 2)
+  await autoTick(b, 'auto', false)
+  assert.deepEqual(b.ext.downloads.queue, [])
+  for (const sub of ['/autotags', '/autopick']) assert.equal(b.box.routes.find((r) => r.sub === sub).session, true)
+  b.ext.downloads.cancel()
+  b.abs.state.hangDownloads = false
+  await done(b)
+})
+
 // ---- FA-040: the box stays on while a download loads (the transitional way, lib/awake.js - NFA-009) ----
 
 /** A box whose "not idle" file lies in a folder of the test, touched every `everyMs`. */

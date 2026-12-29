@@ -240,6 +240,8 @@ exports.activate = (host, deps = {}) => {
     libs = { key, at: now(), raw, seen, list: [] }
     libStale = false
     reshape()
+    // (FA-044: what the load brought is looked at for the auto-download - no request of its own at the server)
+    void autoRun()
   }
 
   /** The tabs from what was loaded, with the tags chosen now (FA-041: a tick in the app shows at once, the server is not asked). */
@@ -301,7 +303,23 @@ exports.activate = (host, deps = {}) => {
         for (const b of e.type === 'series' ? e.books : [e]) if (!seen.has(b.id)) seen.set(b.id, b)
     return [...seen.values()]
   }
-  const bookOn = (id) => allBooks().find((b) => b.id === id) ?? null
+  /** Every book loaded (FA-044: also those the tags chosen hide from the tabs), once each; built again only after a load. */
+  let loadedFor = null
+  let loaded = new Map()
+  const loadedBooks = () => {
+    if (loadedFor !== libs.raw) {
+      loadedFor = libs.raw
+      loaded = new Map()
+      for (const lib of library.shape(libs.raw, []))
+        for (const e of lib.entries) for (const b of e.type === 'series' ? e.books : [e]) loaded.set(b.id, b)
+    }
+    return loaded
+  }
+  /** A book that can be downloaded now: of the server and account the libraries were loaded for, while it is connected. */
+  const bookOn = (id) =>
+    conn === 'connected' && authState() === 'ok' && libs.key && libs.key === libKey()
+      ? (loadedBooks().get(id) ?? null)
+      : null
 
   // which titles lie on the box (nameKey of the folders): looked for at most every LOCAL_FRESH_MS
   // (`n` counts the changes: a look that began before one does not count as fresh after it)
@@ -345,8 +363,53 @@ exports.activate = (host, deps = {}) => {
         void check()
       },
       onStart: () => awake.poke(),
+      onEnd: (entry, kind) => autoEnded(entry, kind),
       ...(deps.downloadDeps ?? {}),
     })
+  // ---- FA-044: the auto-download - every book with one of the tags chosen for it that is not on the box ----
+
+  // (left out until the box starts again or the tags of the auto-download change: a book that failed or was cancelled; all of
+  // it while the card is full - one message in the app, no new try every few minutes)
+  let autoSkip = new Set()
+  let autoFull = false
+  let autoRunning = false
+  const autoReset = () => {
+    autoSkip = new Set()
+    autoFull = false
+  }
+  const autoEnded = (entry, kind) => {
+    if (entry.from !== 'auto' || kind === 'done') return
+    if (kind === 'space' || kind === 'full') {
+      if (!autoFull) log.warn('[audiobookshelf] auto-download paused: the card is full')
+      autoFull = true
+      downloads.dropAuto?.()
+    } else autoSkip.add(entry.id)
+  }
+  const autoRun = async () => {
+    const tags = selection.tags('auto')
+    if (autoRunning || tags.length === 0 || autoFull || !libs.raw) return
+    if (account.current(settings.server)?.user?.canDownload === false) return
+    autoRunning = true
+    try {
+      const waiting = new Set([downloads.job?.id, ...downloads.queue.map((e) => e.id)])
+      let added = 0
+      for (const id of library.idsWithTags(libs.raw, tags)) {
+        if (autoSkip.has(id) || waiting.has(id) || selection.isDeleted(id)) continue
+        const answer = await downloads.add(id, 'auto')
+        if (answer.ok) added++
+        else if (answer.kind === 'space') {
+          autoEnded({ id, from: 'auto' }, 'space')
+          break
+        } else if (answer.kind === 'unreachable' || answer.kind === 'forbidden') break
+        // (on the box already - D-06 - or gone: nothing to say; the next load looks again)
+        else if (answer.kind !== 'exists') autoSkip.add(id)
+      }
+      if (added) log.info(`[audiobookshelf] auto-download: ${added} audiobooks in the row`)
+    } finally {
+      autoRunning = false
+    }
+  }
+
   // (FA-040: the box stays on while a download loads or waits - the transitional way of lib/awake.js, NFA-009)
   const awake = createAwake({
     busy: () => downloads.job !== null || downloads.queue.length > 0,
@@ -808,6 +871,7 @@ exports.activate = (host, deps = {}) => {
       store.clear()
       libs = NO_LIBS
       selection.clear()
+      autoReset()
       libNote = ''
       downloads.forget()
       listening.forget()
@@ -954,7 +1018,10 @@ exports.activate = (host, deps = {}) => {
     '/download',
     boxOnly(async (req, res) => {
       await ready
-      const answer = await downloads.add(String(req.query?.id ?? ''), 'box')
+      const id = String(req.query?.id ?? '')
+      const answer = await downloads.add(id, 'box')
+      // (F-045: loaded by hand again - a normal book once more)
+      if (answer.ok) selection.markDeleted(id, false)
       res.json(answer)
     }),
   )
@@ -1129,6 +1196,27 @@ exports.activate = (host, deps = {}) => {
     { session: true },
   )
 
+  host.route('get', '/autotags', (_req, res) => res.json(tagRows('auto')), { session: true })
+
+  host.route(
+    'post',
+    '/autopick',
+    async (req, res) => {
+      await ready
+      const { changed, ok } = tagPick('auto', req.body)
+      if (changed) {
+        const n = selection.tags('auto').length
+        log.info(`[audiobookshelf] auto-download: ${n ? `${n} tags chosen` : 'off'}`)
+        // (another choice: what failed before may be tried again, once)
+        autoReset()
+        if (n === 0) downloads.dropAuto?.()
+        void autoRun()
+      }
+      res.json({ ok })
+    },
+    { session: true },
+  )
+
   /** The books of the server, ticked when they are on the box or load (a tick downloads; the sub line has no words: the app does not translate it). */
   host.route(
     'get',
@@ -1164,6 +1252,7 @@ exports.activate = (host, deps = {}) => {
       // (taking the tick off deletes nothing: that is a step of its own, with a question)
       if (req.body?.checked !== true) return res.json({ ok: false, message: DLROW.keep })
       const answer = await downloads.add(id, 'app')
+      if (answer.ok) selection.markDeleted(id, false)
       res.json({ ok: answer.ok, message: dlMessage(answer.kind) })
     },
     { session: true },
@@ -1251,6 +1340,9 @@ exports.activate = (host, deps = {}) => {
           return res.json({ ok: false, message: DLROW.removeFailed })
         }
       }
+      // (F-045: the auto-download does not load it again; a download by hand does)
+      const itemId = copies.get(rel)?.itemId
+      if (itemId) selection.markDeleted(itemId, true)
       copies.remove(rel)
       log.info(`[audiobookshelf] the copy "${rel}" was deleted on the box (the book stays on the server)`)
       localChanged()

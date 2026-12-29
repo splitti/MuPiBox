@@ -189,4 +189,14 @@ function tagsOf(raw) {
     .sort((a, b) => collator.compare(a.name, b.name))
 }
 
-module.exports = { build, load, shape, tagsOf, allPages, letterOf, normalizeTag, hasTag, versionOf, PAGE }
+/** The ids of the books with at least one of the tags (FA-044), from what was loaded: in all libraries, whatever the tabs show. */
+function idsWithTags(raw, tags) {
+  const chosen = chosenSet(tags)
+  if (chosen.size === 0) return []
+  const out = []
+  for (const lib of raw?.libs ?? [])
+    for (const item of lib.items) if (isBook(item) && hasTag(item.media?.tags, chosen)) out.push(String(item.id))
+  return [...new Set(out)]
+}
+
+module.exports = { build, load, shape, tagsOf, idsWithTags, allPages, letterOf, normalizeTag, hasTag, versionOf, PAGE }
