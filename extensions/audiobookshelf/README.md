@@ -76,9 +76,10 @@ Die Adresse unter „Anmeldeseite“ gilt 10 Minuten. Danach auf **Zurücksetzen
   - am einfachsten den Anmeldeweg **API-Key** nehmen, oder
   - als Rücksprungadresse `audiobookshelf://oauth` eintragen (am Server meist schon erlaubt, sie gehört zur Audiobookshelf-App) und Weg 2 nutzen.
 
-#### Anzeige und Schlagwort-Filter
+#### Anzeige und Schlagwörter
 
-- **Schlagwort-Filter:** Nur Hörbücher mit diesem Schlagwort zeigen, zum Beispiel `Kinder`. Das Schlagwort vergibst du in Audiobookshelf: Hörbuch bearbeiten, Feld **„Schlagwörter“** (englisch „Tags“), **nicht „Kategorien“**. Die Kategorien (Genres) wertet die Box nicht aus. Leer zeigt die Box alle Hörbücher, die das Konto sehen darf, ohne Auswahl vorher. Groß- und Kleinschreibung ist egal, `Kinder` und `kinder` sind dasselbe Schlagwort. Heruntergeladene Hörbücher zeigt die Box immer im Hörbuch-Bereich.
+- **Schlagwörter:** Die Liste zeigt alle Schlagwörter der Hörbücher, die das Konto sehen darf. Ein Tipp auf das Kästchen oder den Namen kreuzt ein Schlagwort an oder nimmt es wieder heraus. Das Display zeigt dann nur Hörbücher mit **mindestens einem** der angekreuzten Schlagwörter, zum Beispiel `Kinder`. Ist nichts angekreuzt, zeigt die Box alle Hörbücher, die das Konto sehen darf. Das Schlagwort vergibst du in Audiobookshelf: Hörbuch bearbeiten, Feld **„Schlagwörter“** (englisch „Tags“), **nicht „Kategorien“**. Die Kategorien (Genres) wertet die Box nicht aus. Groß- und Kleinschreibung ist egal, `Kinder` und `kinder` sind ein Eintrag. Ein angekreuztes Schlagwort, das am Server kein Hörbuch mehr hat, bleibt mit „Am Server nicht mehr vergeben“ in der Liste, bis du es herausnimmst. Heruntergeladene Hörbücher zeigt die Box immer im Hörbuch-Bereich.
+- Die Auswahl liegt im Datenordner der Erweiterung, nicht in den Einstellungen. Sie übersteht Updates, kommt aber nicht ins Backup der Box (wie die Anmeldung). Wer von 1.4.0 kommt, findet sein bisheriges Schlagwort aus dem Textfeld schon angekreuzt.
 - Welche Bibliotheken und Titel die Box sieht, bestimmen außerdem die Rechte des Kontos am Server (Bibliotheken, Tags, „Explicit“).
 - Die Reihenfolge der Reiter ist die Reihenfolge der Bibliotheken am Server. Ändern lässt sie sich dort.
 
@@ -108,7 +109,7 @@ Die Seite hat zwei Blöcke: **Ergebnis der Prüfung** unter der Adresse (Server,
 | Anmeldung: Neu anmelden | Der Server nimmt die Anmeldung nicht mehr an. Neu anmelden. |
 | Herunterladen: Das Recht zum Herunterladen fehlt | Das Konto darf am Server nicht herunterladen. Streamen geht, das Display zeigt keine Download-Pfeile. Am Server das Recht „Herunterladen“ geben, dann kommen die Pfeile mit der nächsten Prüfung des Kontos (bis zu 10 Minuten) wieder. |
 | Hörbücher: Zahl, Bibliotheken: Namen | So viele Hörbücher in diesen Bibliotheken zeigt das Display. |
-| Hörbücher: Keine Hörbücher gefunden | Das Konto sieht keine Hörbuch-Bibliothek, oder kein Titel hat das Schlagwort des Filters. |
+| Hörbücher: Keine Hörbücher gefunden | Das Konto sieht keine Hörbuch-Bibliothek, oder kein Titel hat eines der angekreuzten Schlagwörter. |
 | Downloads: Speicher frei, Lädt, Wartet, Zuletzt | Siehe [Herunterladen und Löschen in der App](#herunterladen-und-löschen-in-der-app). |
 | Fortschritt: Wartet auf den Server: n | So viele Hörstände hat die Box noch nicht an den Server geschickt. Die Zeile erscheint nur, wenn etwas wartet, auch wenn gerade niemand angemeldet ist. |
 
@@ -218,7 +219,7 @@ Ein heruntergeladenes Hörbuch liegt danach wie jedes andere Hörbuch der Box un
 | OIDC-Rücksprungadresse nicht erlaubt (V-06) | Hinweis mit der Adresse, die eingetragen werden muss | Adresse am Server eintragen lassen, oder API-Key bzw. Weg 2 nutzen. |
 | OIDC abgebrochen oder zu spät (V-07) | „Bitte erneut anmelden“ | „Zurücksetzen“ tippen und die neue Adresse innerhalb von 10 Minuten nutzen. |
 | Zertifikat ungültig (V-08) | „Zertifikat ungültig“ | Gültiges Zertifikat einrichten oder den Schalter für selbst signierte Zertifikate einschalten. |
-| Keine Hörbücher (V-09) | Kein Reiter, in der App „Keine Hörbücher gefunden · Kontorechte am Server und Schlagwort-Filter prüfen“ | Am Server die Bibliotheken und Tags des Kontos prüfen. Das Schlagwort muss im Feld „Schlagwörter“ stehen, nicht unter „Kategorien“. Oder den Filter leeren. |
+| Keine Hörbücher (V-09) | Kein Reiter, in der App „Keine Hörbücher gefunden · Kontorechte am Server und gewählte Schlagwörter prüfen“ | Am Server die Bibliotheken und Tags des Kontos prüfen. Das Schlagwort muss im Feld „Schlagwörter“ stehen, nicht unter „Kategorien“. Oder die Schlagwörter herausnehmen. |
 | Verbindung beim Hören weg (W-01) | „Verbindung verloren“, die Box hält an | Verbindung prüfen und das Buch neu antippen. Der Stand ist gemerkt. |
 | Spielzeit aufgebraucht oder Ruhezeit (W-02) | Wie bei jedem Album der Box | Wie bei der Box (Spielzeit in der App). |
 | Stand lässt sich nicht an den Server schicken (W-03) | „Fortschritt: Wartet auf den Server: n“ | Nichts. Die Box schickt nach, sobald der Server erreichbar ist. |

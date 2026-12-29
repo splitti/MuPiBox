@@ -1,6 +1,7 @@
 // The libraries of the server as the display shows them: one tab per book library (FA-025), in it the series as folders
-// and the books without a series (FA-014), what the account began or finished (FA-006), only books with the tag of the
-// filter when one is set (FA-015). Nothing here talks to the network: load() gets the client's calls.
+// and the books without a series (FA-014), what the account began or finished (FA-006), only books with at least one of the
+// tags chosen when there are any (FA-015, FA-041). Nothing here talks to the network: load() gets the client's calls; shape()
+// builds the tabs again from what was loaded (a tag ticked in the app asks the server nothing).
 const crypto = require('node:crypto')
 
 const PAGE = 200
@@ -17,17 +18,48 @@ function normalizeTag(tag) {
     .toLocaleLowerCase('de')
 }
 
-/** Does an item carry the tag (case does not matter)? Without a filter every item does. */
-function hasTag(tags, filter) {
-  if (!filter) return true
-  return Array.isArray(tags) && tags.some((t) => normalizeTag(t) === filter)
+/** Does an item carry at least one of the tags chosen (a Set of normalizeTag; case does not matter)? With none chosen every item does. */
+function hasTag(tags, chosen) {
+  if (!chosen || chosen.size === 0) return true
+  return Array.isArray(tags) && tags.some((t) => chosen.has(normalizeTag(t)))
 }
+
+/** The tags chosen as the box compares them: a Set, empty ones left out. */
+const chosenSet = (tags) => new Set((Array.isArray(tags) ? tags : []).map(normalizeTag).filter(Boolean))
 
 /** The letter on the tab of a library: the first letter or digit of its name, upper case. */
 function letterOf(name) {
   const m = /[\p{L}\p{N}]/u.exec(String(name ?? ''))
   return m ? m[0].toLocaleUpperCase('de') : '?'
 }
+
+/** An item the box shows at all: a book, not missing or broken at the server. */
+const isBook = (item) => !!item?.id && item.mediaType !== 'podcast' && !item.isMissing && !item.isInvalid
+
+/** What the box keeps of an item between two loads (only what build() reads): small, the box has little memory. */
+function slimItem(item) {
+  const media = item?.media ?? {}
+  const meta = media.metadata ?? {}
+  return {
+    id: item?.id,
+    mediaType: item?.mediaType,
+    isMissing: item?.isMissing,
+    isInvalid: item?.isInvalid,
+    updatedAt: item?.updatedAt,
+    media: {
+      tags: Array.isArray(media.tags) ? media.tags.map(String) : [],
+      duration: media.duration,
+      size: media.size,
+      coverPath: media.coverPath ? 1 : 0,
+      metadata: { title: meta.title, authorName: meta.authorName },
+    },
+  }
+}
+const slimSeries = (s) => ({
+  id: s?.id,
+  name: s?.name,
+  books: (Array.isArray(s?.books) ? s.books : []).map((b) => ({ id: b?.id })),
+})
 
 /** A book of the server as the display needs it. */
 function bookOf(item, progress) {
@@ -54,12 +86,12 @@ function bookOf(item, progress) {
  * One library for the display: [{ type: 'series', id, name, cover, books: [...] } | { type: 'book', ... }], series and books
  * mixed in alphabetical order, the books of a series in the order of the series.
  */
-function build({ items, series, progress = new Map(), tag = '' }) {
-  const filter = normalizeTag(tag)
+function build({ items, series, progress = new Map(), tags = [] }) {
+  const chosen = chosenSet(tags)
   const books = new Map()
   for (const item of items) {
-    if (!item?.id || item.mediaType === 'podcast' || item.isMissing || item.isInvalid) continue
-    if (!hasTag(item?.media?.tags, filter)) continue
+    if (!isBook(item)) continue
+    if (!hasTag(item?.media?.tags, chosen)) continue
     books.set(String(item.id), bookOf(item, progress))
   }
   const claimed = new Set()
@@ -107,20 +139,54 @@ async function allPages(fetchPage, max) {
 
 /**
  * Loads every book library the account sees. `run(fn)` calls fn(token) with the account's token (renewing it as needed).
- * Returns [{ id, name, letter, v, count, entries }] in the order of the server; libraries without a book are left out (V-09).
+ * Returns what shape() needs ({ libs: [{ id, name, items, series }], progress }) and how many libraries the account sees.
  */
-async function load({ client, run, tag }) {
+async function load({ client, run }) {
   const libraries = (await run((t) => client.libraries(t))).filter((l) => l.mediaType === 'book')
   const progress = await run((t) => client.progress(t))
-  const out = []
+  const libs = []
   for (const lib of libraries) {
     const items = await allPages((page, limit) => run((t) => client.items(t, lib.id, page, limit)), MAX_ITEMS)
     const series = await allPages((page, limit) => run((t) => client.series(t, lib.id, page, limit)), MAX_SERIES)
-    const { entries, count } = build({ items, series, progress, tag })
+    libs.push({ id: lib.id, name: lib.name, items: items.map(slimItem), series: series.map(slimSeries) })
+  }
+  return { raw: { libs, progress }, seen: libraries.length }
+}
+
+/**
+ * The tabs from what was loaded, with the tags chosen: [{ id, name, letter, v, count, entries }] in the order of the server;
+ * libraries without a book are left out (V-09).
+ */
+function shape(raw, tags = []) {
+  const out = []
+  for (const lib of raw?.libs ?? []) {
+    const { entries, count } = build({ items: lib.items, series: lib.series, progress: raw.progress, tags })
     if (count === 0) continue
     out.push({ id: lib.id, name: lib.name || '?', letter: letterOf(lib.name), v: versionOf(entries), count, entries })
   }
-  return { libraries: out, seen: libraries.length }
+  return out
 }
 
-module.exports = { build, load, allPages, letterOf, normalizeTag, hasTag, versionOf, PAGE }
+/**
+ * The tags of all books the account sees (RB-037: only admins get /api/tags), also of books the filter hides: one entry for
+ * tags that differ only in case (the way most books write it), in alphabetical order.
+ */
+function tagsOf(raw) {
+  const forms = new Map() // normalized -> Map(form -> count)
+  for (const lib of raw?.libs ?? [])
+    for (const item of lib.items) {
+      if (!isBook(item)) continue
+      for (const t of item.media?.tags ?? []) {
+        const form = String(t).trim()
+        const key = normalizeTag(form)
+        if (!key) continue
+        if (!forms.has(key)) forms.set(key, new Map())
+        forms.get(key).set(form, (forms.get(key).get(form) ?? 0) + 1)
+      }
+    }
+  return [...forms.entries()]
+    .map(([key, counts]) => ({ key, name: [...counts.entries()].sort((a, b) => b[1] - a[1])[0][0] }))
+    .sort((a, b) => collator.compare(a.name, b.name))
+}
+
+module.exports = { build, load, shape, tagsOf, allPages, letterOf, normalizeTag, hasTag, versionOf, PAGE }

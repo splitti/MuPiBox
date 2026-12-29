@@ -181,14 +181,41 @@ test('build: the tag filter ignores case, an empty one shows all, series lose wh
   ]
   const series = [{ id: 'r', name: 'R', books: [{ id: '4' }, { id: '5' }] }]
   assert.equal(library.build({ items, series }).count, 5)
-  const kids = library.build({ items, series, tag: ' Kinder ' })
+  const kids = library.build({ items, series, tags: [' Kinder '] })
   assert.equal(kids.count, 3)
   assert.deepEqual(
     kids.entries.find((e) => e.type === 'series').books.map((b) => b.id),
     ['4'],
   )
-  assert.equal(library.build({ items, series, tag: 'Krimi' }).count, 0)
-  assert.equal(library.build({ items, series, tag: 'Krimi' }).entries.length, 0)
+  assert.equal(library.build({ items, series, tags: ['Krimi'] }).count, 0)
+  assert.equal(library.build({ items, series, tags: ['Krimi'] }).entries.length, 0)
+  // (FA-041: several tags - a book with at least one of them; empty ones count as none)
+  assert.equal(library.build({ items, series, tags: ['Klassiker', 'kinder'] }).count, 4)
+  assert.equal(library.build({ items, series, tags: ['Krimi', 'KLASSIKER'] }).count, 1)
+  assert.equal(library.build({ items, series, tags: ['', ' '] }).count, 5)
+})
+
+test('tagsOf: the tags of all books (also of those hidden), one entry when only the case differs, the way most books write it; no genres, no podcasts', () => {
+  const raw = {
+    libs: [
+      {
+        items: [
+          item('1', 'A', { tags: ['kinder', 'Klassiker'], genres: ['Krimi'] }),
+          item('2', 'B', { tags: ['Kinder'] }),
+          item('3', 'C', { tags: [' Kinder ', 'abend'] }),
+          { ...item('4', 'D', { tags: ['Podcast-Tag'] }), mediaType: 'podcast' },
+        ],
+      },
+      { items: [item('5', 'E', { tags: ['Zoo', ''] })] },
+    ],
+  }
+  assert.deepEqual(library.tagsOf(raw), [
+    { key: 'abend', name: 'abend' },
+    { key: 'kinder', name: 'Kinder' },
+    { key: 'klassiker', name: 'Klassiker' },
+    { key: 'zoo', name: 'Zoo' },
+  ])
+  assert.deepEqual(library.tagsOf(null), [])
 })
 
 test('build: the tag filter reads only the tags ("Schlagwörter"), never the genres ("Kategorien") (FA-015, NFA-006, F-041)', () => {
@@ -197,10 +224,10 @@ test('build: the tag filter reads only the tags ("Schlagwörter"), never the gen
     item('2', 'Robinson', { genres: ['Kinder'] }),
     item('3', 'Beides', { tags: ['kinder'], genres: ['Kinder'] }),
   ]
-  const kids = library.build({ items, series: [], tag: 'Kinder' })
+  const kids = library.build({ items, series: [], tags: ['Kinder'] })
   assert.deepEqual(kids.entries.map((e) => e.id).sort(), ['1', '3'])
   // (a genre alone finds nothing, whatever its case)
-  assert.equal(library.build({ items: [items[1]], series: [], tag: 'kinder' }).count, 0)
+  assert.equal(library.build({ items: [items[1]], series: [], tags: ['kinder'] }).count, 0)
 })
 
 test('build: no podcasts, nothing missing or broken, a book in two series only once, a series without visible books not at all', () => {
@@ -354,10 +381,16 @@ test('cover: the picture of the server (FA-005), fetched once, kept; only of ite
   assert.deepEqual(abs.state.covers, ['en-r'])
 })
 
-test('the tag filter: case does not matter, a library without a match has no tab; none at all is V-09', async (t) => {
-  const { box, ext } = await signedIn(t)
-  await box.change({ tagFilter: 'KINDER' })
-  await ext.check()
+/** The list of tags on the page (FA-041) and a tick in it, as the app sends it. */
+const tagList = async (box) => (await box.call('get', '/filtertags')).body
+const tick = async (box, id, checked = true) => (await box.call('post', '/filterpick', { body: { id, checked } })).body
+
+test('the tags chosen: case does not matter, a library without a match has no tab; none at all is V-09', async (t) => {
+  const { box, abs, ext, clock } = await signedIn(t)
+  const asked = abs.state.calls.length
+  assert.deepEqual(await tick(box, 'kinder'), { ok: true })
+  // (a tick shows at once and asks the server nothing: the books are there already)
+  assert.equal(abs.state.calls.length, asked)
   assert.deepEqual(
     (await tabs(box)).map((x) => x.id),
     ['lib-de'],
@@ -367,21 +400,86 @@ test('the tag filter: case does not matter, a library without a match has no tab
     de.entries.map((e) => e.title),
     ['Der Struwwelpeter', 'Max und Moritz'],
   )
-  await box.change({ tagFilter: 'Krimi' })
+  // (two tags: books with at least one of them - F-044)
+  await tick(box, 'klassiker')
+  assert.deepEqual(
+    (await box.call('get', '/library', { query: { id: 'lib-de' } })).body.entries.map((e) => e.title),
+    ['Der Struwwelpeter', 'Faust', 'Max und Moritz'],
+  )
+  await tick(box, 'klassiker', false)
+  // (a tag chosen that the server no longer has: no book, no tab - V-09; it stays in the list and can be taken off)
+  await tick(box, 'kinder', false)
+  assert.deepEqual(await tick(box, 'klassiker'), { ok: true })
+  abs.state.libraries[0].items[2].media.tags = []
+  clock.t += 5 * 60 * 1000 + 1
   await ext.check()
   assert.deepEqual(await tabs(box), [])
   assert.equal(
     (await rows(box)).Hörbücher,
-    'Keine Hörbücher gefunden · Kontorechte am Server und Schlagwort-Filter prüfen',
+    'Keine Hörbücher gefunden · Kontorechte am Server und gewählte Schlagwörter prüfen',
   )
   await ext.check()
   assert.equal(box.lines.filter(([level, l]) => level === 'warn' && /no audiobooks found/.test(l)).length, 1)
-  await box.change({ tagFilter: '' })
-  await ext.check()
+  assert.deepEqual(
+    (await tagList(box)).rows.find((r) => r.id === 'klassiker'),
+    { id: 'klassiker', label: 'Klassiker', sub: 'Am Server nicht mehr vergeben', checked: true },
+  )
+  assert.deepEqual(await tick(box, 'klassiker', false), { ok: true })
+  assert.equal(
+    (await tagList(box)).rows.find((r) => r.id === 'klassiker'),
+    undefined,
+  )
   assert.equal((await tabs(box)).length, 2)
   const r = await rows(box)
   assert.equal(r.Hörbücher, '8')
   assert.equal(r.Bibliotheken, 'Hörbücher (Deutsch) · Audiobooks (English)')
+})
+
+test('FA-041: the list holds the tags of the books the account sees, ticks stay over a restart; the tag filter of 1.4.0 is taken over once', async (t) => {
+  // (an update from 1.4.0: the text field said "KINDER", there is no selection.json yet)
+  const { box, ext, url } = await signedIn(t, { tagFilter: 'KINDER' })
+  assert.ok(
+    box.lines.some(([level, l]) => level === 'info' && /the tag filter of before is now the tag chosen/.test(l)),
+  )
+  assert.deepEqual(await tagList(box), {
+    rows: [
+      { id: 'kinder', label: 'Kinder', checked: true },
+      { id: 'klassiker', label: 'Klassiker', checked: false },
+    ],
+  })
+  assert.deepEqual(
+    (await tabs(box)).map((x) => x.id),
+    ['lib-de'],
+  )
+  // (nothing ticked: all books; a line that is not in the list changes nothing)
+  assert.deepEqual(await tick(box, 'kinder', false), { ok: true })
+  assert.equal((await tabs(box)).length, 2)
+  assert.deepEqual(await tick(box, 'krimi'), { ok: false })
+  await tick(box, 'klassiker')
+  const file = JSON.parse(fs.readFileSync(path.join(box.host.dataDir, 'selection.json'), 'utf8'))
+  assert.deepEqual(file, { filter: ['Klassiker'], auto: [], deleted: [] })
+  assert.equal((fs.statSync(path.join(box.host.dataDir, 'selection.json')).mode & 0o777).toString(8), '600')
+  // (a new start - an update of the extension: the ticks stay, the old text field is not taken over again)
+  ext.stop()
+  const again = createHost({
+    settings: { server: url, authMethod: 'local', tagFilter: 'KINDER' },
+    apiUrl: url,
+    dataDir: box.host.dataDir,
+  })
+  const ext2 = activate(again.host, { checkEveryMs: 3600000 })
+  await ext2.ready
+  t.after(() => ext2.stop())
+  await ext2.check()
+  assert.deepEqual(
+    (await again.call('get', '/filtertags')).body.rows.filter((r) => r.checked).map((r) => r.id),
+    ['klassiker'],
+  )
+  assert.deepEqual(
+    (await again.call('get', '/tabs')).body.tabs.map((x) => x.id),
+    ['lib-de'],
+  )
+  // (only with the parents' login)
+  assert.equal(again.routes['get /filtertags'].session, true)
 })
 
 test('V-09: an account that sees no audiobook library has no tab and the hint in the app', async (t) => {
@@ -431,9 +529,9 @@ test('covers stay: another tag filter and a restart of the box do not fetch them
   const { abs, box, ext, url } = await signedIn(t)
   const robinson = (await box.call('get', '/library', { query: { id: 'lib-en' } })).body.entries[2]
   await box.call('get', '/cover', { query: { id: robinson.id, v: robinson.cover } })
-  await box.change({ tagFilter: 'x' })
+  await tick(box, 'kinder')
   await ext.check()
-  await box.change({ tagFilter: '' })
+  await tick(box, 'kinder', false)
   await ext.check()
   await box.call('get', '/cover', { query: { id: robinson.id, v: robinson.cover } })
   ext.stop()

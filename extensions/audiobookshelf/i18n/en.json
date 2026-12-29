@@ -118,8 +118,6 @@
   "OIDC": "OIDC",
   "Mit Benutzername und Passwort anmelden": "Sign in with user name and password",
   "Beispiel: audiobookshelf://oauth. Die Adresse muss am Audiobookshelf-Server unter den erlaubten Mobile-Redirect-URIs stehen, ohne Port. Leer nimmt die Box ihre eigene Adresse, wie du die App gerade geöffnet hast. Nach einer Änderung unten „Zurücksetzen“ tippen.": "Example: audiobookshelf://oauth. The address must be among the allowed mobile redirect URIs on the Audiobookshelf server, without a port. Empty, the box takes its own address, as you opened the app. After a change, tap \"Reset\" below.",
-  "Schlagwort-Filter": "Tag filter",
-  "Nur Hörbücher mit diesem Schlagwort zeigen, z. B. Kinder. In Audiobookshelf: Hörbuch bearbeiten, Feld ‚Schlagwörter‘ (nicht ‚Kategorien‘). Leer: alle Hörbücher. Groß- und Kleinschreibung ist egal, heruntergeladene Hörbücher zeigt die Box immer.": "Only show audiobooks with this tag, e.g. Kids. In Audiobookshelf: edit the book, field ‘Tags’ (not ‘Genres’). Empty: all audiobooks. Upper and lower case do not matter; the box always shows downloaded audiobooks.",
   "Version": "Version",
   "Beispiel: mupibox": "Example: mupibox",
   "Hinweis: Das Passwort ist beim Tippen sichtbar.": "Note: the password is visible while you type.",
@@ -128,7 +126,6 @@
   "Die Adresse gilt 10 Minuten. Danach „Zurücksetzen“ tippen, dann steht hier eine neue.": "The address is good for 10 minutes. After that, tap \"Reset\" and a new one appears here.",
   "Beispiel: audiobookshelf://oauth?code=…&state=… Nur nötig, wenn der Browser nicht von selbst zur Box zurückkehrt.": "Example: audiobookshelf://oauth?code=…&state=… Only needed if the browser does not come back to the box by itself.",
   "Als Anmeldeweg OIDC wählen.": "Choose OIDC as the way to sign in.",
-  "Kontorechte am Server und Schlagwort-Filter prüfen": "Check the account's permissions on the server and the tag filter",
   "Daten der Erweiterung": "Data of the extension",
   "Vor dem Entfernen der Erweiterung: „Alle Daten löschen“ meldet die Box ab und löscht Anmeldung, Einstellungen, Cover und gemerkte Hörstände von der Box. Die Box behält sie sonst nach dem Entfernen für eine spätere Neuinstallation. Heruntergeladene Hörbücher bleiben auf der Box.": "Before removing the extension: \"Delete all data\" signs the box out and deletes the sign-in, settings, covers and kept progress from the box. Otherwise the box keeps them after the removal, for a later new install. Downloaded audiobooks stay on the box.",
   "Alle Daten löschen": "Delete all data",
@@ -136,5 +133,10 @@
   "Daten gelöscht, die Einstellungen konnten nicht zurückgesetzt werden": "Data deleted, the settings could not be reset",
   "Ein Haken lädt ein Hörbuch auf die Box. Es liegt dann unter Hörbücher › Serie › Nummer und Titel (ohne Serie: Hörbücher › Titel › Titel), mit Cover, und spielt auch ohne Verbindung. Am Display geht das mit dem Pfeil am Cover. Die Box spielt mp3, flac, wav, wma, ogg, opus und m4a, kein m4b.": "A tick loads an audiobook to the box. It then lies under Audiobooks › series › number and title (no series: Audiobooks › title › title), with its cover, and plays without a connection too. On the display, the arrow at the cover does it. The box plays mp3, flac, wav, wma, ogg, opus and m4a, no m4b.",
   "Alle Daten der Erweiterung löschen? Die Box meldet sich ab und vergisst Einstellungen und wartende Hörstände. Heruntergeladene Hörbücher bleiben.": "Delete all data of the extension? The box signs out and forgets the settings and waiting progress. Downloaded audiobooks stay.",
-  "Das Recht zum Herunterladen fehlt": "The right to download is missing"
+  "Das Recht zum Herunterladen fehlt": "The right to download is missing",
+  "Nur Hörbücher mit mindestens einem der angekreuzten Schlagwörter zeigen. Nichts angekreuzt: alle Hörbücher. In Audiobookshelf: Hörbuch bearbeiten, Feld ‚Schlagwörter‘ (nicht ‚Kategorien‘). Heruntergeladene Hörbücher zeigt die Box immer.": "Only show audiobooks with at least one of the tags ticked. Nothing ticked: all audiobooks. In Audiobookshelf: edit the audiobook, field 'Tags' (not 'Genres'). The box always shows downloaded audiobooks.",
+  "Noch keine Schlagwörter. Ist die Box verbunden und angemeldet?": "No tags yet. Is the box connected and signed in?",
+  "Am Server nicht mehr vergeben": "No longer used on the server",
+  "Kontorechte am Server und gewählte Schlagwörter prüfen": "Check the account's permissions on the server and the tags chosen",
+  "Schlagwörter": "Tags"
 }

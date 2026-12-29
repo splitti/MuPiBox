@@ -127,7 +127,12 @@ test('manifest: hostApi 23, a page of its own, every setting on the page, choice
   assert.equal(manifest.ui.place, 'system')
   assert.deepEqual(manifest.resources, {})
   const keys = manifest.ui.items.filter((i) => i.key).map((i) => i.key)
-  assert.deepEqual([...keys].sort(), Object.keys(manifest.settings).sort())
+  // (tagFilter, the text field before 1.5.0, has no field any more: it stays a setting only to be taken over once and to be
+  // reset by "Alle Daten löschen" - FA-041; the tags chosen are a list of the API part, lib/selection.js)
+  assert.deepEqual([...keys, 'tagFilter'].sort(), Object.keys(manifest.settings).sort())
+  const tags = manifest.ui.items.find((i) => i.type === 'checklist' && i.state === '/api/ext/audiobookshelf/filtertags')
+  assert.equal(tags.post, '/api/ext/audiobookshelf/filterpick')
+  assert.match(tags.help, /‚Schlagwörter‘ \(nicht ‚Kategorien‘\)/)
   const method = manifest.ui.items.find((i) => i.key === 'authMethod')
   assert.deepEqual(
     method.choices.map((c) => c.value),
@@ -671,6 +676,11 @@ test('NFA-008: "Alle Daten löschen" signs out at the server and leaves nothing 
   await box.call('post', '/loginlocal', { body: { values: { username: 'mupibox', password: 'right-password' } } })
   await ext.check()
   assert.ok(fs.readdirSync(box.host.dataDir).includes('account.enc'))
+  // (a tag chosen - FA-041: it goes as well)
+  assert.deepEqual((await box.call('post', '/filterpick', { body: { id: 'kinder', checked: true } })).body, {
+    ok: true,
+  })
+  assert.ok(fs.readdirSync(box.host.dataDir).includes('selection.json'))
   // (only with the parents' login, and asked first in the app)
   assert.equal(box.routes['post /wipe'].session, true)
   const action = manifest.ui.items.find((i) => i.post === '/api/ext/audiobookshelf/wipe')
@@ -692,6 +702,7 @@ test('NFA-008: "Alle Daten löschen" signs out at the server and leaves nothing 
   assert.ok(box.lines.some(([level, l]) => level === 'info' && /all data of the extension deleted$/.test(l)))
   assert.deepEqual((await box.call('get', '/tabs')).body.tabs, [])
   assert.equal(ext.downloads.last, null)
+  assert.deepEqual((await box.call('get', '/filtertags')).body.rows, [])
 })
 
 test('NFA-008: the player part resets the settings only with the key the API part left, once; without the player the data still go', async (t) => {

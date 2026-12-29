@@ -76,9 +76,10 @@ The address under "Sign-in page" is good for 10 minutes. After that, tap **Reset
   - the easiest way is the **API key** sign-in method, or
   - enter `audiobookshelf://oauth` as the redirect address (usually already allowed on the server, it belongs to the Audiobookshelf app) and use way 2.
 
-#### Display and tag filter
+#### Display and tags
 
-- **Tag filter:** only show audiobooks with this tag, for example `Kids`. You set the tag in Audiobookshelf: edit the book, field **"Tags"** (German "Schlagwörter"), **not "Genres"** (German "Kategorien"). The box does not look at the genres. If it's empty, the box shows every audiobook the account may see, with no selection needed first. Upper and lower case don't matter: `Kids` and `kids` are the same tag. The box always shows downloaded audiobooks in its audiobook area.
+- **Tags:** the list shows all tags of the audiobooks the account may see. A tap on the box or the name ticks a tag or takes it out again. The display then only shows audiobooks with **at least one** of the tags ticked, for example `Kids`. With nothing ticked the box shows every audiobook the account may see. You set the tag in Audiobookshelf: edit the book, field **"Tags"** (German "Schlagwörter"), **not "Genres"** (German "Kategorien"). The box does not look at the genres. Upper and lower case don't matter: `Kids` and `kids` are one entry. A tag ticked that no audiobook on the server has any more stays in the list with "No longer used on the server" until you take it out. The box always shows downloaded audiobooks in its audiobook area.
+- The selection is kept in the extension's data folder, not in the settings. It survives updates but is not part of the box's backup (like the sign-in). Coming from 1.4.0, the tag from the old text field is already ticked.
 - The account's permissions on the server (libraries, tags, "Explicit") also decide which libraries and titles the box sees.
 - The order of the tabs is the order of the libraries on the server. You change it there.
 
@@ -108,7 +109,7 @@ The page has two blocks: **Result of the check** under the address (server, conn
 | Sign-in: Sign in again | The server no longer accepts the sign-in. Sign in again. |
 | Download: The right to download is missing | The account may not download on the server. Streaming works; the display shows no download arrows. Give it the "Download" permission on the server; the arrows come back with the next check of the account (up to 10 minutes). |
 | Audiobooks: a number, Libraries: names | The display shows this many audiobooks in these libraries. |
-| Audiobooks: No audiobooks found | The account sees no audiobook library, or no title has the tag of the filter. |
+| Audiobooks: No audiobooks found | The account sees no audiobook library, or no title has one of the tags ticked. |
 | Downloads: Free storage, Loading, Waiting, Last | See [Downloading and deleting in the app](#downloading-and-deleting-in-the-app). |
 | Progress: Waiting for the server: n | The box has not yet sent this many progress entries to the server. The line only shows when something is waiting, also while nobody is signed in. |
 
@@ -218,7 +219,7 @@ A downloaded audiobook then lies like any other audiobook of the box under `medi
 | OIDC redirect address not allowed (V-06) | A note with the address that must be registered | Have the address registered on the server, or use the API key or way 2. |
 | OIDC cancelled or too late (V-07) | "Please sign in again" | Tap "Reset" and use the new address within 10 minutes. |
 | Certificate invalid (V-08) | "Certificate invalid" | Set up a valid certificate, or switch on self-signed certificates. |
-| No audiobooks (V-09) | No tab; in the app "No audiobooks found · Check the account's permissions on the server and the tag filter" | Check the account's libraries and tags on the server. The tag must be in the field "Tags", not under "Genres". Or clear the filter. |
+| No audiobooks (V-09) | No tab; in the app "No audiobooks found · Check the account's permissions on the server and the tags chosen" | Check the account's libraries and tags on the server. The tag must be in the field "Tags", not under "Genres". Or take the tags out. |
 | Connection gone while listening (W-01) | "Connection lost", the box stops | Check the connection and tap the book again. The place is kept. |
 | Playing time used up or quiet time (W-02) | As for any album of the box | As on the box (playing time in the app). |
 | Progress cannot be sent to the server (W-03) | "Progress: Waiting for the server: n" | Nothing. The box sends it once the server can be reached. |

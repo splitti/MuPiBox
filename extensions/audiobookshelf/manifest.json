@@ -158,10 +158,12 @@
         "help": "Jede Hörbuch-Bibliothek des Servers bekommt am Display einen eigenen Reiter, mit dem Anfangsbuchstaben ihres Namens. Serien stehen als Ordner darin. Ist der Server nicht erreichbar, sind die Reiter ausgeblendet."
       },
       {
-        "key": "tagFilter",
-        "label": "Schlagwort-Filter",
-        "saveBeside": true,
-        "help": "Nur Hörbücher mit diesem Schlagwort zeigen, z. B. Kinder. In Audiobookshelf: Hörbuch bearbeiten, Feld ‚Schlagwörter‘ (nicht ‚Kategorien‘). Leer: alle Hörbücher. Groß- und Kleinschreibung ist egal, heruntergeladene Hörbücher zeigt die Box immer."
+        "type": "checklist",
+        "label": "Schlagwörter",
+        "state": "/api/ext/audiobookshelf/filtertags",
+        "post": "/api/ext/audiobookshelf/filterpick",
+        "empty": "Noch keine Schlagwörter. Ist die Box verbunden und angemeldet?",
+        "help": "Nur Hörbücher mit mindestens einem der angekreuzten Schlagwörter zeigen. Nichts angekreuzt: alle Hörbücher. In Audiobookshelf: Hörbuch bearbeiten, Feld ‚Schlagwörter‘ (nicht ‚Kategorien‘). Heruntergeladene Hörbücher zeigt die Box immer."
       },
       {
         "type": "heading",

@@ -7,6 +7,7 @@ const { pkce, createPending, parseReturn } = require('./lib/oidc.js')
 const library = require('./lib/library.js')
 const { createCovers } = require('./lib/covers.js')
 const { issueToken, emptyDataDir } = require('./lib/wipe.js')
+const { createSelection, MAX_TAGS } = require('./lib/selection.js')
 const { createListening, fromBox } = require('./lib/listen.js')
 const { createCopies } = require('./lib/copies.js')
 const { createDownloads, sizeText, DL, HINT } = require('./lib/download.js')
@@ -86,13 +87,18 @@ const ROW = {
   books: 'Hörbücher',
   libraries: 'Bibliotheken',
   noBooks: 'Keine Hörbücher gefunden',
-  noBooksHint: 'Kontorechte am Server und Schlagwort-Filter prüfen',
+  noBooksHint: 'Kontorechte am Server und gewählte Schlagwörter prüfen',
   loading: 'Wird geladen',
   pending: 'Fortschritt',
   pendingValue: 'Wartet auf den Server: {}',
   version: 'Version',
 }
 // The card "Herunterladen" of the app
+// The lists of tags on the page (FA-041)
+const TAGROW = {
+  gone: 'Am Server nicht mehr vergeben',
+}
+
 const DLROW = {
   free: 'Speicher frei',
   loading: 'Lädt',
@@ -151,6 +157,7 @@ function readSettings(raw = {}) {
     authMethod: METHODS.includes(raw.authMethod) ? raw.authMethod : 'local',
     allowSelfSigned: raw.allowSelfSigned === true,
     oidcRedirect: String(raw.oidcRedirect ?? '').trim(),
+    // (the text field of the tag filter before 1.5.0: only taken over once into the tags chosen - lib/selection.js)
     tagFilter: String(raw.tagFilter ?? '').trim(),
   }
 }
@@ -194,9 +201,11 @@ exports.activate = (host, deps = {}) => {
   const quick = () => conn === 'unreachable' && wifiOn && lostAt > 0 && now() - lostAt < QUICK_FOR_MS
   let whoAt = 0
   let running = null
-  // The libraries as last loaded, for whom: server, account and tag filter (`key`); `at` = when; `seen` = book and podcast
-  // libraries the account sees (0 books with seen > 0 is V-09)
-  let libs = { key: '', at: 0, list: [], seen: 0 }
+  // The libraries as last loaded, for whom: server and account (`key`); `at` = when; `seen` = book and podcast libraries the
+  // account sees (0 books with seen > 0 is V-09); `raw` = what was loaded, `list` = the tabs from it with the tags chosen
+  const NO_LIBS = { key: '', at: 0, list: [], seen: 0, raw: null }
+  let libs = NO_LIBS
+  const selection = createSelection(path.join(host.dataDir, 'selection.json'), { log })
   let libStale = true
   let libNote = ''
   const covers = deps.covers ?? createCovers(path.join(host.dataDir, 'covers'))
@@ -209,10 +218,10 @@ exports.activate = (host, deps = {}) => {
       requestFn,
       ...(deps.open ? { openFn: deps.open } : {}),
     })
-  /** For whom the libraries are: another server, account or filter shows other books. */
+  /** For whom the libraries are: another server or account shows other books (the tags chosen only pick from them). */
   const libKey = (s = settings) => {
     const a = account.current(s.server)
-    return a ? `${s.server}|${a.user.id}|${library.normalizeTag(s.tagFilter)}` : ''
+    return a ? `${s.server}|${a.user.id}` : ''
   }
   /** The libraries the display may show now: none when the box is away, offline, the server gone or the sign-in not accepted (FA-022, V-01 to V-03). */
   const shown = () =>
@@ -222,20 +231,29 @@ exports.activate = (host, deps = {}) => {
   const loadLibraries = async (client, s) => {
     const key = libKey(s)
     const run = (fn) => account.authorized(client, fn)
-    const { libraries, seen } = await library.load({ client, run, tag: s.tagFilter })
+    const { raw, seen } = await library.load({ client, run })
     // (the settings or the account changed meanwhile: this result is for nobody)
     if (key !== libKey()) return
-    // (the covers of another server or account go; another tag filter keeps them)
+    // (the covers of another server or account go; other tags chosen keep them)
     covers.ownedBy?.(`${s.server}|${account.current(s.server)?.user.id ?? ''}`)
-    libs = { key, at: now(), list: libraries, seen }
+    libs = { key, at: now(), raw, seen, list: [] }
     libStale = false
+    reshape()
+  }
+
+  /** The tabs from what was loaded, with the tags chosen now (FA-041: a tick in the app shows at once, the server is not asked). */
+  const reshape = () => {
+    if (!libs.raw) return
+    const libraries = library.shape(libs.raw, selection.tags('filter'))
+    libs = { ...libs, list: libraries }
     const count = libraries.reduce((n, l) => n + l.count, 0)
     const note = libraries.length === 0 ? 'none' : `${count}/${libraries.length}`
     if (note !== libNote) {
       libNote = note
+      const filtered = selection.tags('filter').length > 0
       if (libraries.length === 0)
         log.warn(
-          `[audiobookshelf] no audiobooks found (${seen} libraries seen${s.tagFilter ? ', with the tag filter' : ''}) - check the account's permissions and the tag filter`,
+          `[audiobookshelf] no audiobooks found (${libs.seen} libraries seen${filtered ? ', with tags chosen' : ''}) - check the account's permissions and the tags chosen`,
         )
       else log.info(`[audiobookshelf] ${count} audiobooks in ${libraries.length} libraries`)
     }
@@ -243,6 +261,8 @@ exports.activate = (host, deps = {}) => {
 
   /** The tabs show a new place of a book at once (the next load of the libraries brings the server's). */
   const changed = (itemId, share, done) => {
+    // (also in what was loaded: the tabs built again from it - another tag ticked - keep it)
+    libs.raw?.progress.set(String(itemId), { progress: share, finished: done })
     for (const lib of libs.list) {
       let hit = false
       for (const e of lib.entries) {
@@ -435,7 +455,7 @@ exports.activate = (host, deps = {}) => {
       version = ''
     }
     if (before.server !== settings.server) {
-      libs = { key: '', at: 0, list: [], seen: 0 }
+      libs = NO_LIBS
       // (what plays for the server before is not reported to another one; its downloads stop. The places kept wait for a
       // sign-in: the same account at the same server sends them, another one drops them - FA-035)
       if (before.server) {
@@ -460,7 +480,11 @@ exports.activate = (host, deps = {}) => {
   }
   schedule()
   if (typeof host.onSettings === 'function') host.onSettings(apply)
-  const ready = Promise.resolve(host.settings()).then(apply)
+  const ready = Promise.resolve(host.settings()).then((raw) => {
+    // (an update from 1.4.0: the tag of the text field is the first tag chosen - FA-041)
+    if (selection.adopt(raw?.tagFilter)) log.info('[audiobookshelf] the tag filter of before is now the tag chosen')
+    return apply(raw)
+  })
 
   // ---- the answers for the app ----
 
@@ -774,7 +798,8 @@ exports.activate = (host, deps = {}) => {
         // (the server not there: the sign-in on the box goes all the same)
       }
       store.clear()
-      libs = { key: '', at: 0, list: [], seen: 0 }
+      libs = NO_LIBS
+      selection.clear()
       libNote = ''
       downloads.forget()
       listening.forget()
@@ -805,7 +830,7 @@ exports.activate = (host, deps = {}) => {
     '/logout',
     async (_req, res) => {
       await account.clear(clientFor())
-      libs = { key: '', at: 0, list: [], seen: 0 }
+      libs = NO_LIBS
       libNote = ''
       covers.clear?.()
       listening.stop()
@@ -1044,6 +1069,54 @@ exports.activate = (host, deps = {}) => {
     (req, res) => {
       search = String(req.body?.values?.q ?? '').slice(0, 100)
       res.json({ ok: true, message: fill(DLROW.found, String(matching().length)) })
+    },
+    { session: true },
+  )
+
+  // ---- the tags chosen (FA-041): a list to tick, made of the tags of the books the account sees ----
+
+  /**
+   * The lines of a list of tags (kind 'filter' or 'auto'): every tag of the books the account sees (RB-037), also those the
+   * tags chosen hide, and a tag chosen the server no longer has (it can be taken off). The ones chosen always fit in the list.
+   */
+  const tagRows = (kind) => {
+    const known = libs.raw && libs.key === libKey() ? library.tagsOf(libs.raw) : []
+    const chosen = selection.tags(kind)
+    const chosenKeys = new Set(chosen.map(library.normalizeTag))
+    const rows = known.map((t) => ({ id: t.key, label: t.name, checked: chosenKeys.has(t.key) }))
+    const knownKeys = new Set(known.map((t) => t.key))
+    for (const tag of chosen) {
+      const key = library.normalizeTag(tag)
+      if (!knownKeys.has(key)) rows.push({ id: key, label: tag, sub: TAGROW.gone, checked: true })
+    }
+    rows.sort((a, b) => a.label.localeCompare(b.label, 'de', { numeric: true, sensitivity: 'base' }))
+    if (rows.length <= MAX_TAGS) return { rows }
+    // (more than the app shows: the ones chosen first, then the others in their order)
+    const kept = [...rows.filter((r) => r.checked), ...rows.filter((r) => !r.checked)].slice(0, MAX_TAGS)
+    const keep = new Set(kept.map((r) => r.id))
+    return { title: `${MAX_TAGS} / ${rows.length}`, rows: rows.filter((r) => keep.has(r.id)) }
+  }
+  /** A tick or an untick: the tag as the line shows it (ids are the tag in lower case). */
+  const tagPick = (kind, body) => {
+    const id = String(body?.id ?? '')
+    const line = tagRows(kind).rows.find((r) => r.id === id)
+    if (!line) return { changed: false, ok: false }
+    return { changed: selection.set(kind, line.label, body?.checked === true), ok: true }
+  }
+
+  host.route('get', '/filtertags', (_req, res) => res.json(tagRows('filter')), { session: true })
+
+  host.route(
+    'post',
+    '/filterpick',
+    async (req, res) => {
+      await ready
+      const { changed, ok } = tagPick('filter', req.body)
+      if (changed) {
+        log.info(`[audiobookshelf] tags chosen: ${selection.tags('filter').length}`)
+        reshape()
+      }
+      res.json({ ok })
     },
     { session: true },
   )
