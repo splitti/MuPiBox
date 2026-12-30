@@ -36,6 +36,8 @@ const MAX_ROWS = 300
 const LOCAL_FRESH_MS = 20 * 1000
 // a failed start of an OIDC sign-in is said again for this long without asking the server (the app asks the form every 4 s)
 const OIDC_FAIL_MS = 30 * 1000
+// (the user name of the first step of a sign-in is kept this long - U-07)
+const LOCAL_USER_MS = 10 * 60 * 1000
 
 const MSG = {
   noServer: 'Bitte zuerst die Adresse des Servers eintragen und speichern.',
@@ -135,17 +137,27 @@ const FORM = {
   password: 'Passwort',
   passwordHelp: 'Hinweis: Das Passwort ist beim Tippen sichtbar.',
   submit: 'Anmelden',
+  // (two steps, one field each: two fields side by side stand apart in the app - U-07)
+  next: 'Weiter',
+  passwordStep: 'Anmeldung als {}. Das Passwort wird nur für die Anmeldung verwendet und nicht gespeichert.',
+  passwordNow: 'Jetzt das Passwort eingeben',
+  otherUser: 'Anderer Benutzername',
+  nameFirst: 'Bitte zuerst den Benutzernamen eingeben',
   keyText:
     'Den API-Key legt ein Admin des Audiobookshelf-Servers an (Einstellungen › API-Keys). Eine neue Anmeldung ersetzt die bisherige.',
   key: 'API-Key',
   keyHelp: 'Beispiel: beginnt mit eyJ…, legt ein Audiobookshelf-Admin an',
+  // (OIDC is not tried on a real server yet: marked as experimental in its tab and its form)
   oidcText:
-    '1. Die Adresse unter „Anmeldeseite“ kopieren und im Browser öffnen. 2. Dort anmelden. 3. Kommt der Browser nicht von selbst zur Box zurück, die Adresse aus seiner Adresszeile unter „Adresse nach der Anmeldung“ einfügen. Dann „Anmeldung abschließen“ tippen.',
+    'Experimentell: Diese Anmeldung ist noch nicht getestet. 1. Die Adresse unter „Anmeldeseite“ kopieren und im Browser öffnen. 2. Dort anmelden. 3. „Anmeldung abschließen“ tippen. Kommt der Browser nicht von selbst zur Box zurück, stattdessen „Adresse aus dem Browser einfügen“ tippen.',
+  pasteText:
+    'Nach der Anmeldung die Adresse aus der Adresszeile des Browsers hier einfügen, dann „Anmeldung abschließen“ tippen.',
+  pasteLink: 'Adresse aus dem Browser einfügen',
+  backLink: 'Zurück zur Anmeldeseite',
   link: 'Anmeldeseite',
   linkHelp: 'Die Adresse gilt 10 Minuten. Danach „Zurücksetzen“ tippen, dann steht hier eine neue.',
   returned: 'Adresse nach der Anmeldung',
-  returnedHelp:
-    'Beispiel: audiobookshelf://oauth?code=…&state=… Nur nötig, wenn der Browser nicht von selbst zur Box zurückkehrt.',
+  returnedHelp: 'Beispiel: audiobookshelf://oauth?code=…&state=…',
   oidcSubmit: 'Anmeldung abschließen',
   chooseOidc: 'Als Anmeldeweg OIDC wählen.',
 }
@@ -676,33 +688,53 @@ exports.activate = (host, deps = {}) => {
   )
 
   // One form per way of the sign-in; the page shows the one of the way chosen (showIf). Each is filled in when the page opens.
+  // The sign-in with a user name in two steps, one field each (U-07): the name first, then the password. The name is kept
+  // here for LOCAL_USER_MS only (never the password); "Anderer Benutzername" goes back to the first step.
+  let localUser = { name: '', at: 0 }
+  const userNow = () => (localUser.name && now() - localUser.at < LOCAL_USER_MS ? localUser.name : '')
+  const forgetUser = () => {
+    localUser = { name: '', at: 0 }
+  }
+  const nameForm = () => ({
+    ok: true,
+    message: FORM.localText,
+    fields: [
+      {
+        key: 'username',
+        label: FORM.username,
+        type: 'text',
+        value: '',
+        required: true,
+        maxLength: 200,
+        help: FORM.usernameHelp,
+      },
+    ],
+    submit: FORM.next,
+    enter: true,
+  })
   const FORMS = {
-    local: () => ({
-      ok: true,
-      message: FORM.localText,
-      fields: [
-        {
-          key: 'username',
-          label: FORM.username,
-          type: 'text',
-          value: '',
-          required: true,
-          maxLength: 200,
-          help: FORM.usernameHelp,
-        },
-        {
-          key: 'password',
-          label: FORM.password,
-          type: 'text',
-          value: '',
-          required: true,
-          maxLength: 500,
-          help: FORM.passwordHelp,
-        },
-      ],
-      submit: FORM.submit,
-      enter: true,
-    }),
+    local: () => {
+      const name = userNow()
+      if (!name) return nameForm()
+      return {
+        ok: true,
+        message: fill(FORM.passwordStep, name),
+        fields: [
+          {
+            key: 'password',
+            label: FORM.password,
+            type: 'text',
+            value: '',
+            required: true,
+            maxLength: 500,
+            help: FORM.passwordHelp,
+          },
+        ],
+        links: [{ label: FORM.otherUser, get: `/api/ext/${ID}/loginname` }],
+        submit: FORM.submit,
+        enter: true,
+      }
+    },
     apikey: () => ({
       ok: true,
       message: FORM.keyText,
@@ -753,6 +785,7 @@ exports.activate = (host, deps = {}) => {
       return { ok: false, message }
     }
     oidcFailed = { key: '', at: 0, message: '' }
+    // (one field per step, U-07: the address pasted - way 2 - is a step of its own; it names its sign-in itself, `state`)
     return {
       ok: true,
       message: FORM.oidcText,
@@ -765,20 +798,47 @@ exports.activate = (host, deps = {}) => {
           maxLength: 500,
           help: FORM.linkHelp,
         },
-        { key: 'returned', label: FORM.returned, type: 'text', value: '', maxLength: 4000, help: FORM.returnedHelp },
       ],
+      links: [{ label: FORM.pasteLink, get: `/api/ext/${ID}/oidcpaste` }],
       submit: FORM.oidcSubmit,
     }
   }
+  const pasteForm = () => ({
+    ok: true,
+    message: FORM.pasteText,
+    fields: [
+      { key: 'returned', label: FORM.returned, type: 'text', value: '', maxLength: 4000, help: FORM.returnedHelp },
+    ],
+    links: [{ label: FORM.backLink, get: `/api/ext/${ID}/loginoidc` }],
+    submit: FORM.oidcSubmit,
+  })
+  host.route('get', '/oidcpaste', (_req, res) => res.json(pasteForm()), { session: true })
+  host.route(
+    'get',
+    '/loginname',
+    (_req, res) => {
+      forgetUser()
+      res.json(nameForm())
+    },
+    { session: true },
+  )
 
   /** The sign-in of one way, with what its form sent. */
   const login = async (method, values) => {
     if (method === 'local') {
-      const username = String(values.username ?? '').trim()
+      const typed = String(values.username ?? '').trim()
       const password = String(values.password ?? '')
-      if (!username || !password) return { ok: false, message: MSG.missing }
+      // (the first step: the name is kept, the form asks for the password next)
+      if (typed && !password) {
+        localUser = { name: typed, at: now() }
+        return { ok: true, message: FORM.passwordNow }
+      }
+      const username = typed || userNow()
+      if (!password) return { ok: false, message: MSG.missing }
+      if (!username) return { ok: false, message: FORM.nameFirst }
       try {
         const result = await clientFor().loginLocal(username, password)
+        forgetUser()
         return { ok: true, message: await signedIn(result, 'local') }
       } catch (error) {
         logFailure('local', error)
@@ -872,6 +932,7 @@ exports.activate = (host, deps = {}) => {
       libs = NO_LIBS
       selection.clear()
       autoReset()
+      forgetUser()
       libNote = ''
       downloads.forget()
       listening.forget()

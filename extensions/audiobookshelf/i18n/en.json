@@ -122,9 +122,7 @@
   "Beispiel: mupibox": "Example: mupibox",
   "Hinweis: Das Passwort ist beim Tippen sichtbar.": "Note: the password is visible while you type.",
   "Beispiel: beginnt mit eyJ…, legt ein Audiobookshelf-Admin an": "Example: starts with eyJ…, created by an Audiobookshelf admin",
-  "1. Die Adresse unter „Anmeldeseite“ kopieren und im Browser öffnen. 2. Dort anmelden. 3. Kommt der Browser nicht von selbst zur Box zurück, die Adresse aus seiner Adresszeile unter „Adresse nach der Anmeldung“ einfügen. Dann „Anmeldung abschließen“ tippen.": "1. Copy the address under \"Sign-in page\" and open it in the browser. 2. Sign in there. 3. If the browser does not come back to the box by itself, paste the address from its address bar under \"Address after the sign-in\". Then tap \"Finish sign-in\".",
   "Die Adresse gilt 10 Minuten. Danach „Zurücksetzen“ tippen, dann steht hier eine neue.": "The address is good for 10 minutes. After that, tap \"Reset\" and a new one appears here.",
-  "Beispiel: audiobookshelf://oauth?code=…&state=… Nur nötig, wenn der Browser nicht von selbst zur Box zurückkehrt.": "Example: audiobookshelf://oauth?code=…&state=… Only needed if the browser does not come back to the box by itself.",
   "Als Anmeldeweg OIDC wählen.": "Choose OIDC as the way to sign in.",
   "Daten der Erweiterung": "Data of the extension",
   "Alle Daten löschen": "Delete all data",
@@ -140,5 +138,16 @@
   "Schlagwörter": "Tags",
   "Vor dem Entfernen der Erweiterung: „Alle Daten löschen“ meldet die Box ab und löscht Anmeldung, Einstellungen, gewählte Schlagwörter, Cover und gemerkte Hörstände von der Box. Die Box behält sie sonst nach dem Entfernen für eine spätere Neuinstallation. Heruntergeladene Hörbücher bleiben auf der Box.": "Before removing the extension: \"Delete all data\" signs the box out and deletes the sign-in, settings, tags chosen, covers and kept progress from the box. Otherwise the box keeps them after removal for a later reinstall. Downloaded audiobooks stay on the box.",
   "Automatisch herunterladen": "Download automatically",
-  "Hörbücher mit mindestens einem der angekreuzten Schlagwörter lädt die Box von selbst herunter, eines nach dem anderen, auch später am Server neu markierte. Nichts angekreuzt: aus. Unabhängig von den Schlagwörtern der Anzeige. Ein unten gelöschtes Hörbuch lädt sie nicht wieder von selbst.": "The box downloads audiobooks with at least one of the tags ticked by itself, one after the other, also ones tagged on the server later. Nothing ticked: off. Independent of the tags of the display. An audiobook deleted below is not downloaded again by itself."
+  "Hörbücher mit mindestens einem der angekreuzten Schlagwörter lädt die Box von selbst herunter, eines nach dem anderen, auch später am Server neu markierte. Nichts angekreuzt: aus. Unabhängig von den Schlagwörtern der Anzeige. Ein unten gelöschtes Hörbuch lädt sie nicht wieder von selbst.": "The box downloads audiobooks with at least one of the tags ticked by itself, one after the other, also ones tagged on the server later. Nothing ticked: off. Independent of the tags of the display. An audiobook deleted below is not downloaded again by itself.",
+  "Weiter": "Next",
+  "Anmeldung als {}. Das Passwort wird nur für die Anmeldung verwendet und nicht gespeichert.": "Signing in as {}. The password is only used for signing in and is not stored.",
+  "Jetzt das Passwort eingeben": "Now enter the password",
+  "Anderer Benutzername": "Other user name",
+  "Bitte zuerst den Benutzernamen eingeben": "Please enter the user name first",
+  "Nach der Anmeldung die Adresse aus der Adresszeile des Browsers hier einfügen, dann „Anmeldung abschließen“ tippen.": "After signing in, paste the address from the browser's address bar here, then tap \"Finish sign-in\".",
+  "Adresse aus dem Browser einfügen": "Paste the address from the browser",
+  "Zurück zur Anmeldeseite": "Back to the sign-in page",
+  "Beispiel: audiobookshelf://oauth?code=…&state=…": "Example: audiobookshelf://oauth?code=…&state=…",
+  "Experimentell: Diese Anmeldung ist noch nicht getestet. 1. Die Adresse unter „Anmeldeseite“ kopieren und im Browser öffnen. 2. Dort anmelden. 3. „Anmeldung abschließen“ tippen. Kommt der Browser nicht von selbst zur Box zurück, stattdessen „Adresse aus dem Browser einfügen“ tippen.": "Experimental: this sign-in has not been tested yet. 1. Copy the address under \"Sign-in page\" and open it in the browser. 2. Sign in there. 3. Tap \"Finish sign-in\". If the browser does not come back to the box by itself, tap \"Paste the address from the browser\" instead.",
+  "OIDC (experimentell)": "OIDC (experimental)"
 }

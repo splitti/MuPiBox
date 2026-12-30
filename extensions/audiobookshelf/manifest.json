@@ -98,7 +98,7 @@
           },
           {
             "value": "oidc",
-            "label": "OIDC"
+            "label": "OIDC (experimentell)"
           }
         ],
         "help": "Mit Benutzername und Passwort oder OIDC ist nach 30 Tagen ohne Verbindung eine neue Anmeldung nötig. Ein API-Key gilt, bis er am Server abläuft oder gelöscht wird; anlegen kann ihn nur ein Admin des Servers."

@@ -47,7 +47,7 @@ Pro Box gibt es ein Konto. Eine neue Anmeldung ersetzt die bisherige und beendet
 
 #### Benutzername und Passwort
 
-Benutzername (zum Beispiel `mupibox`) und Passwort des Box-Kontos eintragen. Das Passwort wird nur für die Anmeldung verwendet und nicht gespeichert. Hinweis: Das Passwort ist beim Tippen sichtbar.
+Die Anmeldung geht in zwei Schritten: erst den Benutzernamen des Box-Kontos eintragen (zum Beispiel `mupibox`) und **Weiter** tippen, dann das Passwort und **Anmelden**. Mit **Anderer Benutzername** geht es zurück zum ersten Schritt. Die Box merkt sich den Benutzernamen dafür höchstens 10 Minuten. Das Passwort wird nur für die Anmeldung verwendet und nicht gespeichert. Hinweis: Das Passwort ist beim Tippen sichtbar.
 
 #### API-Key
 
@@ -57,11 +57,13 @@ Das ist der einfachste Weg, wenn du für OIDC keine Rücksprungadresse am Server
 
 #### OIDC
 
+**Experimentell:** Die Anmeldung mit OIDC ist noch nicht an einem echten Server getestet. In der App heißt der Reiter deshalb „OIDC (experimentell)“, und das Formular weist darauf hin.
+
 1. Auf der Seite steht unter **Anmeldeseite** eine Adresse. Sie lässt sich nicht antippen, deshalb musst du sie **kopieren** und im Browser öffnen.
 2. Im Browser beim Anmeldedienst anmelden.
 3. Danach gibt es zwei Wege:
    - **Weg 1:** Der Browser kehrt von selbst zur Box zurück und zeigt „Angemeldet als …“.
-   - **Weg 2:** Der Browser endet auf einer anderen Adresse, zum Beispiel `audiobookshelf://oauth?code=…&state=…`, oder zeigt einen Fehler. Dann die ganze Adresse aus der Adresszeile kopieren und unter **Adresse nach der Anmeldung** einfügen.
+   - **Weg 2:** Der Browser endet auf einer anderen Adresse, zum Beispiel `audiobookshelf://oauth?code=…&state=…`, oder zeigt einen Fehler. Dann die ganze Adresse aus der Adresszeile kopieren, in der App auf **Adresse aus dem Browser einfügen** tippen und sie unter **Adresse nach der Anmeldung** einfügen. **Zurück zur Anmeldeseite** führt zum ersten Schritt.
 4. Auf **Anmeldung abschließen** tippen.
 
 Die Adresse unter „Anmeldeseite“ gilt 10 Minuten. Danach auf **Zurücksetzen** tippen, dann steht dort eine neue. Das gilt auch nach einer Änderung der Rücksprungadresse.

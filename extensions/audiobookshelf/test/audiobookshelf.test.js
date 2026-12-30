@@ -378,9 +378,10 @@ test('local: a wrong password saves nothing (V-04); the right one signs in, the 
   const { abs, box } = await setup(t)
   assert.equal((await rows(box)).Anmeldung.value, 'Nicht angemeldet')
   const form = await box.call('get', '/loginlocal')
+  // (U-07: one field per step - the name first)
   assert.deepEqual(
     form.body.fields.map((f) => f.key),
-    ['username', 'password'],
+    ['username'],
   )
   // (FA-032: every field shows an example or a hint)
   assert.ok(form.body.fields.every((f) => f.help))
@@ -556,13 +557,74 @@ test('FA-032, FA-034: one form per way; OIDC asks the server only while it is ch
   await box.change({ oidcRedirect: 'audiobookshelf://oauth' })
   const form = await box.call('get', '/loginoidc')
   assert.equal(form.body.ok, true)
+  // (U-07: one field per step - the address pasted is a step of its own, behind a button)
   assert.deepEqual(
     form.body.fields.map((f) => [f.key, Boolean(f.help)]),
-    [
-      ['link', true],
-      ['returned', true],
-    ],
+    [['link', true]],
   )
+  assert.deepEqual(form.body.links, [
+    { label: 'Adresse aus dem Browser einfügen', get: '/api/ext/audiobookshelf/oidcpaste' },
+  ])
+  const paste = await box.call('get', '/oidcpaste')
+  assert.deepEqual(
+    paste.body.fields.map((f) => [f.key, Boolean(f.help)]),
+    [['returned', true]],
+  )
+  assert.equal(paste.body.links[0].get, '/api/ext/audiobookshelf/loginoidc')
+  assert.equal(box.routes['get /oidcpaste'].session, true)
+})
+
+test('U-07: the sign-in with a user name in two steps - the name, then the password; "Anderer Benutzername" starts again', async (t) => {
+  let clock = 1000
+  const { box } = await setup(t, {}, { now: () => clock })
+  const step1 = await box.call('post', '/loginlocal', { body: { values: { username: ' mupibox ' } } })
+  assert.deepEqual(step1.body, { ok: true, message: 'Jetzt das Passwort eingeben' })
+  // (the app asks the form again after a step: now the password, with the name in the text)
+  const step2 = (await box.call('get', '/loginlocal')).body
+  assert.deepEqual(
+    step2.fields.map((f) => f.key),
+    ['password'],
+  )
+  assert.equal(
+    step2.message,
+    'Anmeldung als mupibox. Das Passwort wird nur für die Anmeldung verwendet und nicht gespeichert.',
+  )
+  assert.deepEqual(step2.links, [{ label: 'Anderer Benutzername', get: '/api/ext/audiobookshelf/loginname' }])
+  // (a wrong password: the step stays, the name too)
+  const bad = await box.call('post', '/loginlocal', { body: { values: { password: 'wrong' } } })
+  assert.deepEqual(bad.body, { ok: false, message: 'Anmeldung fehlgeschlagen' })
+  assert.deepEqual(
+    (await box.call('get', '/loginlocal')).body.fields.map((f) => f.key),
+    ['password'],
+  )
+  const ok = await box.call('post', '/loginlocal', { body: { values: { password: 'right-password' } } })
+  assert.deepEqual(ok.body, { ok: true, message: 'Angemeldet als mupibox' })
+  // (signed in: the name is forgotten, the form begins with the name again)
+  assert.deepEqual(
+    (await box.call('get', '/loginlocal')).body.fields.map((f) => f.key),
+    ['username'],
+  )
+  // ("Anderer Benutzername" and a name older than 10 minutes: the first step again)
+  await box.call('post', '/loginlocal', { body: { values: { username: 'oma' } } })
+  assert.deepEqual(
+    (await box.call('get', '/loginname')).body.fields.map((f) => f.key),
+    ['username'],
+  )
+  assert.deepEqual(
+    (await box.call('get', '/loginlocal')).body.fields.map((f) => f.key),
+    ['username'],
+  )
+  await box.call('post', '/loginlocal', { body: { values: { username: 'oma' } } })
+  clock += 10 * 60 * 1000 + 1
+  assert.deepEqual(
+    (await box.call('get', '/loginlocal')).body.fields.map((f) => f.key),
+    ['username'],
+  )
+  assert.deepEqual((await box.call('post', '/loginlocal', { body: { values: { password: 'x' } } })).body, {
+    ok: false,
+    message: 'Bitte zuerst den Benutzernamen eingeben',
+  })
+  assert.equal(box.routes['get /loginname'].session, true)
 })
 
 // ---- the connection (FA-003, FA-018, V-01, V-02) ----
@@ -809,8 +871,9 @@ test('OIDC way 2 succeeds with the right code', async (t) => {
   const { box } = await setup(t, { authMethod: 'oidc', oidcRedirect: 'audiobookshelf://oauth' })
   const link = (await box.call('get', '/loginoidc')).body.fields.find((f) => f.key === 'link').value
   const state = new URL(link).searchParams.get('s')
+  // (the step of its own sends only the address pasted - U-07: it names its sign-in itself)
   const ok = await box.call('post', '/loginoidc', {
-    body: { values: { link, returned: `audiobookshelf://oauth?code=good-code&state=${state}` } },
+    body: { values: { returned: `audiobookshelf://oauth?code=good-code&state=${state}` } },
   })
   assert.deepEqual(ok.body, { ok: true, message: 'Angemeldet als mupibox' })
 })

@@ -47,7 +47,7 @@ There is one account per box. A new sign-in replaces the previous one and ends i
 
 #### User name and password
 
-Enter the user name (for example `mupibox`) and the password of the box's account. The password is only used for signing in and is not saved. Note: the password is visible while you type it.
+Signing in takes two steps: first enter the user name of the box's account (for example `mupibox`) and tap **Next**, then the password and **Sign in**. **Other user name** goes back to the first step. The box keeps the user name for this for at most 10 minutes. The password is only used for signing in and is not saved. Note: the password is visible while you type it.
 
 #### API key
 
@@ -57,11 +57,13 @@ This is the easiest way if you don't want to register a redirect address for OID
 
 #### OIDC
 
+**Experimental:** signing in with OIDC has not been tested on a real server yet. That is why the tab in the app is called "OIDC (experimental)" and the form says so.
+
 1. The page shows an address under **Sign-in page**. It cannot be tapped, so you have to **copy** it and open it in the browser.
 2. Sign in at the sign-in service in the browser.
 3. After that there are two ways:
    - **Way 1:** The browser comes back to the box by itself and shows "Signed in as …".
-   - **Way 2:** The browser ends on another address, for example `audiobookshelf://oauth?code=…&state=…`, or shows an error. Copy the whole address from the address bar and paste it under **Address after the sign-in**.
+   - **Way 2:** The browser ends on another address, for example `audiobookshelf://oauth?code=…&state=…`, or shows an error. Copy the whole address from the address bar, tap **Paste the address from the browser** in the app and paste it under **Address after the sign-in**. **Back to the sign-in page** goes to the first step.
 4. Tap **Finish sign-in**.
 
 The address under "Sign-in page" is good for 10 minutes. After that, tap **Reset** and a new one appears. The same after changing the redirect address.
