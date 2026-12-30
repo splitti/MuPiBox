@@ -4,7 +4,7 @@
 
 This extension connects the box to your own [Audiobookshelf](https://www.audiobookshelf.org) server. The box only talks to the server whose address you enter. With OIDC, your browser also talks to the server's sign-in service.
 
-> Version 1.2.0. Requires MuPiBox Classic 5.1 or later (the box at home must be updated to it) and an Audiobookshelf server (tested with version 3.0.1).
+> Version 1.5.0 (in preparation). What is new: [Changes](README.changelog.en.md). Requires MuPiBox Classic 5.1 or later (the box at home must be updated to it) and an Audiobookshelf server (tested with version 3.0.1).
 
 This guide has two parts: [In the parents' app](#in-the-parents-app) (setup, downloading, deleting, status) and [On the box's display](#on-the-boxs-display) (library, listening, downloading). There is also [Home Assistant and other controls](#home-assistant-and-other-controls).
 
