@@ -1,0 +1,227 @@
+{
+  "id": "audiobookshelf",
+  "name": "Audiobookshelf",
+  "version": "1.5.0",
+  "description": "Verbindet die Box mit deinem Audiobookshelf-Server, um seine Hörbücher auf der Box zu hören. Die Box spricht nur mit dem Server, dessen Adresse du einträgst (und bei OIDC dein Browser mit dessen Anmeldedienst).",
+  "hostApi": 23,
+  "api": "api.js",
+  "display": "display.js",
+  "player": "player.js",
+  "icon": "icon.svg",
+  "resources": {},
+  "settings": {
+    "server": {
+      "type": "string",
+      "default": "",
+      "pattern": "^(|https?://[^\\s/?#]+(/[^\\s?#]*)?)$",
+      "quiet": true
+    },
+    "allowSelfSigned": {
+      "type": "boolean",
+      "default": false,
+      "quiet": true
+    },
+    "homeWifi": {
+      "type": "string",
+      "default": "",
+      "pattern": "^.{0,32}$",
+      "quiet": true
+    },
+    "authMethod": {
+      "type": "string",
+      "default": "local",
+      "options": ["local", "apikey", "oidc"],
+      "quiet": true
+    },
+    "oidcRedirect": {
+      "type": "string",
+      "default": "",
+      "pattern": "^(|[A-Za-z][A-Za-z0-9+.-]*://[\\w.-]+(/[\\w./-]*)?)$",
+      "quiet": true
+    },
+    "tagFilter": {
+      "type": "string",
+      "default": "",
+      "pattern": "^.{0,50}$",
+      "quiet": true
+    }
+  },
+  "ui": {
+    "title": "Audiobookshelf",
+    "help": "Hier verbindest du die Box mit deinem Audiobookshelf-Server. Lege dafür am besten ein eigenes Konto für die Box an, damit sich die Hörstände nicht mit deinen eigenen überschreiben. Das Konto braucht das Recht „Herunterladen“.",
+    "place": "system",
+    "items": [
+      {
+        "type": "heading",
+        "label": "Verbindung",
+        "card": true
+      },
+      {
+        "key": "server",
+        "label": "Adresse des Servers",
+        "saveBeside": true,
+        "help": "Beispiel: https://hoerbuch.example.org oder http://192.168.178.20:13378. Nach „Speichern“ (oder Enter) prüft die Box die Adresse sofort, das Ergebnis steht darunter."
+      },
+      {
+        "type": "status",
+        "label": "Ergebnis der Prüfung",
+        "state": "/api/ext/audiobookshelf/check"
+      },
+      {
+        "key": "allowSelfSigned",
+        "label": "Selbst signierte Zertifikate erlauben",
+        "help": "Nur einschalten, wenn dein Server über https mit einem eigenen Zertifikat läuft. Die Box prüft das Zertifikat dann nicht.",
+        "tip": true
+      },
+      {
+        "key": "homeWifi",
+        "label": "Heimnetz (WLAN-Name)",
+        "saveBeside": true,
+        "help": "Beispiel: MeinWLAN. Leer lassen, wenn der Server aus dem Internet erreichbar ist. Mit einem WLAN-Namen verbindet sich die Box nur in diesem WLAN mit dem Server."
+      },
+      {
+        "type": "heading",
+        "label": "Anmeldung",
+        "card": true
+      },
+      {
+        "key": "authMethod",
+        "label": "Anmeldeweg",
+        "choices": [
+          {
+            "value": "local",
+            "label": "Benutzername"
+          },
+          {
+            "value": "apikey",
+            "label": "API-Key"
+          },
+          {
+            "value": "oidc",
+            "label": "OIDC (experimentell)"
+          }
+        ],
+        "help": "Mit Benutzername und Passwort oder OIDC ist nach 30 Tagen ohne Verbindung eine neue Anmeldung nötig. Ein API-Key gilt, bis er am Server abläuft oder gelöscht wird; anlegen kann ihn nur ein Admin des Servers."
+      },
+      {
+        "type": "form",
+        "label": "Mit Benutzername und Passwort anmelden",
+        "form": "/api/ext/audiobookshelf/loginlocal",
+        "post": "/api/ext/audiobookshelf/loginlocal",
+        "inline": true,
+        "showIf": {
+          "key": "authMethod",
+          "is": ["local"]
+        }
+      },
+      {
+        "type": "form",
+        "label": "Mit API-Key anmelden",
+        "form": "/api/ext/audiobookshelf/loginkey",
+        "post": "/api/ext/audiobookshelf/loginkey",
+        "inline": true,
+        "showIf": {
+          "key": "authMethod",
+          "is": ["apikey"]
+        }
+      },
+      {
+        "key": "oidcRedirect",
+        "label": "Rücksprungadresse für OIDC (leer = Adresse der Box)",
+        "saveBeside": true,
+        "help": "Beispiel: audiobookshelf://oauth. Die Adresse muss am Audiobookshelf-Server unter den erlaubten Mobile-Redirect-URIs stehen, ohne Port. Leer nimmt die Box ihre eigene Adresse, wie du die App gerade geöffnet hast. Nach einer Änderung unten „Zurücksetzen“ tippen.",
+        "showIf": {
+          "key": "authMethod",
+          "is": ["oidc"]
+        }
+      },
+      {
+        "type": "form",
+        "label": "Mit OIDC anmelden",
+        "form": "/api/ext/audiobookshelf/loginoidc",
+        "post": "/api/ext/audiobookshelf/loginoidc",
+        "inline": true,
+        "showIf": {
+          "key": "authMethod",
+          "is": ["oidc"]
+        }
+      },
+      {
+        "type": "status",
+        "label": "Status",
+        "state": "/api/ext/audiobookshelf/state"
+      },
+      {
+        "type": "heading",
+        "label": "Anzeige",
+        "card": true,
+        "help": "Jede Hörbuch-Bibliothek des Servers bekommt am Display einen eigenen Reiter, mit dem Anfangsbuchstaben ihres Namens. Serien stehen als Ordner darin. Ist der Server nicht erreichbar, sind die Reiter ausgeblendet."
+      },
+      {
+        "type": "checklist",
+        "label": "Schlagwörter",
+        "state": "/api/ext/audiobookshelf/filtertags",
+        "post": "/api/ext/audiobookshelf/filterpick",
+        "empty": "Noch keine Schlagwörter. Ist die Box verbunden und angemeldet?",
+        "help": "Nur Hörbücher mit mindestens einem der angekreuzten Schlagwörter zeigen. Nichts angekreuzt: alle Hörbücher. In Audiobookshelf: Hörbuch bearbeiten, Feld ‚Schlagwörter‘ (nicht ‚Kategorien‘). Heruntergeladene Hörbücher zeigt die Box immer."
+      },
+      {
+        "type": "heading",
+        "label": "Herunterladen",
+        "card": true,
+        "help": "Ein Haken lädt ein Hörbuch auf die Box. Es liegt dann unter Hörbücher › Serie › Nummer und Titel (ohne Serie: Hörbücher › Titel › Titel), mit Cover, und spielt auch ohne Verbindung. Am Display geht das mit dem Pfeil am Cover. Die Box spielt mp3, flac, wav, wma, ogg, opus und m4a, kein m4b."
+      },
+      {
+        "type": "status",
+        "label": "Downloads",
+        "state": "/api/ext/audiobookshelf/dlstate"
+      },
+      {
+        "type": "checklist",
+        "label": "Automatisch herunterladen",
+        "state": "/api/ext/audiobookshelf/autotags",
+        "post": "/api/ext/audiobookshelf/autopick",
+        "empty": "Noch keine Schlagwörter. Ist die Box verbunden und angemeldet?",
+        "help": "Hörbücher mit mindestens einem der angekreuzten Schlagwörter lädt die Box von selbst herunter, eines nach dem anderen, auch später am Server neu markierte. Nichts angekreuzt: aus. Unabhängig von den Schlagwörtern der Anzeige. Ein unten gelöschtes Hörbuch lädt sie nicht wieder von selbst."
+      },
+      {
+        "type": "form",
+        "label": "Hörbücher suchen",
+        "form": "/api/ext/audiobookshelf/dlsearchform",
+        "post": "/api/ext/audiobookshelf/dlsearch",
+        "inline": true
+      },
+      {
+        "type": "checklist",
+        "label": "Hörbücher am Server",
+        "state": "/api/ext/audiobookshelf/dlchoices",
+        "post": "/api/ext/audiobookshelf/dlpick",
+        "empty": "Keine Hörbücher. Ist die Box mit dem Server verbunden und angemeldet?"
+      },
+      {
+        "type": "heading",
+        "label": "Auf der Box",
+        "card": true,
+        "help": "Die heruntergeladenen Hörbücher. Löschen entfernt nur die Kopie auf der Box, am Server bleibt das Hörbuch."
+      },
+      {
+        "type": "list",
+        "label": "Heruntergeladene Hörbücher",
+        "list": "/api/ext/audiobookshelf/dllist",
+        "empty": "Noch nichts heruntergeladen."
+      },
+      {
+        "type": "heading",
+        "label": "Daten der Erweiterung",
+        "card": true,
+        "help": "Vor dem Entfernen der Erweiterung: „Alle Daten löschen“ meldet die Box ab und löscht Anmeldung, Einstellungen, gewählte Schlagwörter, Cover und gemerkte Hörstände von der Box. Die Box behält sie sonst nach dem Entfernen für eine spätere Neuinstallation. Heruntergeladene Hörbücher bleiben auf der Box."
+      },
+      {
+        "type": "action",
+        "label": "Alle Daten löschen",
+        "post": "/api/ext/audiobookshelf/wipe",
+        "confirm": "Alle Daten der Erweiterung löschen? Die Box meldet sich ab und vergisst Einstellungen und wartende Hörstände. Heruntergeladene Hörbücher bleiben."
+      }
+    ]
+  }
+}
